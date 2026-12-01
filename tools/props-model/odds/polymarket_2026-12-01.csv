@@ -1,212 +1,212 @@
 bookmaker,game,market,team,line,side,odds,bet_builder,notes
-Polymarket,Coventry v Ipswich,Total corners,,7.5,Over,1.408,no,liquidity 11205
-Polymarket,Coventry v Ipswich,Total corners,,7.5,Under,3.125,no,liquidity 11205
-Polymarket,Coventry v Ipswich,Total corners,,8.5,Over,1.667,no,liquidity 23932
-Polymarket,Coventry v Ipswich,Total corners,,8.5,Under,2.326,no,liquidity 23932
-Polymarket,Coventry v Ipswich,Total corners,,9.5,Over,2.083,no,liquidity 24369
-Polymarket,Coventry v Ipswich,Total corners,,9.5,Under,1.887,no,liquidity 24369
-Polymarket,Coventry v Ipswich,Total corners,,10.5,Over,2.778,no,liquidity 21819
-Polymarket,Coventry v Ipswich,Total corners,,10.5,Under,1.538,no,liquidity 21819
-Polymarket,Coventry v Ipswich,Total corners,,11.5,Over,3.704,no,liquidity 8681
-Polymarket,Coventry v Ipswich,Total corners,,11.5,Under,1.316,no,liquidity 8681
-Polymarket,Coventry v Ipswich,Total corners,,12.5,Over,5.556,no,liquidity 6230
-Polymarket,Coventry v Ipswich,Total corners,,12.5,Under,1.176,no,liquidity 6230
-Polymarket,Coventry v Ipswich,Total corners,,13.5,Over,7.143,no,liquidity 5081
-Polymarket,Coventry v Ipswich,Total corners,,13.5,Under,1.111,no,liquidity 5081
-Polymarket,Liverpool v Sunderland,Total corners,,7.5,Over,1.266,no,liquidity 7181
-Polymarket,Liverpool v Sunderland,Total corners,,7.5,Under,4.0,no,liquidity 7181
-Polymarket,Liverpool v Sunderland,Total corners,,8.5,Over,1.429,no,liquidity 8602
-Polymarket,Liverpool v Sunderland,Total corners,,8.5,Under,3.03,no,liquidity 8602
-Polymarket,Liverpool v Sunderland,Total corners,,9.5,Over,1.786,no,liquidity 12101
-Polymarket,Liverpool v Sunderland,Total corners,,9.5,Under,2.222,no,liquidity 12101
-Polymarket,Liverpool v Sunderland,Total corners,,10.5,Over,2.083,no,liquidity 12114
-Polymarket,Liverpool v Sunderland,Total corners,,10.5,Under,1.818,no,liquidity 12114
-Polymarket,Liverpool v Sunderland,Total corners,,11.5,Over,2.778,no,liquidity 10140
-Polymarket,Liverpool v Sunderland,Total corners,,11.5,Under,1.449,no,liquidity 10140
-Polymarket,Liverpool v Sunderland,Total corners,,12.5,Over,3.333,no,liquidity 6456
-Polymarket,Liverpool v Sunderland,Total corners,,12.5,Under,1.316,no,liquidity 6456
-Polymarket,Liverpool v Sunderland,Total corners,,13.5,Over,4.762,no,liquidity 6028
-Polymarket,Liverpool v Sunderland,Total corners,,13.5,Under,1.176,no,liquidity 6028
-Polymarket,Chelsea v Crystal Palace,Total corners,,7.5,Over,1.282,no,liquidity 4270
-Polymarket,Chelsea v Crystal Palace,Total corners,,7.5,Under,3.846,no,liquidity 4270
-Polymarket,Chelsea v Crystal Palace,Total corners,,8.5,Over,1.408,no,liquidity 6502
-Polymarket,Chelsea v Crystal Palace,Total corners,,8.5,Under,2.778,no,liquidity 6502
-Polymarket,Chelsea v Crystal Palace,Total corners,,9.5,Over,1.818,no,liquidity 8952
-Polymarket,Chelsea v Crystal Palace,Total corners,,9.5,Under,2.174,no,liquidity 8952
-Polymarket,Chelsea v Crystal Palace,Total corners,,10.5,Over,2.222,no,liquidity 8749
-Polymarket,Chelsea v Crystal Palace,Total corners,,10.5,Under,1.786,no,liquidity 8749
-Polymarket,Chelsea v Crystal Palace,Total corners,,11.5,Over,2.632,no,liquidity 5323
-Polymarket,Chelsea v Crystal Palace,Total corners,,11.5,Under,1.429,no,liquidity 5323
-Polymarket,Chelsea v Crystal Palace,Total corners,,12.5,Over,3.448,no,liquidity 4209
-Polymarket,Chelsea v Crystal Palace,Total corners,,12.5,Under,1.282,no,liquidity 4209
-Polymarket,Chelsea v Crystal Palace,Total corners,,13.5,Over,4.762,no,liquidity 4171
-Polymarket,Chelsea v Crystal Palace,Total corners,,13.5,Under,1.176,no,liquidity 4171
-Polymarket,Hull v Nott'm Forest,Total corners,,7.5,Over,1.316,no,liquidity 7427
-Polymarket,Hull v Nott'm Forest,Total corners,,7.5,Under,3.333,no,liquidity 7427
-Polymarket,Hull v Nott'm Forest,Total corners,,8.5,Over,1.587,no,liquidity 12021
-Polymarket,Hull v Nott'm Forest,Total corners,,8.5,Under,2.564,no,liquidity 12021
-Polymarket,Hull v Nott'm Forest,Total corners,,9.5,Over,1.961,no,liquidity 11978
-Polymarket,Hull v Nott'm Forest,Total corners,,9.5,Under,1.961,no,liquidity 11978
-Polymarket,Hull v Nott'm Forest,Total corners,,10.5,Over,2.5,no,liquidity 11414
-Polymarket,Hull v Nott'm Forest,Total corners,,10.5,Under,1.613,no,liquidity 11414
-Polymarket,Hull v Nott'm Forest,Total corners,,11.5,Over,3.125,no,liquidity 9239
-Polymarket,Hull v Nott'm Forest,Total corners,,11.5,Under,1.333,no,liquidity 9239
-Polymarket,Hull v Nott'm Forest,Total corners,,12.5,Over,4.167,no,liquidity 6285
-Polymarket,Hull v Nott'm Forest,Total corners,,12.5,Under,1.205,no,liquidity 6285
-Polymarket,Hull v Nott'm Forest,Total corners,,13.5,Over,6.25,no,liquidity 5129
-Polymarket,Hull v Nott'm Forest,Total corners,,13.5,Under,1.136,no,liquidity 5129
-Polymarket,Man City v Leeds,Total corners,,7.5,Over,1.282,no,liquidity 5090
-Polymarket,Man City v Leeds,Total corners,,7.5,Under,3.571,no,liquidity 5090
-Polymarket,Man City v Leeds,Total corners,,8.5,Over,1.493,no,liquidity 5395
-Polymarket,Man City v Leeds,Total corners,,8.5,Under,2.564,no,liquidity 5395
-Polymarket,Man City v Leeds,Total corners,,9.5,Over,1.818,no,liquidity 8395
-Polymarket,Man City v Leeds,Total corners,,9.5,Under,2.083,no,liquidity 8395
-Polymarket,Man City v Leeds,Total corners,,10.5,Over,2.326,no,liquidity 8949
-Polymarket,Man City v Leeds,Total corners,,10.5,Under,1.667,no,liquidity 8949
-Polymarket,Man City v Leeds,Total corners,,11.5,Over,2.857,no,liquidity 5660
-Polymarket,Man City v Leeds,Total corners,,11.5,Under,1.37,no,liquidity 5660
-Polymarket,Man City v Leeds,Total corners,,12.5,Over,3.846,no,liquidity 4226
-Polymarket,Man City v Leeds,Total corners,,12.5,Under,1.235,no,liquidity 4226
-Polymarket,Man City v Leeds,Total corners,,13.5,Over,5.556,no,liquidity 3963
-Polymarket,Man City v Leeds,Total corners,,13.5,Under,1.149,no,liquidity 3963
-Polymarket,Brentford v Arsenal,Total corners,,7.5,Over,1.351,no,liquidity 7209
-Polymarket,Brentford v Arsenal,Total corners,,7.5,Under,3.448,no,liquidity 7209
-Polymarket,Brentford v Arsenal,Total corners,,8.5,Over,1.562,no,liquidity 11302
-Polymarket,Brentford v Arsenal,Total corners,,8.5,Under,2.564,no,liquidity 11302
-Polymarket,Brentford v Arsenal,Total corners,,9.5,Over,1.961,no,liquidity 11511
-Polymarket,Brentford v Arsenal,Total corners,,9.5,Under,1.923,no,liquidity 11511
-Polymarket,Brentford v Arsenal,Total corners,,10.5,Over,2.5,no,liquidity 11543
-Polymarket,Brentford v Arsenal,Total corners,,10.5,Under,1.613,no,liquidity 11543
-Polymarket,Brentford v Arsenal,Total corners,,11.5,Over,3.333,no,liquidity 7888
-Polymarket,Brentford v Arsenal,Total corners,,11.5,Under,1.333,no,liquidity 7888
-Polymarket,Brentford v Arsenal,Total corners,,12.5,Over,4.167,no,liquidity 6157
-Polymarket,Brentford v Arsenal,Total corners,,12.5,Under,1.205,no,liquidity 6157
-Polymarket,Brentford v Arsenal,Total corners,,13.5,Over,6.25,no,liquidity 5113
-Polymarket,Brentford v Arsenal,Total corners,,13.5,Under,1.136,no,liquidity 5113
-Polymarket,Aston Villa v Everton,Total corners,,7.5,Over,1.282,no,liquidity 6804
-Polymarket,Aston Villa v Everton,Total corners,,7.5,Under,3.846,no,liquidity 6804
-Polymarket,Aston Villa v Everton,Total corners,,8.5,Over,1.449,no,liquidity 9065
-Polymarket,Aston Villa v Everton,Total corners,,8.5,Under,2.778,no,liquidity 9065
-Polymarket,Aston Villa v Everton,Total corners,,9.5,Over,1.818,no,liquidity 10482
-Polymarket,Aston Villa v Everton,Total corners,,9.5,Under,2.174,no,liquidity 10482
-Polymarket,Aston Villa v Everton,Total corners,,10.5,Over,2.128,no,liquidity 11694
-Polymarket,Aston Villa v Everton,Total corners,,10.5,Under,1.786,no,liquidity 11694
-Polymarket,Aston Villa v Everton,Total corners,,11.5,Over,2.632,no,liquidity 8147
-Polymarket,Aston Villa v Everton,Total corners,,11.5,Under,1.429,no,liquidity 8147
-Polymarket,Aston Villa v Everton,Total corners,,12.5,Over,3.571,no,liquidity 6555
-Polymarket,Aston Villa v Everton,Total corners,,12.5,Under,1.282,no,liquidity 6555
-Polymarket,Aston Villa v Everton,Total corners,,13.5,Over,4.762,no,liquidity 6258
-Polymarket,Aston Villa v Everton,Total corners,,13.5,Under,1.176,no,liquidity 6258
-Polymarket,Bournemouth v Brighton,Total corners,,7.5,Over,1.282,no,liquidity 5089
-Polymarket,Bournemouth v Brighton,Total corners,,7.5,Under,3.571,no,liquidity 5089
-Polymarket,Bournemouth v Brighton,Total corners,,8.5,Over,1.515,no,liquidity 8193
-Polymarket,Bournemouth v Brighton,Total corners,,8.5,Under,2.703,no,liquidity 8193
-Polymarket,Bournemouth v Brighton,Total corners,,9.5,Over,1.961,no,liquidity 9620
-Polymarket,Bournemouth v Brighton,Total corners,,9.5,Under,2.0,no,liquidity 9620
-Polymarket,Bournemouth v Brighton,Total corners,,10.5,Over,2.326,no,liquidity 9605
-Polymarket,Bournemouth v Brighton,Total corners,,10.5,Under,1.667,no,liquidity 9605
-Polymarket,Bournemouth v Brighton,Total corners,,11.5,Over,2.941,no,liquidity 5886
-Polymarket,Bournemouth v Brighton,Total corners,,11.5,Under,1.37,no,liquidity 5886
-Polymarket,Bournemouth v Brighton,Total corners,,12.5,Over,3.846,no,liquidity 4197
-Polymarket,Bournemouth v Brighton,Total corners,,12.5,Under,1.235,no,liquidity 4197
-Polymarket,Bournemouth v Brighton,Total corners,,13.5,Over,5.556,no,liquidity 4141
-Polymarket,Bournemouth v Brighton,Total corners,,13.5,Under,1.149,no,liquidity 4141
-Polymarket,Newcastle v Man United,Total corners,,7.5,Over,1.25,no,liquidity 2007
-Polymarket,Newcastle v Man United,Total corners,,7.5,Under,4.167,no,liquidity 2007
-Polymarket,Newcastle v Man United,Total corners,,8.5,Over,1.389,no,liquidity 5213
-Polymarket,Newcastle v Man United,Total corners,,8.5,Under,2.857,no,liquidity 5213
-Polymarket,Newcastle v Man United,Total corners,,9.5,Over,1.667,no,liquidity 7695
-Polymarket,Newcastle v Man United,Total corners,,9.5,Under,2.326,no,liquidity 7695
-Polymarket,Newcastle v Man United,Total corners,,10.5,Over,2.041,no,liquidity 4950
-Polymarket,Newcastle v Man United,Total corners,,10.5,Under,1.852,no,liquidity 4950
-Polymarket,Newcastle v Man United,Total corners,,11.5,Over,2.857,no,liquidity 7460
-Polymarket,Newcastle v Man United,Total corners,,11.5,Under,1.515,no,liquidity 7460
-Polymarket,Newcastle v Man United,Total corners,,12.5,Over,3.226,no,liquidity 1966
-Polymarket,Newcastle v Man United,Total corners,,12.5,Under,1.333,no,liquidity 1966
-Polymarket,Newcastle v Man United,Total corners,,13.5,Over,4.348,no,liquidity 1890
-Polymarket,Newcastle v Man United,Total corners,,13.5,Under,1.22,no,liquidity 1890
-Polymarket,Tottenham v Fulham,Total corners,,7.5,Over,1.163,no,liquidity 5135
-Polymarket,Tottenham v Fulham,Total corners,,7.5,Under,4.762,no,liquidity 5135
-Polymarket,Tottenham v Fulham,Total corners,,8.5,Over,1.316,no,liquidity 5138
-Polymarket,Tottenham v Fulham,Total corners,,8.5,Under,3.226,no,liquidity 5138
-Polymarket,Tottenham v Fulham,Total corners,,9.5,Over,1.562,no,liquidity 7249
-Polymarket,Tottenham v Fulham,Total corners,,9.5,Under,2.564,no,liquidity 7249
-Polymarket,Tottenham v Fulham,Total corners,,10.5,Over,1.887,no,liquidity 7290
-Polymarket,Tottenham v Fulham,Total corners,,10.5,Under,2.0,no,liquidity 7290
-Polymarket,Tottenham v Fulham,Total corners,,11.5,Over,2.381,no,liquidity 7625
-Polymarket,Tottenham v Fulham,Total corners,,11.5,Under,1.639,no,liquidity 7625
-Polymarket,Tottenham v Fulham,Total corners,,12.5,Over,2.941,no,liquidity 5360
-Polymarket,Tottenham v Fulham,Total corners,,12.5,Under,1.351,no,liquidity 5360
-Polymarket,Tottenham v Fulham,Total corners,,13.5,Over,3.846,no,liquidity 4886
-Polymarket,Tottenham v Fulham,Total corners,,13.5,Under,1.22,no,liquidity 4886
-Polymarket,Chelsea v Crystal Palace,Total corners,,7.5,Over,1.02,no,liquidity 314
-Polymarket,Chelsea v Crystal Palace,Total corners,,7.5,Under,1.064,no,liquidity 314
-Polymarket,Chelsea v Crystal Palace,Total corners,,8.5,Over,1.02,no,liquidity 314
-Polymarket,Chelsea v Crystal Palace,Total corners,,8.5,Under,1.064,no,liquidity 314
-Polymarket,Chelsea v Crystal Palace,Total corners,,9.5,Over,1.031,no,liquidity 316
-Polymarket,Chelsea v Crystal Palace,Total corners,,9.5,Under,1.075,no,liquidity 316
-Polymarket,Chelsea v Crystal Palace,Total corners,,10.5,Over,1.031,no,liquidity 316
-Polymarket,Chelsea v Crystal Palace,Total corners,,10.5,Under,1.075,no,liquidity 316
-Polymarket,Chelsea v Crystal Palace,Total corners,,11.5,Over,1.031,no,liquidity 316
-Polymarket,Chelsea v Crystal Palace,Total corners,,11.5,Under,1.064,no,liquidity 316
+Polymarket,Coventry v Ipswich,Total corners,,7.5,Over,1.408,no,liquidity 12094
+Polymarket,Coventry v Ipswich,Total corners,,7.5,Under,3.125,no,liquidity 12094
+Polymarket,Coventry v Ipswich,Total corners,,8.5,Over,1.667,no,liquidity 25773
+Polymarket,Coventry v Ipswich,Total corners,,8.5,Under,2.439,no,liquidity 25773
+Polymarket,Coventry v Ipswich,Total corners,,9.5,Over,2.083,no,liquidity 21976
+Polymarket,Coventry v Ipswich,Total corners,,9.5,Under,1.887,no,liquidity 21976
+Polymarket,Coventry v Ipswich,Total corners,,10.5,Over,2.778,no,liquidity 20184
+Polymarket,Coventry v Ipswich,Total corners,,10.5,Under,1.538,no,liquidity 20184
+Polymarket,Coventry v Ipswich,Total corners,,11.5,Over,4.0,no,liquidity 10304
+Polymarket,Coventry v Ipswich,Total corners,,11.5,Under,1.299,no,liquidity 10304
+Polymarket,Coventry v Ipswich,Total corners,,12.5,Over,5.882,no,liquidity 6518
+Polymarket,Coventry v Ipswich,Total corners,,12.5,Under,1.176,no,liquidity 6518
+Polymarket,Coventry v Ipswich,Total corners,,13.5,Over,8.333,no,liquidity 5109
+Polymarket,Coventry v Ipswich,Total corners,,13.5,Under,1.111,no,liquidity 5109
+Polymarket,Liverpool v Sunderland,Total corners,,7.5,Over,1.266,no,liquidity 6837
+Polymarket,Liverpool v Sunderland,Total corners,,7.5,Under,4.0,no,liquidity 6837
+Polymarket,Liverpool v Sunderland,Total corners,,8.5,Over,1.449,no,liquidity 8507
+Polymarket,Liverpool v Sunderland,Total corners,,8.5,Under,2.941,no,liquidity 8507
+Polymarket,Liverpool v Sunderland,Total corners,,9.5,Over,1.786,no,liquidity 9434
+Polymarket,Liverpool v Sunderland,Total corners,,9.5,Under,2.174,no,liquidity 9434
+Polymarket,Liverpool v Sunderland,Total corners,,10.5,Over,2.128,no,liquidity 12459
+Polymarket,Liverpool v Sunderland,Total corners,,10.5,Under,1.786,no,liquidity 12459
+Polymarket,Liverpool v Sunderland,Total corners,,11.5,Over,2.941,no,liquidity 10498
+Polymarket,Liverpool v Sunderland,Total corners,,11.5,Under,1.449,no,liquidity 10498
+Polymarket,Liverpool v Sunderland,Total corners,,12.5,Over,3.571,no,liquidity 6295
+Polymarket,Liverpool v Sunderland,Total corners,,12.5,Under,1.316,no,liquidity 6295
+Polymarket,Liverpool v Sunderland,Total corners,,13.5,Over,4.762,no,liquidity 6019
+Polymarket,Liverpool v Sunderland,Total corners,,13.5,Under,1.176,no,liquidity 6019
+Polymarket,Chelsea v Crystal Palace,Total corners,,7.5,Over,1.282,no,liquidity 5175
+Polymarket,Chelsea v Crystal Palace,Total corners,,7.5,Under,3.846,no,liquidity 5175
+Polymarket,Chelsea v Crystal Palace,Total corners,,8.5,Over,1.408,no,liquidity 6641
+Polymarket,Chelsea v Crystal Palace,Total corners,,8.5,Under,2.778,no,liquidity 6641
+Polymarket,Chelsea v Crystal Palace,Total corners,,9.5,Over,1.818,no,liquidity 9738
+Polymarket,Chelsea v Crystal Palace,Total corners,,9.5,Under,2.174,no,liquidity 9738
+Polymarket,Chelsea v Crystal Palace,Total corners,,10.5,Over,2.222,no,liquidity 9852
+Polymarket,Chelsea v Crystal Palace,Total corners,,10.5,Under,1.786,no,liquidity 9852
+Polymarket,Chelsea v Crystal Palace,Total corners,,11.5,Over,2.632,no,liquidity 5903
+Polymarket,Chelsea v Crystal Palace,Total corners,,11.5,Under,1.429,no,liquidity 5903
+Polymarket,Chelsea v Crystal Palace,Total corners,,12.5,Over,3.448,no,liquidity 4212
+Polymarket,Chelsea v Crystal Palace,Total corners,,12.5,Under,1.282,no,liquidity 4212
+Polymarket,Chelsea v Crystal Palace,Total corners,,13.5,Over,4.762,no,liquidity 4207
+Polymarket,Chelsea v Crystal Palace,Total corners,,13.5,Under,1.176,no,liquidity 4207
+Polymarket,Hull v Nott'm Forest,Total corners,,7.5,Over,1.316,no,liquidity 7647
+Polymarket,Hull v Nott'm Forest,Total corners,,7.5,Under,3.333,no,liquidity 7647
+Polymarket,Hull v Nott'm Forest,Total corners,,8.5,Over,1.613,no,liquidity 12246
+Polymarket,Hull v Nott'm Forest,Total corners,,8.5,Under,2.5,no,liquidity 12246
+Polymarket,Hull v Nott'm Forest,Total corners,,9.5,Over,1.961,no,liquidity 10358
+Polymarket,Hull v Nott'm Forest,Total corners,,9.5,Under,1.961,no,liquidity 10358
+Polymarket,Hull v Nott'm Forest,Total corners,,10.5,Over,2.564,no,liquidity 12146
+Polymarket,Hull v Nott'm Forest,Total corners,,10.5,Under,1.613,no,liquidity 12146
+Polymarket,Hull v Nott'm Forest,Total corners,,11.5,Over,3.125,no,liquidity 9240
+Polymarket,Hull v Nott'm Forest,Total corners,,11.5,Under,1.333,no,liquidity 9240
+Polymarket,Hull v Nott'm Forest,Total corners,,12.5,Over,4.167,no,liquidity 6287
+Polymarket,Hull v Nott'm Forest,Total corners,,12.5,Under,1.205,no,liquidity 6287
+Polymarket,Hull v Nott'm Forest,Total corners,,13.5,Over,7.143,no,liquidity 5141
+Polymarket,Hull v Nott'm Forest,Total corners,,13.5,Under,1.124,no,liquidity 5141
+Polymarket,Man City v Leeds,Total corners,,7.5,Over,1.282,no,liquidity 5012
+Polymarket,Man City v Leeds,Total corners,,7.5,Under,3.571,no,liquidity 5012
+Polymarket,Man City v Leeds,Total corners,,8.5,Over,1.515,no,liquidity 8094
+Polymarket,Man City v Leeds,Total corners,,8.5,Under,2.703,no,liquidity 8094
+Polymarket,Man City v Leeds,Total corners,,9.5,Over,1.852,no,liquidity 9836
+Polymarket,Man City v Leeds,Total corners,,9.5,Under,2.083,no,liquidity 9836
+Polymarket,Man City v Leeds,Total corners,,10.5,Over,2.326,no,liquidity 9867
+Polymarket,Man City v Leeds,Total corners,,10.5,Under,1.667,no,liquidity 9867
+Polymarket,Man City v Leeds,Total corners,,11.5,Over,2.857,no,liquidity 4476
+Polymarket,Man City v Leeds,Total corners,,11.5,Under,1.37,no,liquidity 4476
+Polymarket,Man City v Leeds,Total corners,,12.5,Over,3.846,no,liquidity 4264
+Polymarket,Man City v Leeds,Total corners,,12.5,Under,1.22,no,liquidity 4264
+Polymarket,Man City v Leeds,Total corners,,13.5,Over,5.556,no,liquidity 3965
+Polymarket,Man City v Leeds,Total corners,,13.5,Under,1.149,no,liquidity 3965
+Polymarket,Brentford v Arsenal,Total corners,,7.5,Over,1.351,no,liquidity 7352
+Polymarket,Brentford v Arsenal,Total corners,,7.5,Under,3.571,no,liquidity 7352
+Polymarket,Brentford v Arsenal,Total corners,,8.5,Over,1.587,no,liquidity 12024
+Polymarket,Brentford v Arsenal,Total corners,,8.5,Under,2.564,no,liquidity 12024
+Polymarket,Brentford v Arsenal,Total corners,,9.5,Over,1.961,no,liquidity 12383
+Polymarket,Brentford v Arsenal,Total corners,,9.5,Under,1.923,no,liquidity 12383
+Polymarket,Brentford v Arsenal,Total corners,,10.5,Over,2.564,no,liquidity 11866
+Polymarket,Brentford v Arsenal,Total corners,,10.5,Under,1.562,no,liquidity 11866
+Polymarket,Brentford v Arsenal,Total corners,,11.5,Over,3.571,no,liquidity 8174
+Polymarket,Brentford v Arsenal,Total corners,,11.5,Under,1.316,no,liquidity 8174
+Polymarket,Brentford v Arsenal,Total corners,,12.5,Over,4.167,no,liquidity 6153
+Polymarket,Brentford v Arsenal,Total corners,,12.5,Under,1.205,no,liquidity 6153
+Polymarket,Brentford v Arsenal,Total corners,,13.5,Over,6.667,no,liquidity 5140
+Polymarket,Brentford v Arsenal,Total corners,,13.5,Under,1.136,no,liquidity 5140
+Polymarket,Aston Villa v Everton,Total corners,,7.5,Over,1.282,no,liquidity 6780
+Polymarket,Aston Villa v Everton,Total corners,,7.5,Under,3.846,no,liquidity 6780
+Polymarket,Aston Villa v Everton,Total corners,,8.5,Over,1.429,no,liquidity 9126
+Polymarket,Aston Villa v Everton,Total corners,,8.5,Under,2.778,no,liquidity 9126
+Polymarket,Aston Villa v Everton,Total corners,,9.5,Over,1.818,no,liquidity 11797
+Polymarket,Aston Villa v Everton,Total corners,,9.5,Under,2.174,no,liquidity 11797
+Polymarket,Aston Villa v Everton,Total corners,,10.5,Over,2.174,no,liquidity 12268
+Polymarket,Aston Villa v Everton,Total corners,,10.5,Under,1.786,no,liquidity 12268
+Polymarket,Aston Villa v Everton,Total corners,,11.5,Over,2.632,no,liquidity 8158
+Polymarket,Aston Villa v Everton,Total corners,,11.5,Under,1.429,no,liquidity 8158
+Polymarket,Aston Villa v Everton,Total corners,,12.5,Over,3.571,no,liquidity 6545
+Polymarket,Aston Villa v Everton,Total corners,,12.5,Under,1.282,no,liquidity 6545
+Polymarket,Aston Villa v Everton,Total corners,,13.5,Over,4.762,no,liquidity 6321
+Polymarket,Aston Villa v Everton,Total corners,,13.5,Under,1.176,no,liquidity 6321
+Polymarket,Bournemouth v Brighton,Total corners,,7.5,Over,1.282,no,liquidity 5164
+Polymarket,Bournemouth v Brighton,Total corners,,7.5,Under,3.571,no,liquidity 5164
+Polymarket,Bournemouth v Brighton,Total corners,,8.5,Over,1.538,no,liquidity 9758
+Polymarket,Bournemouth v Brighton,Total corners,,8.5,Under,2.703,no,liquidity 9758
+Polymarket,Bournemouth v Brighton,Total corners,,9.5,Over,1.961,no,liquidity 10088
+Polymarket,Bournemouth v Brighton,Total corners,,9.5,Under,2.0,no,liquidity 10088
+Polymarket,Bournemouth v Brighton,Total corners,,10.5,Over,2.326,no,liquidity 9702
+Polymarket,Bournemouth v Brighton,Total corners,,10.5,Under,1.667,no,liquidity 9702
+Polymarket,Bournemouth v Brighton,Total corners,,11.5,Over,2.941,no,liquidity 5889
+Polymarket,Bournemouth v Brighton,Total corners,,11.5,Under,1.37,no,liquidity 5889
+Polymarket,Bournemouth v Brighton,Total corners,,12.5,Over,3.846,no,liquidity 4194
+Polymarket,Bournemouth v Brighton,Total corners,,12.5,Under,1.235,no,liquidity 4194
+Polymarket,Bournemouth v Brighton,Total corners,,13.5,Over,5.556,no,liquidity 4137
+Polymarket,Bournemouth v Brighton,Total corners,,13.5,Under,1.149,no,liquidity 4137
+Polymarket,Newcastle v Man United,Total corners,,7.5,Over,1.25,no,liquidity 1759
+Polymarket,Newcastle v Man United,Total corners,,7.5,Under,4.167,no,liquidity 1759
+Polymarket,Newcastle v Man United,Total corners,,8.5,Over,1.449,no,liquidity 5803
+Polymarket,Newcastle v Man United,Total corners,,8.5,Under,3.03,no,liquidity 5803
+Polymarket,Newcastle v Man United,Total corners,,9.5,Over,1.695,no,liquidity 7857
+Polymarket,Newcastle v Man United,Total corners,,9.5,Under,2.381,no,liquidity 7857
+Polymarket,Newcastle v Man United,Total corners,,10.5,Over,2.041,no,liquidity 8121
+Polymarket,Newcastle v Man United,Total corners,,10.5,Under,1.852,no,liquidity 8121
+Polymarket,Newcastle v Man United,Total corners,,11.5,Over,2.857,no,liquidity 5247
+Polymarket,Newcastle v Man United,Total corners,,11.5,Under,1.515,no,liquidity 5247
+Polymarket,Newcastle v Man United,Total corners,,12.5,Over,3.226,no,liquidity 1967
+Polymarket,Newcastle v Man United,Total corners,,12.5,Under,1.333,no,liquidity 1967
+Polymarket,Newcastle v Man United,Total corners,,13.5,Over,4.348,no,liquidity 2047
+Polymarket,Newcastle v Man United,Total corners,,13.5,Under,1.176,no,liquidity 2047
+Polymarket,Tottenham v Fulham,Total corners,,7.5,Over,1.163,no,liquidity 6026
+Polymarket,Tottenham v Fulham,Total corners,,7.5,Under,4.762,no,liquidity 6026
+Polymarket,Tottenham v Fulham,Total corners,,8.5,Over,1.333,no,liquidity 8993
+Polymarket,Tottenham v Fulham,Total corners,,8.5,Under,3.333,no,liquidity 8993
+Polymarket,Tottenham v Fulham,Total corners,,9.5,Over,1.562,no,liquidity 8119
+Polymarket,Tottenham v Fulham,Total corners,,9.5,Under,2.564,no,liquidity 8119
+Polymarket,Tottenham v Fulham,Total corners,,10.5,Over,1.923,no,liquidity 10846
+Polymarket,Tottenham v Fulham,Total corners,,10.5,Under,2.0,no,liquidity 10846
+Polymarket,Tottenham v Fulham,Total corners,,11.5,Over,2.381,no,liquidity 10740
+Polymarket,Tottenham v Fulham,Total corners,,11.5,Under,1.639,no,liquidity 10740
+Polymarket,Tottenham v Fulham,Total corners,,12.5,Over,2.941,no,liquidity 6773
+Polymarket,Tottenham v Fulham,Total corners,,12.5,Under,1.351,no,liquidity 6773
+Polymarket,Tottenham v Fulham,Total corners,,13.5,Over,3.846,no,liquidity 6242
+Polymarket,Tottenham v Fulham,Total corners,,13.5,Under,1.22,no,liquidity 6242
+Polymarket,Chelsea v Crystal Palace,Total corners,,7.5,Over,1.02,no,liquidity 495
+Polymarket,Chelsea v Crystal Palace,Total corners,,7.5,Under,1.075,no,liquidity 495
+Polymarket,Chelsea v Crystal Palace,Total corners,,8.5,Over,1.02,no,liquidity 495
+Polymarket,Chelsea v Crystal Palace,Total corners,,8.5,Under,1.064,no,liquidity 495
+Polymarket,Chelsea v Crystal Palace,Total corners,,9.5,Over,1.031,no,liquidity 497
+Polymarket,Chelsea v Crystal Palace,Total corners,,9.5,Under,1.064,no,liquidity 497
+Polymarket,Chelsea v Crystal Palace,Total corners,,10.5,Over,1.031,no,liquidity 497
+Polymarket,Chelsea v Crystal Palace,Total corners,,10.5,Under,1.075,no,liquidity 497
+Polymarket,Chelsea v Crystal Palace,Total corners,,11.5,Over,1.031,no,liquidity 497
+Polymarket,Chelsea v Crystal Palace,Total corners,,11.5,Under,1.075,no,liquidity 497
 Polymarket,Chelsea v Crystal Palace,Total corners,,12.5,Over,1.031,no,liquidity 9
 Polymarket,Chelsea v Crystal Palace,Total corners,,12.5,Under,1.02,no,liquidity 9
 Polymarket,Chelsea v Crystal Palace,Total corners,,13.5,Over,1.031,no,liquidity 9
 Polymarket,Chelsea v Crystal Palace,Total corners,,13.5,Under,1.02,no,liquidity 9
-Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,2.5,Over,1.01,no,liquidity 310
-Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,2.5,Under,1.087,no,liquidity 310
-Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,3.5,Over,1.01,no,liquidity 128
-Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,3.5,Under,1.087,no,liquidity 128
-Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,4.5,Over,1.01,no,liquidity 310
-Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,4.5,Under,1.075,no,liquidity 310
+Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,2.5,Over,1.01,no,liquidity 491
+Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,2.5,Under,1.087,no,liquidity 491
+Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,3.5,Over,1.01,no,liquidity 309
+Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,3.5,Under,1.087,no,liquidity 309
+Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,4.5,Over,1.01,no,liquidity 491
+Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,4.5,Under,1.075,no,liquidity 491
 Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,5.5,Over,1.01,no,liquidity 2
 Polymarket,Chelsea v Crystal Palace,Total corners,Chelsea,5.5,Under,1.01,no,liquidity 2
-Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,2.5,Over,1.01,no,liquidity 308
-Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,2.5,Under,1.064,no,liquidity 308
-Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,3.5,Over,1.01,no,liquidity 310
-Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,3.5,Under,1.087,no,liquidity 310
-Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,4.5,Over,1.01,no,liquidity 310
-Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,4.5,Under,1.087,no,liquidity 310
-Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,5.5,Over,1.01,no,liquidity 310
-Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,5.5,Under,1.087,no,liquidity 310
-Polymarket,Sociedad v Real Madrid,Total corners,,7.5,Over,1.25,no,liquidity 6085
-Polymarket,Sociedad v Real Madrid,Total corners,,7.5,Under,4.348,no,liquidity 6085
-Polymarket,Sociedad v Real Madrid,Total corners,,8.5,Over,1.351,no,liquidity 9098
-Polymarket,Sociedad v Real Madrid,Total corners,,8.5,Under,3.226,no,liquidity 9098
-Polymarket,Sociedad v Real Madrid,Total corners,,9.5,Over,1.613,no,liquidity 10538
-Polymarket,Sociedad v Real Madrid,Total corners,,9.5,Under,2.439,no,liquidity 10538
-Polymarket,Sociedad v Real Madrid,Total corners,,10.5,Over,2.041,no,liquidity 11519
-Polymarket,Sociedad v Real Madrid,Total corners,,10.5,Under,1.923,no,liquidity 11519
-Polymarket,Sociedad v Real Madrid,Total corners,,11.5,Over,2.564,no,liquidity 10883
-Polymarket,Sociedad v Real Madrid,Total corners,,11.5,Under,1.562,no,liquidity 10883
-Polymarket,Sociedad v Real Madrid,Total corners,,12.5,Over,3.125,no,liquidity 6749
-Polymarket,Sociedad v Real Madrid,Total corners,,12.5,Under,1.316,no,liquidity 6749
-Polymarket,Sociedad v Real Madrid,Total corners,,13.5,Over,4.167,no,liquidity 6289
-Polymarket,Sociedad v Real Madrid,Total corners,,13.5,Under,1.205,no,liquidity 6289
-Polymarket,Barcelona v Ath Madrid,Total corners,,7.5,Over,1.333,no,liquidity 6417
-Polymarket,Barcelona v Ath Madrid,Total corners,,7.5,Under,3.333,no,liquidity 6417
-Polymarket,Barcelona v Ath Madrid,Total corners,,8.5,Over,1.562,no,liquidity 11016
-Polymarket,Barcelona v Ath Madrid,Total corners,,8.5,Under,2.632,no,liquidity 11016
-Polymarket,Barcelona v Ath Madrid,Total corners,,9.5,Over,1.923,no,liquidity 11220
-Polymarket,Barcelona v Ath Madrid,Total corners,,9.5,Under,2.0,no,liquidity 11220
-Polymarket,Barcelona v Ath Madrid,Total corners,,10.5,Over,2.5,no,liquidity 10797
-Polymarket,Barcelona v Ath Madrid,Total corners,,10.5,Under,1.587,no,liquidity 10797
-Polymarket,Barcelona v Ath Madrid,Total corners,,11.5,Over,3.125,no,liquidity 8618
-Polymarket,Barcelona v Ath Madrid,Total corners,,11.5,Under,1.37,no,liquidity 8618
-Polymarket,Barcelona v Ath Madrid,Total corners,,12.5,Over,4.167,no,liquidity 6479
-Polymarket,Barcelona v Ath Madrid,Total corners,,12.5,Under,1.235,no,liquidity 6479
-Polymarket,Barcelona v Ath Madrid,Total corners,,13.5,Over,5.882,no,liquidity 6352
-Polymarket,Barcelona v Ath Madrid,Total corners,,13.5,Under,1.149,no,liquidity 6352
-Polymarket,Barcelona v Ath Madrid,Total corners,,7.5,Over,1.02,no,liquidity 380
-Polymarket,Barcelona v Ath Madrid,Total corners,,7.5,Under,1.064,no,liquidity 380
-Polymarket,Barcelona v Ath Madrid,Total corners,,8.5,Over,1.02,no,liquidity 380
-Polymarket,Barcelona v Ath Madrid,Total corners,,8.5,Under,1.075,no,liquidity 380
-Polymarket,Barcelona v Ath Madrid,Total corners,,9.5,Over,1.031,no,liquidity 382
-Polymarket,Barcelona v Ath Madrid,Total corners,,9.5,Under,1.075,no,liquidity 382
-Polymarket,Barcelona v Ath Madrid,Total corners,,10.5,Over,1.429,no,liquidity 3772
-Polymarket,Barcelona v Ath Madrid,Total corners,,10.5,Under,1.282,no,liquidity 3772
-Polymarket,Barcelona v Ath Madrid,Total corners,,11.5,Over,1.695,no,liquidity 2861
-Polymarket,Barcelona v Ath Madrid,Total corners,,11.5,Under,1.053,no,liquidity 2861
+Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,2.5,Over,1.01,no,liquidity 489
+Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,2.5,Under,1.064,no,liquidity 489
+Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,3.5,Over,1.01,no,liquidity 491
+Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,3.5,Under,1.075,no,liquidity 491
+Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,4.5,Over,1.01,no,liquidity 491
+Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,4.5,Under,1.087,no,liquidity 491
+Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,5.5,Over,1.01,no,liquidity 491
+Polymarket,Chelsea v Crystal Palace,Total corners,Crystal Palace,5.5,Under,1.075,no,liquidity 491
+Polymarket,Sociedad v Real Madrid,Total corners,,7.5,Over,1.235,no,liquidity 6201
+Polymarket,Sociedad v Real Madrid,Total corners,,7.5,Under,4.545,no,liquidity 6201
+Polymarket,Sociedad v Real Madrid,Total corners,,8.5,Over,1.316,no,liquidity 9321
+Polymarket,Sociedad v Real Madrid,Total corners,,8.5,Under,3.333,no,liquidity 9321
+Polymarket,Sociedad v Real Madrid,Total corners,,9.5,Over,1.639,no,liquidity 11091
+Polymarket,Sociedad v Real Madrid,Total corners,,9.5,Under,2.439,no,liquidity 11091
+Polymarket,Sociedad v Real Madrid,Total corners,,10.5,Over,2.0,no,liquidity 12442
+Polymarket,Sociedad v Real Madrid,Total corners,,10.5,Under,1.923,no,liquidity 12442
+Polymarket,Sociedad v Real Madrid,Total corners,,11.5,Over,2.564,no,liquidity 11504
+Polymarket,Sociedad v Real Madrid,Total corners,,11.5,Under,1.587,no,liquidity 11504
+Polymarket,Sociedad v Real Madrid,Total corners,,12.5,Over,2.941,no,liquidity 6795
+Polymarket,Sociedad v Real Madrid,Total corners,,12.5,Under,1.351,no,liquidity 6795
+Polymarket,Sociedad v Real Madrid,Total corners,,13.5,Over,4.0,no,liquidity 6425
+Polymarket,Sociedad v Real Madrid,Total corners,,13.5,Under,1.22,no,liquidity 6425
+Polymarket,Barcelona v Ath Madrid,Total corners,,7.5,Over,1.316,no,liquidity 6648
+Polymarket,Barcelona v Ath Madrid,Total corners,,7.5,Under,3.448,no,liquidity 6648
+Polymarket,Barcelona v Ath Madrid,Total corners,,8.5,Over,1.587,no,liquidity 11470
+Polymarket,Barcelona v Ath Madrid,Total corners,,8.5,Under,2.632,no,liquidity 11470
+Polymarket,Barcelona v Ath Madrid,Total corners,,9.5,Over,1.887,no,liquidity 12176
+Polymarket,Barcelona v Ath Madrid,Total corners,,9.5,Under,2.041,no,liquidity 12176
+Polymarket,Barcelona v Ath Madrid,Total corners,,10.5,Over,2.439,no,liquidity 11827
+Polymarket,Barcelona v Ath Madrid,Total corners,,10.5,Under,1.613,no,liquidity 11827
+Polymarket,Barcelona v Ath Madrid,Total corners,,11.5,Over,3.125,no,liquidity 9645
+Polymarket,Barcelona v Ath Madrid,Total corners,,11.5,Under,1.37,no,liquidity 9645
+Polymarket,Barcelona v Ath Madrid,Total corners,,12.5,Over,3.846,no,liquidity 6784
+Polymarket,Barcelona v Ath Madrid,Total corners,,12.5,Under,1.266,no,liquidity 6784
+Polymarket,Barcelona v Ath Madrid,Total corners,,13.5,Over,5.556,no,liquidity 6570
+Polymarket,Barcelona v Ath Madrid,Total corners,,13.5,Under,1.149,no,liquidity 6570
+Polymarket,Barcelona v Ath Madrid,Total corners,,7.5,Over,1.02,no,liquidity 495
+Polymarket,Barcelona v Ath Madrid,Total corners,,7.5,Under,1.075,no,liquidity 495
+Polymarket,Barcelona v Ath Madrid,Total corners,,8.5,Over,1.02,no,liquidity 495
+Polymarket,Barcelona v Ath Madrid,Total corners,,8.5,Under,1.075,no,liquidity 495
+Polymarket,Barcelona v Ath Madrid,Total corners,,9.5,Over,1.031,no,liquidity 497
+Polymarket,Barcelona v Ath Madrid,Total corners,,9.5,Under,1.064,no,liquidity 497
+Polymarket,Barcelona v Ath Madrid,Total corners,,10.5,Over,1.429,no,liquidity 4695
+Polymarket,Barcelona v Ath Madrid,Total corners,,10.5,Under,1.282,no,liquidity 4695
+Polymarket,Barcelona v Ath Madrid,Total corners,,11.5,Over,1.695,no,liquidity 3404
+Polymarket,Barcelona v Ath Madrid,Total corners,,11.5,Under,1.053,no,liquidity 3404
 Polymarket,Barcelona v Ath Madrid,Total corners,,12.5,Over,1.031,no,liquidity 9
 Polymarket,Barcelona v Ath Madrid,Total corners,,12.5,Under,1.02,no,liquidity 9
 Polymarket,Barcelona v Ath Madrid,Total corners,,13.5,Over,1.031,no,liquidity 9
