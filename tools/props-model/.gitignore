@@ -1,0 +1,10 @@
+# downloaded / regenerated every run
+fd/
+fd_fixtures.csv
+output/
+props/*.pkl
+!props/euro.pkl
+props/alphas.json
+props/*.txt
+props/shortlist.csv
+__pycache__/

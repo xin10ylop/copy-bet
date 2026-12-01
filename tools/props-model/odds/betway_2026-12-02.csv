@@ -1,0 +1,477 @@
+bookmaker,game,market,team,line,side,odds,bet_builder,notes
+Betway,Liverpool v Sunderland,Total corners,,9.5,Over,1.61,yes,
+Betway,Liverpool v Sunderland,Total corners,,9.5,Under,2.10,yes,
+Betway,Liverpool v Sunderland,Total corners,,10.5,Over,2.00,yes,
+Betway,Liverpool v Sunderland,Total corners,,10.5,Under,1.70,yes,
+Betway,Liverpool v Sunderland,Total corners,,11.5,Over,2.60,yes,
+Betway,Liverpool v Sunderland,Total corners,,11.5,Under,1.44,yes,
+Betway,Liverpool v Sunderland,Total corners,Liverpool,5.5,Over,1.47,yes,
+Betway,Liverpool v Sunderland,Total corners,Liverpool,5.5,Under,2.40,yes,
+Betway,Liverpool v Sunderland,Total corners,Liverpool,6.5,Over,1.83,yes,
+Betway,Liverpool v Sunderland,Total corners,Liverpool,6.5,Under,1.87,yes,
+Betway,Liverpool v Sunderland,Total corners,Liverpool,7.5,Over,2.40,yes,
+Betway,Liverpool v Sunderland,Total corners,Liverpool,7.5,Under,1.47,yes,
+Betway,Liverpool v Sunderland,Total corners,Sunderland,2.5,Over,1.45,yes,
+Betway,Liverpool v Sunderland,Total corners,Sunderland,2.5,Under,2.50,yes,
+Betway,Liverpool v Sunderland,Total corners,Sunderland,3.5,Over,1.95,yes,
+Betway,Liverpool v Sunderland,Total corners,Sunderland,3.5,Under,1.72,yes,
+Betway,Liverpool v Sunderland,Total corners,Sunderland,4.5,Over,2.90,yes,
+Betway,Liverpool v Sunderland,Total corners,Sunderland,4.5,Under,1.35,yes,
+Betway,Liverpool v Sunderland,Total cards,,3.5,Over,1.60,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,,3.5,Under,2.20,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,,4.5,Over,2.30,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,,4.5,Under,1.55,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,,5.5,Over,3.60,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,,5.5,Under,1.22,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,Liverpool,0.5,Over,1.18,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,Liverpool,0.5,Under,4.20,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,Liverpool,1.5,Over,1.90,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,Liverpool,1.5,Under,1.80,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,Liverpool,2.5,Over,3.60,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,Liverpool,2.5,Under,1.22,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,Sunderland,1.5,Over,1.35,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,Sunderland,1.5,Under,2.90,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,Sunderland,2.5,Over,2.05,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,Sunderland,2.5,Under,1.66,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,Sunderland,3.5,Over,3.60,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Total cards,Sunderland,3.5,Under,1.22,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Liverpool v Sunderland,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Man City v Leeds,Total corners,,8.5,Over,1.45,yes,
+Betway,Man City v Leeds,Total corners,,8.5,Under,2.50,yes,
+Betway,Man City v Leeds,Total corners,,9.5,Over,1.75,yes,
+Betway,Man City v Leeds,Total corners,,9.5,Under,1.95,yes,
+Betway,Man City v Leeds,Total corners,,10.5,Over,2.20,yes,
+Betway,Man City v Leeds,Total corners,,10.5,Under,1.60,yes,
+Betway,Man City v Leeds,Total corners,Man City,5.5,Over,1.55,yes,
+Betway,Man City v Leeds,Total corners,Man City,5.5,Under,2.30,yes,
+Betway,Man City v Leeds,Total corners,Man City,6.5,Over,1.95,yes,
+Betway,Man City v Leeds,Total corners,Man City,6.5,Under,1.72,yes,
+Betway,Man City v Leeds,Total corners,Man City,7.5,Over,2.75,yes,
+Betway,Man City v Leeds,Total corners,Man City,7.5,Under,1.37,yes,
+Betway,Man City v Leeds,Total corners,Leeds,2.5,Over,1.47,yes,
+Betway,Man City v Leeds,Total corners,Leeds,2.5,Under,2.40,yes,
+Betway,Man City v Leeds,Total corners,Leeds,3.5,Over,2.00,yes,
+Betway,Man City v Leeds,Total corners,Leeds,3.5,Under,1.72,yes,
+Betway,Man City v Leeds,Total corners,Leeds,4.5,Over,2.90,yes,
+Betway,Man City v Leeds,Total corners,Leeds,4.5,Under,1.35,yes,
+Betway,Man City v Leeds,Total cards,,2.5,Over,1.25,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,,2.5,Under,3.40,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,,3.5,Over,1.61,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,,3.5,Under,2.10,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,,4.5,Over,2.30,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,,4.5,Under,1.55,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,Man City,0.5,Over,1.18,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,Man City,0.5,Under,4.20,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,Man City,1.5,Over,1.87,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,Man City,1.5,Under,1.80,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,Man City,2.5,Over,3.60,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,Man City,2.5,Under,1.22,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,Leeds,1.5,Over,1.35,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,Leeds,1.5,Under,2.90,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,Leeds,2.5,Over,2.05,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,Leeds,2.5,Under,1.70,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,Leeds,3.5,Over,3.50,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Total cards,Leeds,3.5,Under,1.25,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Man City v Leeds,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Chelsea v Crystal Palace,Total corners,,9.5,Over,1.65,yes,
+Betway,Chelsea v Crystal Palace,Total corners,,9.5,Under,2.10,yes,
+Betway,Chelsea v Crystal Palace,Total corners,,10.5,Over,2.00,yes,
+Betway,Chelsea v Crystal Palace,Total corners,,10.5,Under,1.70,yes,
+Betway,Chelsea v Crystal Palace,Total corners,,11.5,Over,2.50,yes,
+Betway,Chelsea v Crystal Palace,Total corners,,11.5,Under,1.45,yes,
+Betway,Chelsea v Crystal Palace,Total corners,Chelsea,5.5,Over,1.50,yes,
+Betway,Chelsea v Crystal Palace,Total corners,Chelsea,5.5,Under,2.40,yes,
+Betway,Chelsea v Crystal Palace,Total corners,Chelsea,6.5,Over,1.87,yes,
+Betway,Chelsea v Crystal Palace,Total corners,Chelsea,6.5,Under,1.80,yes,
+Betway,Chelsea v Crystal Palace,Total corners,Chelsea,7.5,Over,2.50,yes,
+Betway,Chelsea v Crystal Palace,Total corners,Chelsea,7.5,Under,1.47,yes,
+Betway,Chelsea v Crystal Palace,Total corners,Crystal Palace,2.5,Over,1.42,yes,
+Betway,Chelsea v Crystal Palace,Total corners,Crystal Palace,2.5,Under,2.62,yes,
+Betway,Chelsea v Crystal Palace,Total corners,Crystal Palace,3.5,Over,1.95,yes,
+Betway,Chelsea v Crystal Palace,Total corners,Crystal Palace,3.5,Under,1.77,yes,
+Betway,Chelsea v Crystal Palace,Total corners,Crystal Palace,4.5,Over,2.80,yes,
+Betway,Chelsea v Crystal Palace,Total corners,Crystal Palace,4.5,Under,1.37,yes,
+Betway,Chelsea v Crystal Palace,Total cards,,3.5,Over,1.44,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,,3.5,Under,2.60,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,,4.5,Over,1.95,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,,4.5,Under,1.77,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,,5.5,Over,2.80,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,,5.5,Under,1.37,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,Chelsea,0.5,Over,1.13,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,Chelsea,0.5,Under,5.50,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,Chelsea,1.5,Over,1.61,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,Chelsea,1.5,Under,2.15,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,Chelsea,2.5,Over,2.80,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,Chelsea,2.5,Under,1.37,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,Crystal Palace,1.5,Over,1.30,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,Crystal Palace,1.5,Under,3.20,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,Crystal Palace,2.5,Over,1.90,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,Crystal Palace,2.5,Under,1.77,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,Crystal Palace,3.5,Over,3.30,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Total cards,Crystal Palace,3.5,Under,1.28,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Chelsea v Crystal Palace,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Aston Villa v Everton,Total corners,,9.5,Over,1.66,yes,
+Betway,Aston Villa v Everton,Total corners,,9.5,Under,2.05,yes,
+Betway,Aston Villa v Everton,Total corners,,10.5,Over,2.05,yes,
+Betway,Aston Villa v Everton,Total corners,,10.5,Under,1.66,yes,
+Betway,Aston Villa v Everton,Total corners,,11.5,Over,2.60,yes,
+Betway,Aston Villa v Everton,Total corners,,11.5,Under,1.42,yes,
+Betway,Aston Villa v Everton,Total corners,Aston Villa,4.5,Over,1.44,yes,
+Betway,Aston Villa v Everton,Total corners,Aston Villa,4.5,Under,2.60,yes,
+Betway,Aston Villa v Everton,Total corners,Aston Villa,5.5,Over,1.80,yes,
+Betway,Aston Villa v Everton,Total corners,Aston Villa,5.5,Under,1.87,yes,
+Betway,Aston Villa v Everton,Total corners,Aston Villa,6.5,Over,2.40,yes,
+Betway,Aston Villa v Everton,Total corners,Aston Villa,6.5,Under,1.50,yes,
+Betway,Aston Villa v Everton,Total corners,Everton,3.5,Over,1.55,yes,
+Betway,Aston Villa v Everton,Total corners,Everton,3.5,Under,2.25,yes,
+Betway,Aston Villa v Everton,Total corners,Everton,4.5,Over,2.05,yes,
+Betway,Aston Villa v Everton,Total corners,Everton,4.5,Under,1.66,yes,
+Betway,Aston Villa v Everton,Total corners,Everton,5.5,Over,2.90,yes,
+Betway,Aston Villa v Everton,Total corners,Everton,5.5,Under,1.35,yes,
+Betway,Aston Villa v Everton,Total cards,,3.5,Over,1.61,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,,3.5,Under,2.15,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,,4.5,Over,2.25,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,,4.5,Under,1.57,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,,5.5,Over,3.40,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,,5.5,Under,1.25,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,Aston Villa,0.5,Over,1.15,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,Aston Villa,0.5,Under,4.50,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,Aston Villa,1.5,Over,1.77,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,Aston Villa,1.5,Under,1.90,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,Aston Villa,2.5,Over,3.30,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,Aston Villa,2.5,Under,1.28,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,Everton,1.5,Over,1.37,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,Everton,1.5,Under,2.80,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,Everton,2.5,Over,2.15,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,Everton,2.5,Under,1.61,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,Everton,3.5,Over,3.80,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Total cards,Everton,3.5,Under,1.22,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Aston Villa v Everton,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Bournemouth v Brighton,Total corners,,8.5,Over,1.47,yes,
+Betway,Bournemouth v Brighton,Total corners,,8.5,Under,2.50,yes,
+Betway,Bournemouth v Brighton,Total corners,,9.5,Over,1.77,yes,
+Betway,Bournemouth v Brighton,Total corners,,9.5,Under,1.90,yes,
+Betway,Bournemouth v Brighton,Total corners,,10.5,Over,2.20,yes,
+Betway,Bournemouth v Brighton,Total corners,,10.5,Under,1.57,yes,
+Betway,Bournemouth v Brighton,Total corners,Bournemouth,4.5,Over,1.61,yes,
+Betway,Bournemouth v Brighton,Total corners,Bournemouth,4.5,Under,2.15,yes,
+Betway,Bournemouth v Brighton,Total corners,Bournemouth,5.5,Over,2.20,yes,
+Betway,Bournemouth v Brighton,Total corners,Bournemouth,5.5,Under,1.57,yes,
+Betway,Bournemouth v Brighton,Total corners,Bournemouth,6.5,Over,3.10,yes,
+Betway,Bournemouth v Brighton,Total corners,Bournemouth,6.5,Under,1.30,yes,
+Betway,Bournemouth v Brighton,Total corners,Brighton,3.5,Over,1.40,yes,
+Betway,Bournemouth v Brighton,Total corners,Brighton,3.5,Under,2.62,yes,
+Betway,Bournemouth v Brighton,Total corners,Brighton,4.5,Over,1.85,yes,
+Betway,Bournemouth v Brighton,Total corners,Brighton,4.5,Under,1.85,yes,
+Betway,Bournemouth v Brighton,Total corners,Brighton,5.5,Over,2.60,yes,
+Betway,Bournemouth v Brighton,Total corners,Brighton,5.5,Under,1.44,yes,
+Betway,Bournemouth v Brighton,Total cards,,3.5,Over,1.35,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,,3.5,Under,2.90,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,,4.5,Over,1.85,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,,4.5,Under,1.85,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,,5.5,Over,2.75,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,,5.5,Under,1.40,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,Bournemouth,1.5,Over,1.44,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,Bournemouth,1.5,Under,2.60,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,Bournemouth,2.5,Over,2.30,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,Bournemouth,2.5,Under,1.53,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,Bournemouth,3.5,Over,4.33,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,Bournemouth,3.5,Under,1.18,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,Brighton,1.5,Over,1.37,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,Brighton,1.5,Under,2.80,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,Brighton,2.5,Over,2.10,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,Brighton,2.5,Under,1.61,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,Brighton,3.5,Over,3.80,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Total cards,Brighton,3.5,Under,1.22,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Bournemouth v Brighton,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Brentford v Arsenal,Total corners,,8.5,Over,1.50,yes,
+Betway,Brentford v Arsenal,Total corners,,8.5,Under,2.37,yes,
+Betway,Brentford v Arsenal,Total corners,,9.5,Over,1.83,yes,
+Betway,Brentford v Arsenal,Total corners,,9.5,Under,1.87,yes,
+Betway,Brentford v Arsenal,Total corners,,10.5,Over,2.30,yes,
+Betway,Brentford v Arsenal,Total corners,,10.5,Under,1.55,yes,
+Betway,Brentford v Arsenal,Total corners,Brentford,3.5,Over,1.53,yes,
+Betway,Brentford v Arsenal,Total corners,Brentford,3.5,Under,2.30,yes,
+Betway,Brentford v Arsenal,Total corners,Brentford,4.5,Over,2.05,yes,
+Betway,Brentford v Arsenal,Total corners,Brentford,4.5,Under,1.66,yes,
+Betway,Brentford v Arsenal,Total corners,Brentford,5.5,Over,2.90,yes,
+Betway,Brentford v Arsenal,Total corners,Brentford,5.5,Under,1.36,yes,
+Betway,Brentford v Arsenal,Total corners,Arsenal,4.5,Over,1.60,yes,
+Betway,Brentford v Arsenal,Total corners,Arsenal,4.5,Under,2.15,yes,
+Betway,Brentford v Arsenal,Total corners,Arsenal,5.5,Over,2.05,yes,
+Betway,Brentford v Arsenal,Total corners,Arsenal,5.5,Under,1.66,yes,
+Betway,Brentford v Arsenal,Total corners,Arsenal,6.5,Over,2.90,yes,
+Betway,Brentford v Arsenal,Total corners,Arsenal,6.5,Under,1.35,yes,
+Betway,Brentford v Arsenal,Total cards,,2.5,Over,1.22,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,,2.5,Under,3.60,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,,3.5,Over,1.61,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,,3.5,Under,2.10,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,,4.5,Over,2.40,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,,4.5,Under,1.50,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,Brentford,1.5,Over,1.50,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,Brentford,1.5,Under,2.40,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,Brentford,2.5,Over,2.50,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,Brentford,2.5,Under,1.47,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,Brentford,3.5,Over,4.75,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,Brentford,3.5,Under,1.15,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,Arsenal,0.5,Over,1.14,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,Arsenal,0.5,Under,5.00,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,Arsenal,1.5,Over,1.70,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,Arsenal,1.5,Under,2.00,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,Arsenal,2.5,Over,3.10,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Total cards,Arsenal,2.5,Under,1.30,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Brentford v Arsenal,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Newcastle v Man United,Total corners,,9.5,Over,1.55,yes,
+Betway,Newcastle v Man United,Total corners,,9.5,Under,2.25,yes,
+Betway,Newcastle v Man United,Total corners,,10.5,Over,1.90,yes,
+Betway,Newcastle v Man United,Total corners,,10.5,Under,1.77,yes,
+Betway,Newcastle v Man United,Total corners,,11.5,Over,2.40,yes,
+Betway,Newcastle v Man United,Total corners,,11.5,Under,1.47,yes,
+Betway,Newcastle v Man United,Total corners,Newcastle,4.5,Over,1.50,yes,
+Betway,Newcastle v Man United,Total corners,Newcastle,4.5,Under,2.40,yes,
+Betway,Newcastle v Man United,Total corners,Newcastle,5.5,Over,1.95,yes,
+Betway,Newcastle v Man United,Total corners,Newcastle,5.5,Under,1.75,yes,
+Betway,Newcastle v Man United,Total corners,Newcastle,6.5,Over,2.62,yes,
+Betway,Newcastle v Man United,Total corners,Newcastle,6.5,Under,1.42,yes,
+Betway,Newcastle v Man United,Total corners,Man United,3.5,Over,1.36,yes,
+Betway,Newcastle v Man United,Total corners,Man United,3.5,Under,2.87,yes,
+Betway,Newcastle v Man United,Total corners,Man United,4.5,Over,1.75,yes,
+Betway,Newcastle v Man United,Total corners,Man United,4.5,Under,1.95,yes,
+Betway,Newcastle v Man United,Total corners,Man United,5.5,Over,2.40,yes,
+Betway,Newcastle v Man United,Total corners,Man United,5.5,Under,1.50,yes,
+Betway,Newcastle v Man United,Total cards,,3.5,Over,1.33,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,,3.5,Under,3.00,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,,4.5,Over,1.77,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,,4.5,Under,1.95,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,,5.5,Over,2.50,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,,5.5,Under,1.45,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,Newcastle,1.5,Over,1.40,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,Newcastle,1.5,Under,2.70,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,Newcastle,2.5,Over,2.20,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,Newcastle,2.5,Under,1.57,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,Newcastle,3.5,Over,3.80,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,Newcastle,3.5,Under,1.22,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,Man United,1.5,Over,1.30,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,Man United,1.5,Under,3.10,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,Man United,2.5,Over,2.00,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,Man United,2.5,Under,1.70,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,Man United,3.5,Over,3.50,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Total cards,Man United,3.5,Under,1.25,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Newcastle v Man United,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Hull v Nottingham Forest,Total corners,,8.5,Over,1.53,yes,
+Betway,Hull v Nottingham Forest,Total corners,,8.5,Under,2.30,yes,
+Betway,Hull v Nottingham Forest,Total corners,,9.5,Over,1.85,yes,
+Betway,Hull v Nottingham Forest,Total corners,,9.5,Under,1.85,yes,
+Betway,Hull v Nottingham Forest,Total corners,,10.5,Over,2.30,yes,
+Betway,Hull v Nottingham Forest,Total corners,,10.5,Under,1.53,yes,
+Betway,Hull v Nottingham Forest,Total corners,Hull,3.5,Over,1.61,yes,
+Betway,Hull v Nottingham Forest,Total corners,Hull,3.5,Under,2.15,yes,
+Betway,Hull v Nottingham Forest,Total corners,Hull,4.5,Over,2.20,yes,
+Betway,Hull v Nottingham Forest,Total corners,Hull,4.5,Under,1.60,yes,
+Betway,Hull v Nottingham Forest,Total corners,Hull,5.5,Over,3.10,yes,
+Betway,Hull v Nottingham Forest,Total corners,Hull,5.5,Under,1.30,yes,
+Betway,Hull v Nottingham Forest,Total corners,Nottingham Forest,4.5,Over,1.55,yes,
+Betway,Hull v Nottingham Forest,Total corners,Nottingham Forest,4.5,Under,2.30,yes,
+Betway,Hull v Nottingham Forest,Total corners,Nottingham Forest,5.5,Over,2.00,yes,
+Betway,Hull v Nottingham Forest,Total corners,Nottingham Forest,5.5,Under,1.70,yes,
+Betway,Hull v Nottingham Forest,Total corners,Nottingham Forest,6.5,Over,2.87,yes,
+Betway,Hull v Nottingham Forest,Total corners,Nottingham Forest,6.5,Under,1.36,yes,
+Betway,Hull v Nottingham Forest,Total cards,,2.5,Over,1.25,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,,2.5,Under,3.50,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,,3.5,Over,1.61,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,,3.5,Under,2.10,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,,4.5,Over,2.30,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,,4.5,Under,1.53,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,Hull,1.5,Over,1.50,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,Hull,1.5,Under,2.40,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,Hull,2.5,Over,2.50,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,Hull,2.5,Under,1.45,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,Hull,3.5,Over,4.75,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,Hull,3.5,Under,1.15,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,Nottingham Forest,0.5,Over,1.13,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,Nottingham Forest,0.5,Under,5.00,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,Nottingham Forest,1.5,Over,1.61,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,Nottingham Forest,1.5,Under,2.15,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,Nottingham Forest,2.5,Over,2.87,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Total cards,Nottingham Forest,2.5,Under,1.36,yes,Total Cards: yellow=1; straight red or 2nd-yellow red=2 (max 3 per player)
+Betway,Hull v Nottingham Forest,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,,9.5,Over,1.47,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,,9.5,Under,2.40,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,,10.5,Over,1.77,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,,10.5,Under,1.90,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,,11.5,Over,2.20,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,,11.5,Under,1.60,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,Tottenham,5.5,Over,1.55,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,Tottenham,5.5,Under,2.30,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,Tottenham,6.5,Over,1.95,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,Tottenham,6.5,Under,1.72,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,Tottenham,7.5,Over,2.62,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,Tottenham,7.5,Under,1.42,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,Fulham,3.5,Over,1.55,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,Fulham,3.5,Under,2.30,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,Fulham,4.5,Over,2.05,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,Fulham,4.5,Under,1.66,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,Fulham,5.5,Over,2.90,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total corners,Fulham,5.5,Under,1.35,yes,
+Betway,Tottenham v Fulham (Thu 03 Dec),Total cards,,,,not offered,no,No match or team cards markets on page
+Betway,Tottenham v Fulham (Thu 03 Dec),Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Barcelona v Atletico Madrid,Total corners,,8.5,Over,1.47,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,,8.5,Under,2.40,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,,9.5,Over,1.80,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,,9.5,Under,1.90,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,,10.5,Over,2.25,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,,10.5,Under,1.57,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,Barcelona,4.5,Over,1.42,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,Barcelona,4.5,Under,2.62,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,Barcelona,5.5,Over,1.80,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,Barcelona,5.5,Under,1.90,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,Barcelona,6.5,Over,2.40,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,Barcelona,6.5,Under,1.50,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,Atletico Madrid,2.5,Over,1.35,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,Atletico Madrid,2.5,Under,2.90,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,Atletico Madrid,3.5,Over,1.75,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,Atletico Madrid,3.5,Under,1.95,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,Atletico Madrid,4.5,Over,2.40,yes,
+Betway,Barcelona v Atletico Madrid,Total corners,Atletico Madrid,4.5,Under,1.47,yes,
+Betway,Barcelona v Atletico Madrid,Total cards,,,,not offered,no,No match or team cards markets on page
+Betway,Barcelona v Atletico Madrid,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Real Sociedad v Real Madrid,Total corners,,9.5,Over,1.55,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,,9.5,Under,2.30,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,,10.5,Over,1.90,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,,10.5,Under,1.80,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,,11.5,Over,2.37,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,,11.5,Under,1.50,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,Real Sociedad,3.5,Over,1.57,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,Real Sociedad,3.5,Under,2.20,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,Real Sociedad,4.5,Over,2.05,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,Real Sociedad,4.5,Under,1.66,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,Real Sociedad,5.5,Over,2.90,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,Real Sociedad,5.5,Under,1.36,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,Real Madrid,5.5,Over,1.65,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,Real Madrid,5.5,Under,2.10,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,Real Madrid,6.5,Over,2.10,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,Real Madrid,6.5,Under,1.65,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,Real Madrid,7.5,Over,2.90,yes,
+Betway,Real Sociedad v Real Madrid,Total corners,Real Madrid,7.5,Under,1.36,yes,
+Betway,Real Sociedad v Real Madrid,Total cards,,,,not offered,no,No match or team cards markets on page
+Betway,Real Sociedad v Real Madrid,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Rangers v Dundee United,Total corners,,10.5,Over,1.50,yes,
+Betway,Rangers v Dundee United,Total corners,,10.5,Under,2.40,yes,
+Betway,Rangers v Dundee United,Total corners,,11.5,Over,1.80,yes,
+Betway,Rangers v Dundee United,Total corners,,11.5,Under,1.90,yes,
+Betway,Rangers v Dundee United,Total corners,,12.5,Over,2.25,yes,
+Betway,Rangers v Dundee United,Total corners,,12.5,Under,1.57,yes,
+Betway,Rangers v Dundee United,Total corners,Rangers,7.5,Over,1.65,yes,
+Betway,Rangers v Dundee United,Total corners,Rangers,7.5,Under,2.10,yes,
+Betway,Rangers v Dundee United,Total corners,Rangers,8.5,Over,2.10,yes,
+Betway,Rangers v Dundee United,Total corners,Rangers,8.5,Under,1.65,yes,
+Betway,Rangers v Dundee United,Total corners,Rangers,9.5,Over,2.80,yes,
+Betway,Rangers v Dundee United,Total corners,Rangers,9.5,Under,1.37,yes,
+Betway,Rangers v Dundee United,Total corners,Dundee United,2.5,Over,1.42,yes,
+Betway,Rangers v Dundee United,Total corners,Dundee United,2.5,Under,2.62,yes,
+Betway,Rangers v Dundee United,Total corners,Dundee United,3.5,Over,1.95,yes,
+Betway,Rangers v Dundee United,Total corners,Dundee United,3.5,Under,1.75,yes,
+Betway,Rangers v Dundee United,Total corners,Dundee United,4.5,Over,2.87,yes,
+Betway,Rangers v Dundee United,Total corners,Dundee United,4.5,Under,1.36,yes,
+Betway,Rangers v Dundee United,Total cards,,,,not offered,no,No match or team cards markets on page
+Betway,Rangers v Dundee United,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Dundee v Celtic,Total corners,,9.5,Over,1.44,yes,
+Betway,Dundee v Celtic,Total corners,,9.5,Under,2.60,yes,
+Betway,Dundee v Celtic,Total corners,,10.5,Over,1.72,yes,
+Betway,Dundee v Celtic,Total corners,,10.5,Under,2.00,yes,
+Betway,Dundee v Celtic,Total corners,,11.5,Over,2.15,yes,
+Betway,Dundee v Celtic,Total corners,,11.5,Under,1.61,yes,
+Betway,Dundee v Celtic,Total corners,Dundee,2.5,Over,1.45,yes,
+Betway,Dundee v Celtic,Total corners,Dundee,2.5,Under,2.50,yes,
+Betway,Dundee v Celtic,Total corners,Dundee,3.5,Over,1.95,yes,
+Betway,Dundee v Celtic,Total corners,Dundee,3.5,Under,1.77,yes,
+Betway,Dundee v Celtic,Total corners,Dundee,4.5,Over,2.80,yes,
+Betway,Dundee v Celtic,Total corners,Dundee,4.5,Under,1.37,yes,
+Betway,Dundee v Celtic,Total corners,Celtic,6.5,Over,1.57,yes,
+Betway,Dundee v Celtic,Total corners,Celtic,6.5,Under,2.25,yes,
+Betway,Dundee v Celtic,Total corners,Celtic,7.5,Over,2.00,yes,
+Betway,Dundee v Celtic,Total corners,Celtic,7.5,Under,1.72,yes,
+Betway,Dundee v Celtic,Total corners,Celtic,8.5,Over,2.62,yes,
+Betway,Dundee v Celtic,Total corners,Celtic,8.5,Under,1.42,yes,
+Betway,Dundee v Celtic,Total cards,,,,not offered,no,No match or team cards markets on page
+Betway,Dundee v Celtic,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Hearts v Aberdeen,Total corners,,9.5,Over,1.55,yes,
+Betway,Hearts v Aberdeen,Total corners,,9.5,Under,2.30,yes,
+Betway,Hearts v Aberdeen,Total corners,,10.5,Over,1.85,yes,
+Betway,Hearts v Aberdeen,Total corners,,10.5,Under,1.85,yes,
+Betway,Hearts v Aberdeen,Total corners,,11.5,Over,2.30,yes,
+Betway,Hearts v Aberdeen,Total corners,,11.5,Under,1.55,yes,
+Betway,Hearts v Aberdeen,Total corners,Hearts,5.5,Over,1.45,yes,
+Betway,Hearts v Aberdeen,Total corners,Hearts,5.5,Under,2.50,yes,
+Betway,Hearts v Aberdeen,Total corners,Hearts,6.5,Over,1.85,yes,
+Betway,Hearts v Aberdeen,Total corners,Hearts,6.5,Under,1.85,yes,
+Betway,Hearts v Aberdeen,Total corners,Hearts,7.5,Over,2.40,yes,
+Betway,Hearts v Aberdeen,Total corners,Hearts,7.5,Under,1.50,yes,
+Betway,Hearts v Aberdeen,Total corners,Aberdeen,2.5,Over,1.30,yes,
+Betway,Hearts v Aberdeen,Total corners,Aberdeen,2.5,Under,3.00,yes,
+Betway,Hearts v Aberdeen,Total corners,Aberdeen,3.5,Over,1.72,yes,
+Betway,Hearts v Aberdeen,Total corners,Aberdeen,3.5,Under,1.95,yes,
+Betway,Hearts v Aberdeen,Total corners,Aberdeen,4.5,Over,2.40,yes,
+Betway,Hearts v Aberdeen,Total corners,Aberdeen,4.5,Under,1.47,yes,
+Betway,Hearts v Aberdeen,Total cards,,,,not offered,no,No match or team cards markets on page
+Betway,Hearts v Aberdeen,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Kilmarnock v Hibernian,Total corners,,9.5,Over,1.57,yes,
+Betway,Kilmarnock v Hibernian,Total corners,,9.5,Under,2.25,yes,
+Betway,Kilmarnock v Hibernian,Total corners,,10.5,Over,1.90,yes,
+Betway,Kilmarnock v Hibernian,Total corners,,10.5,Under,1.80,yes,
+Betway,Kilmarnock v Hibernian,Total corners,,11.5,Over,2.30,yes,
+Betway,Kilmarnock v Hibernian,Total corners,,11.5,Under,1.53,yes,
+Betway,Kilmarnock v Hibernian,Total corners,Kilmarnock,3.5,Over,1.45,yes,
+Betway,Kilmarnock v Hibernian,Total corners,Kilmarnock,3.5,Under,2.50,yes,
+Betway,Kilmarnock v Hibernian,Total corners,Kilmarnock,4.5,Over,1.90,yes,
+Betway,Kilmarnock v Hibernian,Total corners,Kilmarnock,4.5,Under,1.80,yes,
+Betway,Kilmarnock v Hibernian,Total corners,Kilmarnock,5.5,Over,2.62,yes,
+Betway,Kilmarnock v Hibernian,Total corners,Kilmarnock,5.5,Under,1.40,yes,
+Betway,Kilmarnock v Hibernian,Total corners,Hibernian,4.5,Over,1.40,yes,
+Betway,Kilmarnock v Hibernian,Total corners,Hibernian,4.5,Under,2.75,yes,
+Betway,Kilmarnock v Hibernian,Total corners,Hibernian,5.5,Over,1.72,yes,
+Betway,Kilmarnock v Hibernian,Total corners,Hibernian,5.5,Under,1.95,yes,
+Betway,Kilmarnock v Hibernian,Total corners,Hibernian,6.5,Over,2.30,yes,
+Betway,Kilmarnock v Hibernian,Total corners,Hibernian,6.5,Under,1.55,yes,
+Betway,Kilmarnock v Hibernian,Total cards,,,,not offered,no,No match or team cards markets on page
+Betway,Kilmarnock v Hibernian,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,Falkirk v Motherwell,Total corners,,9.5,Over,1.50,yes,
+Betway,Falkirk v Motherwell,Total corners,,9.5,Under,2.40,yes,
+Betway,Falkirk v Motherwell,Total corners,,10.5,Over,1.85,yes,
+Betway,Falkirk v Motherwell,Total corners,,10.5,Under,1.85,yes,
+Betway,Falkirk v Motherwell,Total corners,,11.5,Over,2.25,yes,
+Betway,Falkirk v Motherwell,Total corners,,11.5,Under,1.57,yes,
+Betway,Falkirk v Motherwell,Total corners,Falkirk,4.5,Over,1.50,yes,
+Betway,Falkirk v Motherwell,Total corners,Falkirk,4.5,Under,2.40,yes,
+Betway,Falkirk v Motherwell,Total corners,Falkirk,5.5,Over,1.95,yes,
+Betway,Falkirk v Motherwell,Total corners,Falkirk,5.5,Under,1.75,yes,
+Betway,Falkirk v Motherwell,Total corners,Falkirk,6.5,Over,2.60,yes,
+Betway,Falkirk v Motherwell,Total corners,Falkirk,6.5,Under,1.44,yes,
+Betway,Falkirk v Motherwell,Total corners,Motherwell,3.5,Over,1.30,yes,
+Betway,Falkirk v Motherwell,Total corners,Motherwell,3.5,Under,3.10,yes,
+Betway,Falkirk v Motherwell,Total corners,Motherwell,4.5,Over,1.65,yes,
+Betway,Falkirk v Motherwell,Total corners,Motherwell,4.5,Under,2.10,yes,
+Betway,Falkirk v Motherwell,Total corners,Motherwell,5.5,Over,2.25,yes,
+Betway,Falkirk v Motherwell,Total corners,Motherwell,5.5,Under,1.57,yes,
+Betway,Falkirk v Motherwell,Total cards,,,,not offered,no,No match or team cards markets on page
+Betway,Falkirk v Motherwell,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
+Betway,St Johnstone v St Mirren,Total corners,,9.5,Over,1.50,yes,
+Betway,St Johnstone v St Mirren,Total corners,,9.5,Under,2.40,yes,
+Betway,St Johnstone v St Mirren,Total corners,,10.5,Over,1.80,yes,
+Betway,St Johnstone v St Mirren,Total corners,,10.5,Under,1.90,yes,
+Betway,St Johnstone v St Mirren,Total corners,,11.5,Over,2.25,yes,
+Betway,St Johnstone v St Mirren,Total corners,,11.5,Under,1.57,yes,
+Betway,St Johnstone v St Mirren,Total corners,St Johnstone,5.5,Over,1.65,yes,
+Betway,St Johnstone v St Mirren,Total corners,St Johnstone,5.5,Under,2.10,yes,
+Betway,St Johnstone v St Mirren,Total corners,St Johnstone,6.5,Over,2.15,yes,
+Betway,St Johnstone v St Mirren,Total corners,St Johnstone,6.5,Under,1.61,yes,
+Betway,St Johnstone v St Mirren,Total corners,St Johnstone,7.5,Over,2.87,yes,
+Betway,St Johnstone v St Mirren,Total corners,St Johnstone,7.5,Under,1.36,yes,
+Betway,St Johnstone v St Mirren,Total corners,St Mirren,3.5,Over,1.45,yes,
+Betway,St Johnstone v St Mirren,Total corners,St Mirren,3.5,Under,2.50,yes,
+Betway,St Johnstone v St Mirren,Total corners,St Mirren,4.5,Over,1.90,yes,
+Betway,St Johnstone v St Mirren,Total corners,St Mirren,4.5,Under,1.80,yes,
+Betway,St Johnstone v St Mirren,Total corners,St Mirren,5.5,Over,2.62,yes,
+Betway,St Johnstone v St Mirren,Total corners,St Mirren,5.5,Under,1.40,yes,
+Betway,St Johnstone v St Mirren,Total cards,,,,not offered,no,No match or team cards markets on page
+Betway,St Johnstone v St Mirren,Fouls (match/team),,,,not offered,no,Only player fouls (Bet Builder player props)
