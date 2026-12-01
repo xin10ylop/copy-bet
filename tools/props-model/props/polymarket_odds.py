@@ -32,8 +32,13 @@ for lg in FIX.lg.unique():
             who, line = x.group(1), float(x.group(2))
             team = "" if who is None else (h if sim(who, hn) >= sim(who, an) else a)
             ask, bid = float(m["bestAsk"]), float(m["bestBid"])
+            fs = m.get("feeSchedule") or {}
+            rate = float(fs.get("rate", 0)) if m.get("feesEnabled") else 0.0   # taker fee = rate x price x (1 - price) per share
+            combo = "yes" if m.get("comboStatus") == "enabled" else "no"
             for side, cost in (("Over", ask), ("Under", 1 - bid)):
-                if 0 < cost < 1: rows.append(["Polymarket", best, "Total corners", team, line, side, round(1 / cost, 3), "no", f"liquidity {float(m.get('liquidityNum') or 0):.0f}"])
+                if 0 < cost < 1:
+                    eff = cost * (1 + rate * (1 - cost))                   # instant (taker) order incl. fee
+                    rows.append(["Polymarket", best, "Total corners", team, line, side, round(1 / eff, 3), combo, f"taker incl. {100*rate*(1-cost):.1f}% fee; limit order at {cost:.2f} pays no fee (odds {1/cost:.3f}); liquidity {float(m.get('liquidityNum') or 0):.0f}"])
 os.makedirs(f"{ROOT}/odds", exist_ok=True)
 out = f"{ROOT}/odds/polymarket_{dt.date.today()}.csv"
 pd.DataFrame(rows, columns=["bookmaker", "game", "market", "team", "line", "side", "odds", "bet_builder", "notes"]).to_csv(out, index=False)
