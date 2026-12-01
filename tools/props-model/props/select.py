@@ -90,9 +90,9 @@ if len(SL):
         print(f"[{s.book}] {s.n} legs | odds {s.odds} | lands {s.p}% | fair {s.fair} | value {s.ev:+}% | stake {s.stake_pct}% of bankroll\n    {s.legs}")
     SL.to_csv(f"{out}/slips.csv", index=False)
 # ---- LANDING MODE: legs that land (overs, >= 80%), never overpaying by more than 2%; one per match
-LAND = dict(min_p=0.80, max_overpay=-0.02)
+LAND = dict(min_p=0.80, max_overpay=-1.0)   # price ignored: only the chance of landing matters
 Lg = R[R.over & (R.veto == "") & (R.p >= LAND["min_p"]) & (R.ev >= LAND["max_overpay"])].sort_values("p", ascending=False)
-print(f"\n== LANDING LEGS (overs, >= {int(100*LAND['min_p'])}%, priced fair or better): {len(Lg)} ==")
+print(f"\n== LANDING LEGS (overs, >= {int(100*LAND['min_p'])}%, any price): {len(Lg)} ==")
 if len(Lg): print(fmt(Lg)[["book", "match", "leg", "exp", "p", "odds", "fair", "ev"]].to_string(index=False))
 best = Lg.drop_duplicates("match")
 if len(best) >= 2:
