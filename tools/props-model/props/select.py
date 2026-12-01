@@ -12,7 +12,7 @@ MU = L.groupby(["match", "t"]).exp.first()
 MATCHES = L.match.unique().tolist()
 CTX = {f"{r.HomeTeam} v {r.AwayTeam}": r for _, r in FX.iterrows()}
 RED = {"T": 0.181, "H": 0.084, "A": 0.097}                     # red cards per game (league average, last 3 seasons)
-RULES = dict(min_p=0.55, min_ev=0.05, min_ev_cards=0.10, cards_over_haircut=0.02, slip_sizes=(2, 3, 4), kelly_frac=0.25)
+RULES = dict(overs_only=True, min_p=0.55, min_ev=0.05, min_ev_cards=0.10, cards_over_haircut=0.02, slip_sizes=(2, 3, 4), kelly_frac=0.25)
 
 def sim(a, b): return difflib.SequenceMatcher(None, a.lower(), b.lower()).ratio()
 def counts(mu, a, n=70):
@@ -61,7 +61,7 @@ for f in files:
                          exp=MU[(match, side + kind)], p=prob, odds=odds, fair=1 / prob, ev=ev, veto=veto))
 R = pd.DataFrame(rows)
 need = np.where(R.kind == "Y", RULES["min_ev_cards"], RULES["min_ev"])
-R["value"] = (R.p >= RULES["min_p"]) & (R.ev >= need) & (R.veto == "")
+R["value"] = (R.p >= RULES["min_p"]) & (R.ev >= need) & (R.veto == "") & (R.over | (not RULES["overs_only"]))
 R["safe"] = (R.p >= 0.95) & R.over & (R.veto == "") & (R.odds >= R.fair)
 out = f"{ROOT}/output"; os.makedirs(out, exist_ok=True)
 R.to_csv(f"{out}/priced_lines.csv", index=False)
