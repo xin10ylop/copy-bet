@@ -89,6 +89,17 @@ if len(SL):
     for _, s in SL.sort_values(["book", "n"]).iterrows():
         print(f"[{s.book}] {s.n} legs | odds {s.odds} | lands {s.p}% | fair {s.fair} | value {s.ev:+}% | stake {s.stake_pct}% of bankroll\n    {s.legs}")
     SL.to_csv(f"{out}/slips.csv", index=False)
+# ---- LANDING MODE: legs that land (overs, >= 80%), never overpaying by more than 2%; one per match
+LAND = dict(min_p=0.80, max_overpay=-0.02)
+Lg = R[R.over & (R.veto == "") & (R.p >= LAND["min_p"]) & (R.ev >= LAND["max_overpay"])].sort_values("p", ascending=False)
+print(f"\n== LANDING LEGS (overs, >= {int(100*LAND['min_p'])}%, priced fair or better): {len(Lg)} ==")
+if len(Lg): print(fmt(Lg)[["book", "match", "leg", "exp", "p", "odds", "fair", "ev"]].to_string(index=False))
+best = Lg.drop_duplicates("match")
+if len(best) >= 2:
+    for n in range(2, min(len(best), 5) + 1):
+        legs = best.head(n); P, O = legs.p.prod(), legs.odds.prod()
+        print(f"  {n} legs (best price per leg, any book): odds {O:.2f} | lands {100*P:.1f}%  ->  " + " + ".join(f"{l.match}: {l.leg} @{l.odds:.2f} [{l.book}]" for l in legs.itertuples()))
+Lg.to_csv(f"{out}/landing_legs.csv", index=False)
 # log every value leg for later settlement
 log = f"{ROOT}/bets_log.csv"
 V2 = V.assign(logged=dt.datetime.utcnow().strftime("%Y-%m-%d %H:%M"), result="", actual="")[["logged", "date", "book", "match", "t", "line", "over", "points", "leg", "p", "odds", "fair", "ev", "result", "actual"]]
