@@ -13,12 +13,12 @@ export async function GET() {
     db.bettor.count({ where: { lastIndexedAt: { gte: ago(5 * 60_000) } } }),
     db.bettor.count({ where: { lastIndexedAt: { gte: ago(3600_000) } } }),
     db.bettor.count({ where: { lastIndexedAt: { gte: ago(86400_000) } } }),
-    db.auditCheck.count({ where: { at: { gte: ago(86400_000) }, kind: { not: "heartbeat" } } }),
+    db.auditCheck.count({ where: { at: { gte: ago(86400_000) }, kind: { notIn: ["heartbeat", "lock"] } } }),
     db.auditCheck.count({ where: { at: { gte: ago(86400_000) }, ok: false } }),
     db.auditCheck.findMany({ where: { ok: false }, orderBy: { at: "desc" }, take: 20 }),
     db.$queryRawUnsafe<{ kind: string; at: Date; n: number; failed: number }[]>(
       `SELECT "kind", MAX("at") AS "at", COUNT(*)::int AS "n", SUM(CASE WHEN "ok" THEN 0 ELSE 1 END)::int AS "failed"
-       FROM "AuditCheck" WHERE "at" > NOW() - INTERVAL '24 hours' AND "kind" <> 'heartbeat' GROUP BY "kind"`,
+       FROM "AuditCheck" WHERE "at" > NOW() - INTERVAL '24 hours' AND "kind" NOT IN ('heartbeat', 'lock') GROUP BY "kind"`,
     ),
   ]);
   const workerAlive = !!beat && now - beat.at.getTime() < 3 * 60_000;

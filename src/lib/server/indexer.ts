@@ -263,12 +263,16 @@ export async function ensureIndexed(address: string, maxAgeMs = 30 * 60_000) {
 }
 
 /** The top TOP_N bettors of each sports leaderboard (all-time, 30-day and 7-day profit), merged. */
+/** Set by trackedBettors(): false when any leaderboard came back short, so nothing may be pruned. */
+let lastFetchComplete = false;
+
 export async function trackedBettors() {
   const [all, month, week] = await Promise.all([
     pm.sportsLeaderboard("all", "PNL", TOP_N),
     pm.sportsLeaderboard("month", "PNL", TOP_N),
     pm.sportsLeaderboard("week", "PNL", TOP_N),
   ]);
+  lastFetchComplete = [all, month, week].every((b) => b.length >= 0.95 * TOP_N);
   const hints = new Map<string, IndexHint>();
   const add = (e: pm.LeaderboardEntry, extra: Partial<IndexHint>) => {
     const a = e.user_id.toLowerCase();
@@ -283,7 +287,8 @@ export async function trackedBettors() {
 /** Remove bettors who dropped off every leaderboard's top TOP_N, unless someone follows them. */
 export async function pruneUntracked(hints?: Map<string, IndexHint>) {
   const tracked = hints ?? (await trackedBettors());
-  if (tracked.size < TOP_N) return 0; // leaderboard fetch looked incomplete: don't delete anything
+  // A partial leaderboard fetch would delete everyone missing from it: only prune after a complete one.
+  if (!lastFetchComplete || tracked.size < TOP_N) return 0;
   const followed = new Set((await db.follow.findMany({ distinct: ["bettorId"], select: { bettorId: true } })).map((f) => f.bettorId));
   const all = await db.bettor.findMany({ select: { address: true } });
   const drop = all.map((b) => b.address).filter((a) => !tracked.has(a) && !followed.has(a));

@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { getJson, peek, remember } from "@/lib/client/api";
+import { LoadError } from "@/components/ui/LoadError";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
 import { useMe } from "@/components/app/MeProvider";
@@ -32,22 +34,30 @@ interface FeedItem {
 export default function PortfolioPage() {
   const { me, refresh } = useMe();
   const [tab, setTab] = useState<"feed" | "bettors">("feed");
-  const [feed, setFeed] = useState<FeedItem[] | null>(null);
+  const [feed, setFeed] = useState<FeedItem[] | null>(() => peek<{ items: FeedItem[] }>("/api/feed")?.data.items ?? null);
+  const [feedError, setFeedError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const follows = me?.follows ?? [];
 
   useEffect(() => {
     let live = true;
-    const load = () =>
-      fetch("/api/feed")
-        .then((r) => r.json())
-        .then((d) => live && setFeed(d.items));
-    load();
-    const t = setInterval(load, 15_000);
+    const loadFeed = () =>
+      getJson<{ items: FeedItem[] }>("/api/feed", { retries: 1 })
+        .then((d) => {
+          if (!live) return;
+          remember("/api/feed", d);
+          setFeed(d.items ?? []);
+          setFeedError(null);
+        })
+        .catch((e: Error) => live && setFeedError(e.message));
+    loadFeed();
+    // refresh every 15 s while the tab is visible
+    const t = setInterval(() => document.visibilityState === "visible" && loadFeed(), 15_000);
     return () => {
       live = false;
       clearInterval(t);
     };
-  }, [follows.length]);
+  }, [follows.length, attempt]);
 
   const mute = async (address: string, hours: number) => {
     await fetch("/api/follow", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ address, hours }) });
@@ -105,7 +115,9 @@ export default function PortfolioPage() {
       <AnimatePresence mode="wait">
         {tab === "feed" ? (
           <motion.div key="feed" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 space-y-2">
-            {feed === null ? (
+            {feed === null && feedError ? (
+              <LoadError message={feedError} onRetry={() => (setFeedError(null), setAttempt((a) => a + 1))} />
+            ) : feed === null ? (
               Array.from({ length: 4 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-[22px] bg-surface" />)
             ) : feed.length === 0 ? (
               <div className="rounded-[22px] bg-surface p-6 text-center text-ink-3">No sports bets from your bettors yet. New ones appear here live.</div>

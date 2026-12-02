@@ -1,6 +1,7 @@
 "use client";
+import { useApi } from "@/lib/client/api";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
 import { Avatar } from "@/components/ui/Avatar";
@@ -21,25 +22,10 @@ export function Profile({ address }: { address: string }) {
   const router = useRouter();
   const filter = useMemo(() => paramsToFilter(sp), [sp]);
   const key = filterToParams(filter).toString();
-  const [data, setData] = useState<Data | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data, error, reload } = useApi<Data>(`/api/bettors/${address}?${key}`, 60_000);
   const [scope, setScope] = useState<"filter" | "all">("filter");
   const [followOpen, setFollowOpen] = useState(false);
   const following = useFollowing(address);
-
-  useEffect(() => {
-    let live = true;
-    fetch(`/api/bettors/${address}?${key}`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? "Couldn't load this bettor");
-        return r.json();
-      })
-      .then((d) => live && setData(d))
-      .catch((e) => live && setError(e.message));
-    return () => {
-      live = false;
-    };
-  }, [address, key]);
 
   const setParams = (patch: Record<string, string | null>) => {
     const p = new URLSearchParams(sp);
@@ -50,7 +36,7 @@ export function Profile({ address }: { address: string }) {
     router.replace(`/app/bettor/${address}${p.toString() ? `?${p}` : ""}`, { scroll: false });
   };
 
-  if (error) return <ErrorState message={error} />;
+  if (error && !data) return <ErrorState message={error} onRetry={reload} />;
   if (!data) return <ProfileSkeleton />;
 
   const narrowed = data.narrowed;
@@ -395,11 +381,14 @@ function ShareButton({ name }: { name: string }) {
   );
 }
 
-function ErrorState({ message }: { message: string }) {
+function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="pt-24 text-center">
       <div className="title text-[24px]">Hmm.</div>
       <p className="mt-2 text-ink-2">{message}</p>
+      <button onClick={onRetry} className="press mt-5 h-12 rounded-full bg-surface px-6 text-[15px] font-semibold text-brand">
+        Try again
+      </button>
     </div>
   );
 }

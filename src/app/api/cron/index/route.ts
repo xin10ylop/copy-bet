@@ -1,13 +1,15 @@
 import { after } from "next/server";
 import { db } from "@/lib/server/db";
 import { indexBettor, indexLeaderboards, pruneUntracked, shardOf } from "@/lib/server/indexer";
+import { STALE_MS } from "@/lib/server/autorefresh";
 
 // Refreshes every tracked bettor from Polymarket.
 // Called by Vercel Cron (Authorization: Bearer $CRON_SECRET) or manually with ?key=$CRON_SECRET.
 // A call without ?shard fans out into SHARDS parallel runs. Each run works for ~3.5 minutes in the
 // background and, while bettors are still waiting, hands over to a fresh run of the same shard.
 // Vercel allows only a few such hand-overs in a row (508 "infinite loop"), so one trigger refreshes
-// roughly 1,300-1,600 bettors, oldest first; the cron runs twice a day to cover everyone daily.
+// roughly 1,300-1,600 bettors, oldest first. Crons run several times a day, and the app itself starts a run
+// when too much data is stale (lib/server/autorefresh.ts).
 export const maxDuration = 300;
 
 /** Stop starting new bettors and hand over to the next run after this long (in-flight ones may finish). */
@@ -15,7 +17,7 @@ const HANDOVER_MS = 200_000;
 const SHARDS = 2;
 const MAX_HOPS = 30;
 /** Bettors refreshed in the last REFRESH_MS are skipped. */
-const REFRESH_MS = 20 * 3600_000;
+const REFRESH_MS = STALE_MS;
 
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;

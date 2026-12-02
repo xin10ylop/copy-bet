@@ -33,8 +33,15 @@ const Ctx = createContext<{ me: Me | null; refresh: () => Promise<void> }>({ me:
 export function MeProvider({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const refresh = useCallback(async () => {
-    const r = await fetch("/api/me", { cache: "no-store" });
-    if (r.ok) setMe(await r.json());
+    // never throws: a failed call keeps the last good copy; the first load retries a few times
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const r = await fetch("/api/me", { cache: "no-store", signal: AbortSignal.timeout(12_000) });
+        if (r.ok) return setMe(await r.json());
+        if (r.status < 500) return;
+      } catch {}
+      await new Promise((ok) => setTimeout(ok, 800 * 2 ** attempt));
+    }
   }, []);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load of account data

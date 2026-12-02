@@ -1,28 +1,36 @@
-import { NextRequest } from "next/server";
+import { NextRequest, after } from "next/server";
 import { paramsToFilter } from "@/lib/filters";
 import { bettorProfile } from "@/lib/server/stats";
-import { ensureIndexed } from "@/lib/server/indexer";
-import { getUser } from "@/lib/server/session";
+import { indexBettor } from "@/lib/server/indexer";
 import { db } from "@/lib/server/db";
+import { scheduleFreshnessCheck } from "@/lib/server/autorefresh";
 
 export const maxDuration = 60;
+
+/** Re-index a known bettor in the background when their data is older than this. */
+const STALE_MS = 30 * 60_000;
+/** A bettor nobody has indexed yet is indexed while the request waits, but never longer than this. */
+const FIRST_INDEX_WAIT_MS = 25_000;
+const refreshing = new Set<string>();
 
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/bettors/[address]">) {
   const { address: raw } = await ctx.params;
   const address = raw.toLowerCase();
   if (!/^0x[0-9a-f]{40}$/.test(address)) return Response.json({ error: "Invalid address" }, { status: 400 });
-  try {
-    await ensureIndexed(address);
-  } catch {
-    // fall back to whatever we have
-  }
-  const profile = await bettorProfile(address, paramsToFilter(req.nextUrl.searchParams));
-  if (!profile) return Response.json({ error: "Bettor not found" }, { status: 404 });
-  const user = await getUser();
-  const follow = user ? await db.follow.findUnique({ where: { userId_bettorId: { userId: user.id, bettorId: address } } }) : null;
-  return Response.json({ ...profile, follow: follow ? serializeFollow(follow) : null });
-}
 
-function serializeFollow(f: { mode: string; sports: string; timing: string; minSize: number; includeSells: boolean; mutedUntil: Date | null }) {
-  return { mode: f.mode, sports: JSON.parse(f.sports), timing: JSON.parse(f.timing), minSize: f.minSize, includeSells: f.includeSells, mutedUntil: f.mutedUntil?.toISOString() ?? null };
+  const known = await db.bettor.findUnique({ where: { address }, select: { lastIndexedAt: true } });
+  if (!known?.lastIndexedAt) {
+    // First time anyone opens this bettor: wait for the first index, capped so the page never hangs.
+    await Promise.race([indexBettor(address).catch(() => null), new Promise((ok) => setTimeout(ok, FIRST_INDEX_WAIT_MS))]);
+  } else if (Date.now() - known.lastIndexedAt.getTime() > STALE_MS && !refreshing.has(address)) {
+    // Known bettor: answer from what we have now and refresh in the background (stale-while-revalidate).
+    refreshing.add(address);
+    after(() => indexBettor(address).catch(() => null).finally(() => refreshing.delete(address)));
+  }
+  scheduleFreshnessCheck(req.nextUrl.origin);
+
+  const profile = await bettorProfile(address, paramsToFilter(req.nextUrl.searchParams));
+  if (!profile) return Response.json({ error: "We couldn't find this bettor's history yet. Try again in a minute." }, { status: 404 });
+  // Same for everyone (follow state comes from /api/me), so the CDN can serve it for a short while.
+  return Response.json(profile, { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=300" } });
 }

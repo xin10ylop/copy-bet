@@ -2,12 +2,28 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
     {
-      "path": "/api/cron/index?run=morning",
-      "schedule": "0 7 * * *"
+      "path": "/api/cron/index?run=h01",
+      "schedule": "0 1 * * *"
     },
     {
-      "path": "/api/cron/index?run=evening",
-      "schedule": "0 19 * * *"
+      "path": "/api/cron/index?run=h05",
+      "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/index?run=h09",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/index?run=h13",
+      "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/cron/index?run=h17",
+      "schedule": "0 17 * * *"
+    },
+    {
+      "path": "/api/cron/index?run=h21",
+      "schedule": "0 21 * * *"
     }
   ],
   "ignoreCommand": "echo \"$VERCEL_GIT_COMMIT_MESSAGE\" | grep -qF '[skip deploy]'"

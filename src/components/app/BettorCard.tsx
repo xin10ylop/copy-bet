@@ -24,7 +24,7 @@ export interface BettorRowData {
 export function BettorCard({ b, rank, href, index = 0 }: { b: BettorRowData; rank: number; href: string; index?: number }) {
   const following = useFollowing(b.address);
   return (
-    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index, 8) * 0.035, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+    <motion.div initial={index < 0 ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(Math.max(index, 0), 8) * 0.035, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
       <Link href={href} className="press block rounded-[28px] bg-surface p-4 active:bg-surface-2 sm:p-5">
         <div className="flex items-center gap-3">
           <div className="relative">

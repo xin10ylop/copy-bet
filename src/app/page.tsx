@@ -15,7 +15,8 @@ import { getLandingData } from "@/lib/server/landing";
 import { formatPct, formatUsd } from "@/lib/filters";
 import { sportLabel } from "@/lib/sports";
 
-export const dynamic = "force-dynamic";
+// Served from cache and rebuilt in the background at most every 5 minutes (the data changes slowly).
+export const revalidate = 300;
 
 function Eyebrow({ children, tone = "white" }: { children: React.ReactNode; tone?: "white" | "glass" }) {
   return <span className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-medium ${tone === "glass" ? "bg-white/70 text-ink backdrop-blur" : "bg-white text-ink shadow-[0_2px_12px_rgba(16,23,58,.06)]"}`}>{children}</span>;

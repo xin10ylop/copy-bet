@@ -1,6 +1,8 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { getJson, peek, remember } from "@/lib/client/api";
+import { LoadError } from "@/components/ui/LoadError";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
 import Link from "next/link";
@@ -23,34 +25,64 @@ export function Discover() {
   const router = useRouter();
   const filter = useMemo(() => paramsToFilter(sp), [sp]);
   const key = filterToParams(filter).toString();
-  const [rows, setRows] = useState<BettorRowData[] | null>(null);
-  const [total, setTotal] = useState(0);
+  // The loaded list (all "Show more" pages included) is remembered per filter, so coming back from a
+  // profile shows it instantly at the same length and scroll position; it then refreshes quietly.
+  const memo = `list:${key}`;
+  const [list, setList] = useState<{ key: string; rows: BettorRowData[]; total: number; instant?: boolean } | null>(() => {
+    const c = peek<{ rows: BettorRowData[]; total: number }>(memo);
+    return c ? { key, ...c.data, instant: true } : null;
+  });
+  const [error, setError] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [sheet, setSheet] = useState<null | "filter" | "sort">(null);
   const [draft, setDraft] = useState<BettorFilter>(filter);
   const { me } = useMe();
-  const reqId = useRef(0);
+  const rows = list && list.key === key ? list.rows : null;
+  const total = list && list.key === key ? list.total : 0;
 
   const apply = useCallback((f: BettorFilter) => router.replace(`/app${filterToParams(f).toString() ? `?${filterToParams(f)}` : ""}`, { scroll: false }), [router]);
 
   useEffect(() => {
-    const id = ++reqId.current;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- show skeletons while the new filter loads
-    setRows(null);
-    fetch(`/api/bettors?limit=${PAGE}&${key}`)
-      .then((r) => r.json())
+    const cached = peek<{ rows: BettorRowData[]; total: number }>(memo);
+    /* eslint-disable react-hooks/set-state-in-effect -- show the remembered list (or skeletons) for the new filter */
+    setError(null);
+    setMoreFailed(false);
+    setList(cached ? { key, ...cached.data, instant: true } : null);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    if (cached && cached.age < 60_000 && attempt === 0) return;
+    let cancelled = false;
+    getJson<{ rows: BettorRowData[]; total: number }>(`/api/bettors?limit=${PAGE}&${key}`)
       .then((d) => {
-        if (id !== reqId.current) return;
-        setRows(d.rows);
-        setTotal(d.total);
-      });
-  }, [key]);
+        if (cancelled) return;
+        // keep the extra pages someone already scrolled through when the list was remembered recently
+        const keep = cached && cached.data.rows.length > PAGE && cached.age < 10 * 60_000;
+        const next = keep ? { rows: [...d.rows, ...cached.data.rows.slice(d.rows.length)], total: d.total } : d;
+        remember(memo, next);
+        setList((cur) => ({ key, ...next, instant: cur?.key === key && cur.instant }));
+      })
+      .catch((e: Error) => !cancelled && !cached && setError(e.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [key, memo, attempt]);
 
   const more = async () => {
+    if (!rows) return;
     setLoadingMore(true);
-    const d = await fetch(`/api/bettors?limit=${PAGE}&offset=${rows?.length ?? 0}&${key}`).then((r) => r.json());
-    setRows((prev) => [...(prev ?? []), ...d.rows]);
-    setLoadingMore(false);
+    setMoreFailed(false);
+    try {
+      const d = await getJson<{ rows: BettorRowData[]; total: number }>(`/api/bettors?limit=${PAGE}&offset=${rows.length}&${key}`);
+      const seen = new Set(rows.map((r) => r.address));
+      const next = { rows: [...rows, ...d.rows.filter((r) => !seen.has(r.address))], total: d.total };
+      remember(memo, next);
+      setList({ key, ...next });
+    } catch {
+      setMoreFailed(true);
+    } finally {
+      setLoadingMore(false);
+    }
   };
 
   const toggleSport = (k: SportKey | null) => apply({ ...filter, sports: k === null ? [] : filter.sports.includes(k) ? filter.sports.filter((x) => x !== k) : [...filter.sports, k] });
@@ -128,20 +160,24 @@ export function Discover() {
       </AnimatePresence>
 
       <div className="mt-2 space-y-2.5">
-        {rows === null ? (
+        {rows === null && error ? (
+          <LoadError message={error} onRetry={() => setAttempt((a) => a + 1)} />
+        ) : rows === null ? (
           Array.from({ length: 5 }, (_, i) => <BettorCardSkeleton key={i} />)
         ) : rows.length === 0 ? (
           <Empty onReset={() => apply(emptyFilter())} />
         ) : (
-          rows.map((b, i) => <BettorCard key={b.address} b={b} rank={i + 1} index={i} href={profileHref(b.address)} />)
+          rows.map((b, i) => <BettorCard key={b.address} b={b} rank={i + 1} index={list?.instant ? -1 : i % PAGE} href={profileHref(b.address)} />)
         )}
       </div>
 
-      {rows && rows.length < total && (
+      {rows && rows.length < total && (moreFailed ? (
+        <LoadError compact message="" onRetry={more} />
+      ) : (
         <Button variant="soft" className="mt-4 w-full" onClick={more} disabled={loadingMore}>
           {loadingMore ? "Loading…" : `Show more (${total - rows.length} left)`}
         </Button>
-      )}
+      ))}
 
       <Sheet open={sheet === "sort"} onClose={() => setSheet(null)} title="Sort by">
         <div className="space-y-2 pb-2">
