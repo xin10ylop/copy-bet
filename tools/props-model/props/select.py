@@ -89,6 +89,27 @@ if len(SL):
     for _, s in SL.sort_values(["book", "n"]).iterrows():
         print(f"[{s.book}] {s.n} legs | odds {s.odds} | lands {s.p}% | fair {s.fair} | value {s.ev:+}% | stake {s.stake_pct}% of bankroll\n    {s.legs}")
     SL.to_csv(f"{out}/slips.csv", index=False)
+# ---- MULTI-SLIP MODE: several slips, each >= min_odds, built from value legs, no match shared between slips,
+# bankroll split equally. Reports each slip and the chance that at least one lands.
+MULTI = dict(slips=3, min_odds=10.0, max_legs=6)
+pool = R[R.value].sort_values("ev", ascending=False)
+for book, g in pool.groupby("book"):
+    used, built = set(), []
+    for _ in range(MULTI["slips"]):
+        legs = []
+        for l in g.itertuples():
+            if l.match in used or any(x.match == l.match for x in legs): continue
+            legs.append(l)
+            if np.prod([x.odds for x in legs]) >= MULTI["min_odds"] or len(legs) >= MULTI["max_legs"]: break
+        if not legs or np.prod([x.odds for x in legs]) < MULTI["min_odds"]: break
+        used |= {x.match for x in legs}; built.append(legs)
+    if not built: continue
+    P = [np.prod([x.p for x in s]) for s in built]; O = [np.prod([x.odds for x in s]) for s in built]
+    any_win = 1 - np.prod([1 - p for p in P]); ev = np.mean([p * o for p, o in zip(P, O)]) - 1
+    print(f"\n== MULTI-SLIP [{book}]: {len(built)} slips >= {MULTI['min_odds']:g} odds, stake split equally | at least one lands {100*any_win:.0f}% | value {100*ev:+.0f}% ==")
+    for i, (s, p, o) in enumerate(zip(built, P, O), 1):
+        print(f"  slip {i}: odds {o:.2f} | lands {100*p:.1f}%  ->  " + " + ".join(f"{x.match}: {x.leg} @{x.odds:.2f}" for x in s))
+
 # ---- LANDING MODE: legs that land (overs, >= 80%), never overpaying by more than 2%; one per match
 LAND = dict(min_p=0.80, max_overpay=-1.0)   # price ignored: only the chance of landing matters
 Lg = R[R.over & (R.veto == "") & (R.p >= LAND["min_p"]) & (R.ev >= LAND["max_overpay"])].sort_values("p", ascending=False)
