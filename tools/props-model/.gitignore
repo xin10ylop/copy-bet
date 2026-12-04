@@ -8,3 +8,4 @@ props/alphas.json
 props/*.txt
 props/shortlist.csv
 __pycache__/
+props/*.log
