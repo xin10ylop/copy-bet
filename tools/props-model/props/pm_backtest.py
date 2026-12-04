@@ -3,7 +3,12 @@
 import os, difflib, numpy as np, pandas as pd
 from scipy.stats import poisson, nbinom
 HERE = os.path.dirname(os.path.abspath(__file__))
+import sys
+MINVOL = float(sys.argv[1]) if len(sys.argv) > 1 else 500.0
 H = pd.read_pickle(f"{HERE}/pm_corner_history.pkl").dropna(subset=["pre_over"])
+# only lines that really traded: enough volume, and not sitting at the untouched 50% default
+H = H[(H.volume >= MINVOL) & ((H.pre_over - 0.5).abs() >= 0.006)]
+print(f"min volume ${MINVOL:.0f}: {len(H)} lines")
 M = pd.read_pickle(f"{HERE}/matches.pkl")[["mid", "lg", "date", "HomeTeam", "AwayTeam", "pA", "pH"]]
 P = pd.read_pickle(f"{HERE}/preds.pkl")
 P = P[P.target.isin(["TC", "HC", "AC"])].pivot_table(index="mid", columns="target", values=["mu", "alpha"], aggfunc="first")
@@ -29,7 +34,7 @@ H["t"] = np.where(H.who == "", "TC", np.where(H.apply(lambda r: sim(r.who, r.hom
 def p_over(mu, a, L):
     k = int(np.floor(L))
     return 1 - poisson.cdf(k, mu) if a < 1e-3 else 1 - nbinom.cdf(k, 1 / a, (1 / a) / ((1 / a) + mu))
-H["p_model"] = [p_over(r[f"mu_{r.t}"], r[f"alpha_{r.t}"], r.line) for r in H.itertuples()]
+H["p_model"] = [p_over(r[f"mu_{r['t']}"], r[f"alpha_{r['t']}"], r["line"]) for _, r in H.iterrows()]
 SLIP = 0.01
 rows = []
 for side in ("Over", "Under"):
