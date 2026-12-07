@@ -109,16 +109,14 @@ export default function SearchPage() {
       <section className="mt-8">
         <h2 className="title mb-1 text-[20px]">Build your own</h2>
         <p className="mb-5 text-[15px] text-ink-2">Combine anything. Leave it empty to see everyone.</p>
-        <div className="-mx-6 px-6">
-          <FilterPanel value={f} onChange={setF} />
-        </div>
+        <FilterPanel value={f} onChange={setF} bleed="-mx-4 px-4 sm:-mx-6 sm:px-6" />
       </section>
 
       <div className="sticky bottom-[96px] z-10 mt-4 flex gap-2">
         <Button variant="soft" size="lg" className="shrink-0 px-5" onClick={() => setNaming(true)} aria-label="Save search">
           Save
         </Button>
-        <Button size="lg" className="flex-1" onClick={() => go(f)} disabled={n === 0}>
+        <Button size="lg" className="min-w-0 flex-1 px-4" onClick={() => go(f)} disabled={n === 0}>
           {n === null ? "Show bettors" : n === 0 ? "No bettors match" : `Show ${n} bettor${n === 1 ? "" : "s"}`}
         </Button>
       </div>

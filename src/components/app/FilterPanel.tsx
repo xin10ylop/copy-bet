@@ -52,13 +52,14 @@ const FOLLOWERS: Preset[] = [
 
 const same = (a: Range, b: Range) => a.min === b.min && a.max === b.max;
 
-export function FilterPanel({ value, onChange, showSort = true }: { value: BettorFilter; onChange: (f: BettorFilter) => void; showSort?: boolean }) {
+/** `bleed`: classes that let the chip rows scroll edge to edge; must cancel the parent's horizontal padding. */
+export function FilterPanel({ value, onChange, showSort = true, bleed = "-mx-6 px-6" }: { value: BettorFilter; onChange: (f: BettorFilter) => void; showSort?: boolean; bleed?: string }) {
   const set = (patch: Partial<BettorFilter>) => onChange({ ...value, ...patch });
   const toggleSport = (k: SportKey) => set({ sports: value.sports.includes(k) ? value.sports.filter((x) => x !== k) : [...value.sports, k] });
   const toggleTiming = (k: TimingKey) => set({ timing: value.timing.includes(k) ? value.timing.filter((x) => x !== k) : [...value.timing, k] });
 
   const presetRow = (key: RangeKey, presets: Preset[]) => (
-    <div className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6">
+    <div className={`no-scrollbar flex gap-2 overflow-x-auto ${bleed}`}>
       {presets.map((p) => (
         <Chip key={p.label} selected={same(value[key], p.range)} onClick={() => set({ [key]: p.range } as Partial<BettorFilter>)}>
           {p.label}

@@ -122,23 +122,24 @@ export function Discover() {
       <div className="sticky top-0 z-20 -mx-4 mt-3 flex items-center gap-2 bg-bg/85 px-4 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6">
         <Segmented size="sm" value={filter.timeframe} onChange={(tf) => apply({ ...filter, timeframe: tf })} options={TIMEFRAMES.map((t) => ({ key: t.key, label: t.label }))} />
         <div className="flex-1" />
-        <button onClick={() => setSheet("sort")} className="press flex h-10 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[14px] font-semibold">
+        <button onClick={() => setSheet("sort")} className="press flex h-10 min-w-0 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[14px] font-semibold">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
             <path d="M5 3v10M5 13l-2.5-2.5M5 13l2.5-2.5M11 13V3M11 3 8.5 5.5M11 3l2.5 2.5" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          {SORTS.find((s) => s.key === filter.sort)?.label}
+          <span className="truncate">{SORTS.find((s) => s.key === filter.sort)?.label}</span>
         </button>
         <button
           onClick={() => {
             setDraft(filter);
             setSheet("filter");
           }}
-          className={clsx("press relative flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold", rules ? "bg-ink text-bg" : "bg-surface")}
+          className={clsx("press relative flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold", rules ? "bg-ink text-bg" : "bg-surface")}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
             <path d="M2 4h12M4.5 8h7M7 12h2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
-          Filter{rules ? ` · ${rules}` : ""}
+          <span className="max-[374px]:sr-only">Filter</span>
+          {rules ? <span>{rules}</span> : null}
         </button>
       </div>
 

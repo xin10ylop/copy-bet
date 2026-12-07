@@ -82,16 +82,16 @@ export default async function Landing() {
       </section>
 
       {/* ── Proof: real numbers only ── */}
-      <section className="px-4 pt-6 sm:px-8">
-        <div className="mx-auto grid max-w-[1200px] grid-cols-3 gap-2 sm:gap-3">
+      <section className="px-3 pt-10 sm:px-8 sm:pt-14">
+        <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
           {[
             { k: d.tracked ? d.tracked.toLocaleString("en-US") : "—", v: "bettors tracked" },
             { k: "Every bet", v: "wins and losses, on the record" },
             { k: "Seconds", v: "from their bet to your phone" },
           ].map((x) => (
-            <Reveal key={x.v} className="rounded-[24px] bg-white p-4 text-center sm:p-6">
-              <div className="display num text-[24px] sm:text-[44px]">{x.k}</div>
-              <div className="mt-1 text-[12.5px] leading-tight text-ink-2 sm:text-[16px]">{x.v}</div>
+            <Reveal key={x.v} className="flex items-center gap-4 rounded-[24px] bg-white px-5 py-4 sm:block sm:p-6 sm:text-center">
+              <div className="display num shrink-0 text-[26px] sm:text-[clamp(30px,3.6vw,44px)]">{x.k}</div>
+              <div className="text-[15px] leading-snug text-ink-2 sm:mt-1 sm:text-[16px]">{x.v}</div>
             </Reveal>
           ))}
         </div>
