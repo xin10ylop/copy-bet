@@ -2,9 +2,9 @@
 import { useEffect, useRef } from "react";
 
 // Pixel-art (ordered-dithered) background for the hero, in CopyBet colours.
-// Slow blue waves get denser towards the bottom-right, with a lime "profit line" rising across them.
-// Pixels stay light behind the element marked `data-dither-avoid` (the headline block), measured live,
-// so the text reads cleanly on every screen size.
+// Deep brand blue behind the element marked `data-dither-avoid` (the headline block, measured live) so the
+// white headline pops, easing into light, slowly drifting waves elsewhere (behind the phone), with a lime
+// "profit line" rising across them.
 // One low-resolution canvas scaled up with crisp pixels; ~30 fps, paused when off-screen or the tab is hidden.
 
 // 8x8 Bayer matrix, normalised to 0..1 thresholds.
@@ -14,12 +14,13 @@ const BAYER = [
 ].map((v) => (v + 0.5) / 64);
 
 // Light → dark brand blues.
-const PALETTE = ["#f4f7ff", "#e3eaff", "#c9d7ff", "#9fb8ff", "#6f93ff", "#3b6cf5", "#1652f0"].map((h) => [
+const PALETTE = ["#f4f7ff", "#e3eaff", "#c9d7ff", "#9fb8ff", "#6f93ff", "#3b6cf5", "#1652f0", "#0f3fcc"].map((h) => [
   parseInt(h.slice(1, 3), 16),
   parseInt(h.slice(3, 5), 16),
   parseInt(h.slice(5, 7), 16),
 ]);
 const LIME = [212, 255, 79];
+const NAVY = [15, 63, 204];
 
 // Value noise from a fixed random lattice (no trig per pixel, so it stays cheap on phones).
 const N = 256;
@@ -60,23 +61,27 @@ export function DitherField({ className = "" }: { className?: string }) {
 
     let w = 0, h = 0, wide = true;
     let img: ImageData | null = null;
-    let mask = new Float32Array(0);
+    let mask = new Float32Array(0); // 1 = dark zone behind the text, 0 = light waves
+    let core = new Float32Array(0); // distance (art px) outside the text block itself
     const avoid = canvas.parentElement?.querySelector<HTMLElement>("[data-dither-avoid]") ?? null;
 
-    // 1 on the text block, fading to 0 over ~260 CSS px around it, with a wobbly (noisy) edge.
+    // 1 on the text block, fading to 0 over ~340 CSS px around it, with a wobbly (noisy) edge outside it.
     const buildMask = (cr: DOMRect, scale: number) => {
       mask = new Float32Array(w * h);
+      core = new Float32Array(w * h).fill(1e9);
       if (!avoid) return;
       const r = avoid.getBoundingClientRect();
       const x0 = (r.left - cr.left) / scale, x1 = (r.right - cr.left) / scale;
       const y0 = (r.top - cr.top) / scale, y1 = (r.bottom - cr.top) / scale;
-      const fade = 260 / scale, wobble = 90 / scale;
+      const fade = 340 / scale, wobble = 170 / scale, pad = 40 / scale;
       for (let y = 0; y < h; y++) {
         const dy = Math.max(y0 - y, 0, y - y1);
         for (let x = 0; x < w; x++) {
           const dx = Math.max(x0 - x, 0, x - x1);
-          const dist = Math.sqrt(dx * dx + dy * dy) + (fbm(x / 22, y / 22) - 0.5) * wobble;
-          mask[y * w + x] = 1 - smooth(-fade * 0.15, fade, dist);
+          const out = Math.sqrt(dx * dx + dy * dy);
+          core[y * w + x] = out;
+          const dist = out + (fbm(x / 22, y / 22) - 0.5) * wobble * smooth(0, pad, out);
+          mask[y * w + x] = 1 - smooth(pad, pad + fade, dist);
         }
       }
     };
@@ -102,20 +107,18 @@ export function DitherField({ className = "" }: { className?: string }) {
           const nx = x / w;
           const th = BAYER[(y & 7) * 8 + (x & 7)];
           const m = mask[y * w + x];
-          const base = smooth(0.2, 1.05, nx * 0.8 + ny * 0.45);
           const warp = fbm(nx * aspect * 1.6 + t * 0.04, ny * 1.6 - t * 0.03);
           const band = 0.5 + 0.5 * Math.sin(nx * aspect * 3.2 + ny * 4.2 + warp * 5.5 - t * 0.35);
-          let v = clamp01(base * 0.62 + band * (0.18 + base * 0.42));
-          v = Math.min(v, 1 - 0.72 * m) * (1 - 0.35 * m); // never darker than the 2nd-lightest blue behind text
-          // Pixels dissolve in during the intro (Bayer order).
-          if (th > intro) v = 0;
+          const dark = 0.84 + 0.16 * band; // brand blue ↔ deep blue: white text stays readable
+          const light = clamp01(0.06 + band * 0.4 + (warp - 0.5) * 0.25);
+          // Before a pixel dissolves in (intro, Bayer order) it shows the plain zone colour, without waves.
+          const v = th > intro ? (m > 0.5 ? 0.86 : 0.12) : light + (dark - light) * m;
 
           const d = Math.abs(ny - lineY[x]) * h; // distance to the line, in pixels
-          const drawn = nx < intro * 1.15;
-          const glow = drawn ? (d < 1 ? 1 : d < 4 ? (1 - (d - 1) / 3) * 0.55 : 0) * clamp01(1 - m * 2.5) : 0;
-
+          const onLine = nx < intro * 1.15 && core[y * w + x] > 6;
           let c: number[];
-          if (glow > th) c = LIME;
+          if (onLine && d < 1.1) c = LIME;
+          else if (onLine && d < 2.3 && m < 0.5) c = NAVY; // pixel outline so the lime reads on light blue
           else {
             const p = v * (PALETTE.length - 1);
             const k = Math.floor(p);

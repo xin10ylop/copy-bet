@@ -43,35 +43,35 @@ export default async function Landing() {
 
       {/* ── Hero ── Rule 1: the highest need (winning, money, being good at this), not features. Rule 2: label the reader. */}
       <section className="px-3 pt-[76px] sm:px-8 sm:pt-[96px]">
-        <div className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[32px] bg-[linear-gradient(160deg,#e3eaff_0%,#f3f6ff_55%,#e8eeff_100%)] sm:rounded-[40px]">
+        <div className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[32px] bg-[linear-gradient(180deg,#1652f0_0%,#1652f0_45%,#c9d7ff_75%,#e3eaff_100%)] lg:bg-[linear-gradient(100deg,#1652f0_0%,#1652f0_45%,#c9d7ff_75%,#e3eaff_100%)] sm:rounded-[40px]">
           <DitherField />
           <div className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 pt-14 min-[360px]:px-6 pb-12 sm:px-12 sm:pt-20 lg:grid-cols-[1.15fr_1fr] lg:pb-16">
             <div data-dither-avoid className="text-center lg:text-left">
               <Reveal>
-                <Eyebrow tone="glass">For bettors who do the research</Eyebrow>
+                <Eyebrow>For bettors who do the research</Eyebrow>
               </Reveal>
               <Reveal delay={0.08}>
-                <h1 className="display mt-5 text-[50px] sm:text-[84px] lg:text-[96px]">
+                <h1 className="display mt-5 text-[50px] text-white sm:text-[84px] lg:text-[96px]">
                   Bet like
                   <br />
                   the best.
                 </h1>
               </Reveal>
               <Reveal delay={0.16}>
-                <p className="mx-auto mt-5 max-w-[520px] text-[16px] leading-[1.5] text-ink-2 sm:mt-6 sm:text-[21px] sm:leading-relaxed lg:mx-0">
+                <p className="mx-auto mt-5 max-w-[520px] text-[16px] leading-[1.5] text-white/85 sm:mt-6 sm:text-[21px] sm:leading-relaxed lg:mx-0">
                   Get an alert the second top bettors place a bet. Every record verified.
                 </p>
               </Reveal>
               <Reveal delay={0.24}>
                 <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
-                  <ButtonLink href="/app" variant="brand" size="lg" className="w-full sm:w-auto">
+                  <ButtonLink href="/app" variant="lime" size="lg" className="w-full sm:w-auto">
                     Start free
                   </ButtonLink>
                   <ButtonLink href="/app?sort=profit" variant="light" size="lg" className="w-full sm:w-auto">
                     See today&apos;s top bettors
                   </ButtonLink>
                 </div>
-                <p className="mt-4 text-[14px] text-ink-3">Free to start · No card · Works with any bookmaker</p>
+                <p className="mt-4 text-[14px] text-white/70">Free to start · No card · Works with any bookmaker</p>
               </Reveal>
             </div>
             <Reveal delay={0.2} y={60}>
