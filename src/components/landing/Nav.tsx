@@ -33,7 +33,7 @@ export function Nav() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <ButtonLink href="/app" size="sm" className="h-10 px-5">
+          <ButtonLink href="/app" size="sm" className="h-10 px-5 max-[359px]:hidden">
             Start free
           </ButtonLink>
           <button aria-label="Menu" onClick={() => setOpen((v) => !v)} className="press flex h-10 w-10 items-center justify-center rounded-full bg-white md:hidden">

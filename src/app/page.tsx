@@ -1,5 +1,5 @@
 import { Nav } from "@/components/landing/Nav";
-import { Ribbons } from "@/components/landing/Ribbons";
+import { DitherField } from "@/components/landing/DitherField";
 import { HeroPhone } from "@/components/landing/HeroPhone";
 import { Showcase } from "@/components/landing/Showcase";
 import { ArtAlerts, ArtFollow, ArtLeaderboard, ArtMarkets, ArtRecord, ArtSlip, ArtSplit, ArtSpeed } from "@/components/landing/CardArt";
@@ -44,10 +44,9 @@ export default async function Landing() {
       {/* ── Hero ── Rule 1: the highest need (winning, money, being good at this), not features. Rule 2: label the reader. */}
       <section className="px-3 pt-[76px] sm:px-8 sm:pt-[96px]">
         <div className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[32px] bg-[linear-gradient(160deg,#e3eaff_0%,#f3f6ff_55%,#e8eeff_100%)] sm:rounded-[40px]">
-          <Ribbons faint />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_40%,rgba(255,255,255,.85)_0%,rgba(255,255,255,.55)_40%,rgba(255,255,255,0)_75%)]" />
-          <div className="relative grid items-center gap-12 px-6 pt-14 pb-12 sm:px-12 sm:pt-20 lg:grid-cols-[1.15fr_1fr] lg:pb-16">
-            <div className="text-center lg:text-left">
+          <DitherField />
+          <div className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 pt-14 min-[360px]:px-6 pb-12 sm:px-12 sm:pt-20 lg:grid-cols-[1.15fr_1fr] lg:pb-16">
+            <div data-dither-avoid className="text-center lg:text-left">
               <Reveal>
                 <Eyebrow tone="glass">For bettors who do the research</Eyebrow>
               </Reveal>
