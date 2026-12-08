@@ -1,5 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { DEFAULT_REASON, SignInSheet, type SignInReason } from "./SignInSheet";
+import { supabase } from "@/lib/client/supabase";
 
 export interface FollowInfo {
   address: string;
@@ -18,6 +20,8 @@ export interface Me {
   user: {
     id: string;
     plan: "free" | "pro";
+    email: string | null;
+    signedIn: boolean;
     telegram: { username: string | null; name: string | null } | null;
     telegramLink: string | null;
     goal: string | null;
@@ -28,7 +32,17 @@ export interface Me {
   limits: { follows: number | null; delayMinutes: number };
 }
 
-const Ctx = createContext<{ me: Me | null; refresh: () => Promise<void> }>({ me: null, refresh: async () => {} });
+interface MeCtx {
+  me: Me | null;
+  refresh: () => Promise<void>;
+  /** Open the sign-in sheet, with a reason that fits the moment. */
+  signIn: (reason?: SignInReason) => void;
+  signOut: () => Promise<void>;
+  /** Change follows locally right away (optimistic UI); the server answer replaces it on refresh. */
+  patchFollows: (fn: (f: FollowInfo[]) => FollowInfo[]) => void;
+}
+
+const Ctx = createContext<MeCtx>({ me: null, refresh: async () => {}, signIn: () => {}, signOut: async () => {}, patchFollows: () => {} });
 
 export function MeProvider({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
@@ -50,7 +64,28 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, [refresh]);
-  return <Ctx.Provider value={{ me, refresh }}>{children}</Ctx.Provider>;
+  const [sheet, setSheet] = useState<{ open: boolean; reason: SignInReason }>({ open: false, reason: DEFAULT_REASON });
+  const signIn = useCallback((reason?: SignInReason) => setSheet({ open: true, reason: reason ?? DEFAULT_REASON }), []);
+  const close = useCallback(() => setSheet((s) => ({ ...s, open: false })), []);
+  const signOut = useCallback(async () => {
+    await Promise.all([fetch("/api/auth/signout", { method: "POST" }).catch(() => {}), supabase()?.auth.signOut({ scope: "local" }).catch(() => {})]);
+    setMe(null);
+    await refresh();
+  }, [refresh]);
+  useEffect(() => {
+    // "Sign in again" links land here with ?signin=1
+    if (new URLSearchParams(location.search).get("signin") !== "1") return;
+    history.replaceState(null, "", location.pathname);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opened from a link, once
+    signIn();
+  }, [signIn]);
+  const patchFollows = useCallback((fn: (f: FollowInfo[]) => FollowInfo[]) => setMe((m) => (m ? { ...m, follows: fn(m.follows) } : m)), []);
+  return (
+    <Ctx.Provider value={{ me, refresh, signIn, signOut, patchFollows }}>
+      {children}
+      <SignInSheet open={sheet.open} reason={sheet.reason} onClose={close} onSignedIn={refresh} />
+    </Ctx.Provider>
+  );
 }
 
 export function useMe() {

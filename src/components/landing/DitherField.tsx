@@ -57,6 +57,21 @@ export function DitherField({ className = "" }: { className?: string }) {
     const ctx = canvas?.getContext("2d", { alpha: false });
     if (!canvas || !ctx) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Save battery: hold still when the battery is low and not charging (the closest signal the web has to Low Power Mode).
+    let saving = false;
+    type Battery = { level: number; charging: boolean; addEventListener: (t: string, f: () => void) => void };
+    const nav = navigator as Navigator & { getBattery?: () => Promise<Battery> };
+    nav.getBattery?.()
+      .then((b) => {
+        const check = () => {
+          saving = !b.charging && b.level <= 0.2;
+          start();
+        };
+        b.addEventListener("levelchange", check);
+        b.addEventListener("chargingchange", check);
+        check();
+      })
+      .catch(() => {});
 
     let w = 0, h = 0, wide = true;
     let img: ImageData | null = null;
@@ -150,7 +165,7 @@ export function DitherField({ className = "" }: { className?: string }) {
 
     const loop = (now: number) => {
       raf = 0;
-      if (!visible || document.hidden) return;
+      if (!visible || document.hidden || saving) return;
       if (now - last >= 33) {
         last = now;
         draw((now - t0) / 1000);
@@ -158,7 +173,7 @@ export function DitherField({ className = "" }: { className?: string }) {
       raf = requestAnimationFrame(loop);
     };
     const start = () => {
-      if (!reduced && !raf && visible && !document.hidden) raf = requestAnimationFrame(loop);
+      if (!reduced && !saving && !raf && visible && !document.hidden) raf = requestAnimationFrame(loop);
     };
 
     resize();

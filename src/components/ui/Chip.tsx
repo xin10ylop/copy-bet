@@ -1,6 +1,7 @@
 "use client";
 import clsx from "clsx";
 import { motion } from "motion/react";
+import { haptic } from "@/lib/client/feel";
 
 /** Toggleable pill. Selected chips fill with ink, like a wallet's token filter. */
 export function Chip({ selected, onClick, children, className, removable }: { selected?: boolean; onClick?: () => void; children: React.ReactNode; className?: string; removable?: boolean }) {
@@ -8,11 +9,11 @@ export function Chip({ selected, onClick, children, className, removable }: { se
     <motion.button
       type="button"
       layout
-      onClick={onClick}
+      onClick={() => (haptic(), onClick?.())}
       whileTap={{ scale: 0.95 }}
       transition={{ type: "spring", stiffness: 500, damping: 32 }}
       className={clsx(
-        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium transition-colors duration-300",
+        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium transition-colors duration-200",
         selected ? "bg-ink text-bg" : "bg-surface text-ink hover:bg-surface-2",
         className,
       )}

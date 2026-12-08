@@ -46,7 +46,7 @@ export function Nav() {
       </div>
       <AnimatePresence>
         {open && (
-          <motion.nav initial={{ opacity: 0, y: -12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.98 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="mx-auto mt-2 flex max-w-[1200px] flex-col rounded-[28px] bg-white p-3 shadow-xl md:hidden">
+          <motion.nav initial={{ opacity: 0, y: -12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.98 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="mx-auto mt-2 flex max-w-[1200px] flex-col rounded-[28px] bg-white p-3 shadow-[0_20px_40px_-16px_rgba(16,23,58,.3)] md:hidden">
             {LINKS.map((l) => (
               <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="rounded-2xl px-4 py-3.5 text-[18px] font-medium hover:bg-surface-2">
                 {l.label}

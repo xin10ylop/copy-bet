@@ -25,10 +25,10 @@ export function TabBar() {
           return (
             <Link key={t.href} href={t.href} className="relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full" aria-current={on ? "page" : undefined}>
               {on && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-full bg-brand-soft" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-              <svg width="22" height="22" viewBox="0 0 24 24" className={clsx("relative transition-colors duration-300", on ? "text-brand" : "text-ink-3")} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <svg width="22" height="22" viewBox="0 0 24 24" className={clsx("relative transition-colors duration-200", on ? "text-brand" : "text-ink-3")} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 {t.icon}
               </svg>
-              <span className={clsx("relative text-[11px] font-semibold transition-colors duration-300", on ? "text-brand" : "text-ink-3")}>{t.label}</span>
+              <span className={clsx("relative text-[11px] font-semibold transition-colors duration-200", on ? "text-brand" : "text-ink-3")}>{t.label}</span>
               {t.href === "/app/portfolio" && followCount > 0 && <span className="absolute top-1.5 right-[calc(50%-20px)] flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">{followCount}</span>}
             </Link>
           );

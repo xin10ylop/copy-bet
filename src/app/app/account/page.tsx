@@ -3,20 +3,48 @@ import Link from "next/link";
 import clsx from "clsx";
 import { useMe } from "@/components/app/MeProvider";
 import { TelegramIcon } from "@/components/app/FollowSheet";
+import { Toggle } from "@/components/app/FilterPanel";
 import { Logo } from "@/components/Logo";
-
-const PAYMENT_LINK = process.env.NEXT_PUBLIC_PRO_CHECKOUT_URL;
+import { ButtonLink, Button } from "@/components/ui/Button";
+import { EyeIcon, usePrivateMode } from "@/components/Feel";
+import { FREE_UNTIL_LABEL } from "@/lib/plan";
+import { haptic } from "@/lib/client/feel";
 
 export default function AccountPage() {
-  const { me } = useMe();
+  const { me, signIn, signOut } = useMe();
   const tg = me?.user?.telegram;
-  const pro = me?.user?.plan === "pro";
+  const signedIn = !!me?.user?.signedIn;
+  const [hidden, toggleHidden] = usePrivateMode();
   return (
     <div>
       <h1 className="display pt-6 text-[40px] sm:text-[48px]">Account</h1>
 
+      {/* Sign-in */}
+      <section className="mt-6 rounded-[28px] bg-surface p-5">
+        {signedIn ? (
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-[22px] font-semibold text-brand uppercase">{me?.user?.email?.charAt(0) ?? "✓"}</span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[17px] font-semibold">Signed in</div>
+              <div className="truncate text-[14px] text-ink-3">{me?.user?.email ?? "Your follows are saved"}</div>
+            </div>
+            <button onClick={signOut} className="press shrink-0 rounded-full bg-surface-2 px-4 py-2 text-[14px] font-semibold text-ink-2">
+              Sign out
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="text-[17px] font-semibold">Keep your bettors on every device</div>
+            <p className="mt-1 text-[15px] text-ink-2">Right now, who you follow lives on this phone only. Sign in and it&apos;s saved to your account.</p>
+            <Button className="mt-4 w-full" size="lg" onClick={() => signIn()}>
+              Sign in
+            </Button>
+          </>
+        )}
+      </section>
+
       {/* Telegram */}
-      <section className="mt-6 overflow-hidden rounded-[28px] bg-surface">
+      <section className="mt-3 overflow-hidden rounded-[28px] bg-surface">
         <div className="flex items-center gap-4 p-5">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2AABEE] text-white">
             <TelegramIcon size={28} />
@@ -28,27 +56,48 @@ export default function AccountPage() {
         </div>
         {!tg && (
           <div className="border-t border-line p-5">
-            <ol className="space-y-2 text-[15px] text-ink-2">
-              <li>1. Tap the button. Telegram opens.</li>
-              <li>2. Press Start.</li>
-              <li>3. That&apos;s it. Bets from your portfolio arrive there.</li>
-            </ol>
             {me?.user?.telegramLink ? (
-              <a href={me.user.telegramLink} target="_blank" rel="noreferrer" className="press mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#2AABEE] text-[17px] font-semibold text-white">
-                <TelegramIcon /> Connect Telegram
-              </a>
+              <>
+                <ol className="space-y-2 text-[15px] text-ink-2">
+                  <li>1. Tap the button. Telegram opens.</li>
+                  <li>2. Press Start.</li>
+                  <li>3. That&apos;s it. Bets from your portfolio arrive there within seconds.</li>
+                </ol>
+                <a href={me.user.telegramLink} target="_blank" rel="noreferrer" onClick={() => haptic()} className="press mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#2AABEE] text-[17px] font-semibold text-white shadow-[0_10px_24px_-10px_rgba(42,171,238,.6)]">
+                  <TelegramIcon /> Yes, send me their bets
+                </a>
+              </>
+            ) : me?.user ? (
+              <p className="rounded-2xl bg-surface-2 px-4 py-3 text-[14px] text-ink-2">Telegram alerts aren&apos;t switched on yet because we&apos;re still finishing them on our side. Nothing to do for now: this button appears here as soon as they&apos;re ready.</p>
             ) : (
-              <p className="mt-5 rounded-2xl bg-surface-2 px-4 py-3 text-[14px] text-ink-2">{me?.user ? "The Telegram bot isn't configured on this server yet (set TELEGRAM_BOT_USERNAME)." : "Follow a bettor first, then connect Telegram here."}</p>
+              <>
+                <p className="text-[15px] text-ink-2">Alerts are for bettors you follow, and you aren&apos;t following anyone yet.</p>
+                <ButtonLink href="/app" variant="soft" className="mt-4 w-full">
+                  Find a bettor to follow
+                </ButtonLink>
+              </>
             )}
           </div>
         )}
       </section>
 
-      {/* Plan */}
-      <section id="pro" className="mt-3 scroll-mt-6 overflow-hidden rounded-[28px] bg-brand p-6 text-white">
-        <div className="flex items-center justify-between">
-          <div className="title text-[22px]">{pro ? "You're on Pro" : "CopyBet Pro"}</div>
-          <span className="rounded-full bg-lime px-3 py-1 text-[13px] font-semibold text-[#10173a]">{pro ? "Active" : "$29 / month"}</span>
+      {/* Privacy */}
+      <button onClick={() => (haptic(), toggleHidden())} className="press mt-3 flex w-full items-center gap-4 rounded-[28px] bg-surface p-5 text-left">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-ink-2">
+          <EyeIcon off={hidden} size={26} />
+        </span>
+        <span className="flex-1">
+          <span className="block text-[17px] font-semibold">Hide amounts</span>
+          <span className="text-[14px] text-ink-3">Blur every dollar figure, for when someone&apos;s looking over your shoulder</span>
+        </span>
+        <Toggle on={hidden} />
+      </button>
+
+      {/* Free */}
+      <section className="mt-3 overflow-hidden rounded-[28px] bg-brand p-6 text-white shadow-[0_24px_48px_-28px_rgba(22,82,240,.6)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="title text-[22px]">Everything&apos;s free</div>
+          <span className="rounded-full bg-lime px-3 py-1 text-[13px] font-semibold text-[#10173a]">Until {FREE_UNTIL_LABEL}</span>
         </div>
         <ul className="mt-5 space-y-2.5 text-[16px]">
           {["Their bets within seconds, before the odds move", "Follow as many bettors as you like", "Pick exactly which of their bets you get", "Saved searches"].map((t) => (
@@ -62,18 +111,7 @@ export default function AccountPage() {
             </li>
           ))}
         </ul>
-        {!pro && (
-          <>
-            <p className="mt-5 text-[15px] text-white/75">Less than a dollar a day. Cancel anytime.</p>
-            {PAYMENT_LINK ? (
-              <a href={`${PAYMENT_LINK}${PAYMENT_LINK.includes("?") ? "&" : "?"}client_reference_id=${me?.user?.id ?? ""}`} className="press mt-5 flex h-14 w-full items-center justify-center rounded-full bg-lime text-[17px] font-semibold text-[#10173a]">
-                Go Pro
-              </a>
-            ) : (
-              <div className="mt-5 flex h-14 w-full items-center justify-center rounded-full bg-white/15 text-[16px] font-semibold text-white/80">Upgrades open soon</div>
-            )}
-          </>
-        )}
+        <p className="mt-5 text-[15px] text-white/80">We&apos;re a small team building this with you. No card, nothing to cancel. Before anything changes, we&apos;ll tell you here first.</p>
       </section>
 
       {/* Install */}

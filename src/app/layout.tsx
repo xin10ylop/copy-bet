@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { Feel } from "@/components/Feel";
 
 export const metadata: Metadata = {
   title: "CopyBet: bet like the best",
@@ -7,7 +8,13 @@ export const metadata: Metadata = {
     "Get an alert the second top bettors place a bet. Every record verified.",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "CopyBet", statusBarStyle: "default" },
-  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml", media: "(prefers-color-scheme: light)" },
+      { url: "/icon-dark.svg", type: "image/svg+xml", media: "(prefers-color-scheme: dark)" },
+    ],
+    apple: "/icon.svg",
+  },
 };
 
 export const viewport: Viewport = {
@@ -23,7 +30,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full">
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        <Feel />
+        {children}
+      </body>
     </html>
   );
 }

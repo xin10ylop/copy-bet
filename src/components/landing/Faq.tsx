@@ -1,11 +1,13 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
+import { FREE_UNTIL_LABEL } from "@/lib/plan";
 
 const QA = [
   { q: "Which bookmaker do I need?", a: "Any. Use whichever one you already have. You get the pick and the odds, and place it wherever you like. Odds can differ a little between bookmakers." },
   { q: "Where do the records come from?", a: "From real, settled bets placed with real money. Every result is verified and public, so a record can't be faked or edited after the fact." },
-  { q: "How fast do I get their bets?", a: "Within seconds on Pro, so you can bet before the odds move. On the free plan, they arrive 10 minutes later." },
+  { q: "How fast do I get their bets?", a: "Within seconds, so you can bet before the odds move." },
+  { q: "What does it cost?", a: `Nothing. Every feature is free until ${FREE_UNTIL_LABEL}, with no card needed. Before anything changes, we'll tell you inside the app first.` },
   { q: "Can I follow only some of a bettor's bets?", a: "Yes. Follow everything they bet, or only the bets that match your filter: certain sports, a minimum stake, or bets placed a certain time before the game. Your current filter is pre-selected when you follow, so it's one tap." },
   { q: "How are bettors ranked?", a: "By their real, settled results: profit, ROI and win rate, for the sport and time period you choose. Accounts that bet both sides of the same game are left out, so you only see real bettors." },
   { q: "Does CopyBet guarantee results?", a: "No. CopyBet is a research tool: it shows top bettors' verified records and their new bets in real time. You decide what to bet. For informational purposes. Past results don't guarantee future results. Only bet what you can afford to lose." },

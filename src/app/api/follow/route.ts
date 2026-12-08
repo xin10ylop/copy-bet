@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/server/db";
-import { FREE_FOLLOW_LIMIT, requireUser, getUser } from "@/lib/server/session";
+import { requireUser, getUser } from "@/lib/server/session";
+import { BAD_REQUEST, fail } from "@/lib/server/http";
 import { ensureIndexed } from "@/lib/server/indexer";
 
 export const maxDuration = 60;
@@ -16,16 +17,11 @@ const Body = z.object({
 
 export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => ({})));
-  if (!parsed.success) return Response.json({ error: "Invalid body" }, { status: 400 });
+  if (!parsed.success) return fail(400, BAD_REQUEST);
   const b = parsed.data;
   const address = b.address.toLowerCase();
   const user = await requireUser();
 
-  const existing = await db.follow.findUnique({ where: { userId_bettorId: { userId: user.id, bettorId: address } } });
-  if (!existing && user.plan !== "pro") {
-    const n = await db.follow.count({ where: { userId: user.id } });
-    if (n >= FREE_FOLLOW_LIMIT) return Response.json({ error: "limit", limit: FREE_FOLLOW_LIMIT }, { status: 402 });
-  }
   await ensureIndexed(address, 24 * 3600_000);
   const custom = b.mode === "custom";
   const data = {
@@ -52,7 +48,8 @@ const Mute = z.object({ address: z.string(), hours: z.number().min(0).max(24 * 3
 export async function PATCH(req: Request) {
   const parsed = Mute.safeParse(await req.json().catch(() => ({})));
   const user = await getUser();
-  if (!parsed.success || !user) return Response.json({ error: "Invalid" }, { status: 400 });
+  if (!parsed.success) return fail(400, BAD_REQUEST);
+  if (!user) return fail(404, "We couldn't find you following this bettor, so there was nothing to mute. Follow them first, then mute.");
   const until = parsed.data.hours ? new Date(Date.now() + parsed.data.hours * 3600_000) : null;
   await db.follow.updateMany({ where: { userId: user.id, bettorId: parsed.data.address.toLowerCase() }, data: { mutedUntil: until } });
   return Response.json({ ok: true });

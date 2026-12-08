@@ -6,6 +6,7 @@ import Link from "next/link";
 import { FilterPanel, useMatchCount } from "@/components/app/FilterPanel";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
+import { haptic } from "@/lib/client/feel";
 import { useMe } from "@/components/app/MeProvider";
 import { type BettorFilter, describeFilter, emptyFilter, filterToParams, paramsToFilter } from "@/lib/filters";
 import { sportLabel } from "@/lib/sports";
@@ -28,20 +29,50 @@ export default function SearchPage() {
   const [wallet, setWallet] = useState("");
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [removed, setRemoved] = useState<string[]>([]);
   const n = useMatchCount(f);
   const go = (x: BettorFilter) => router.push(`/app?${filterToParams(x)}`);
 
   const lookup = (e: React.FormEvent) => {
     e.preventDefault();
     const m = wallet.match(/0x[0-9a-fA-F]{40}/);
-    if (m) router.push(`/app/bettor/${m[0].toLowerCase()}`);
+    if (m) return router.push(`/app/bettor/${m[0].toLowerCase()}`);
+    setLookupError(
+      wallet.trim()
+        ? "We couldn't find a bettor ID in that, so there's nothing to open yet. On Polymarket, open their profile, copy the link from the address bar and paste it here."
+        : "There's nothing here to look up yet. Paste a bettor's Polymarket profile link, then tap Open.",
+    );
   };
 
-  const save = async () => {
-    await fetch("/api/searches", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: name || describeFilter(f, sportLabel).join(", ") || "My search", query: filterToParams(f).toString() }) });
-    setNaming(false);
-    setName("");
-    refresh();
+  const save = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const r = await fetch("/api/searches", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: (name.trim() || describeFilter(f, sportLabel).join(", ") || "My search").slice(0, 60), query: filterToParams(f).toString() }), signal: AbortSignal.timeout(15_000) });
+      if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error);
+      haptic("success");
+      setNaming(false);
+      setName("");
+      refresh();
+    } catch (err) {
+      haptic("warn");
+      // the name they typed stays in the box
+      setSaveError(!navigator.onLine ? "You're offline, so this search wasn't saved. Reconnect, then tap Save search again." : (err as Error).message || "Our server didn't save this search. Your name is still here: tap Save search again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = async (id: string) => {
+    haptic();
+    setRemoved((r) => [...r, id]);
+    const r = await fetch(`/api/searches?id=${id}`, { method: "DELETE" }).catch(() => null);
+    if (!r?.ok) setRemoved((x) => x.filter((v) => v !== id));
+    else refresh();
   };
 
   return (
@@ -52,19 +83,37 @@ export default function SearchPage() {
         <svg width="18" height="18" viewBox="0 0 24 24" className="shrink-0 text-ink-3" aria-hidden>
           <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
         </svg>
-        <input value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder="Paste a bettor ID or profile link" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-3" />
-        {/0x[0-9a-fA-F]{40}/.test(wallet) && (
+        <input
+          value={wallet}
+          onChange={(e) => (setWallet(e.target.value), setLookupError(null))}
+          placeholder="Paste a bettor ID or profile link"
+          aria-label="Bettor ID or profile link"
+          type="search"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="go"
+          aria-invalid={!!lookupError}
+          className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-3"
+        />
+        {wallet.trim() && (
           <Button size="sm" className="h-11" type="submit">
             Open
           </Button>
         )}
       </form>
+      {lookupError && (
+        <p role="alert" className="mt-2 rounded-2xl bg-loss-soft px-4 py-3 text-[14px] leading-snug">
+          {lookupError}
+        </p>
+      )}
 
-      {me?.searches.length ? (
+      {me?.searches.filter((s) => !removed.includes(s.id)).length ? (
         <section className="mt-8">
           <h2 className="title mb-3 text-[20px]">Your searches</h2>
           <div className="space-y-2">
-            {me.searches.map((s) => (
+            {me.searches.filter((s) => !removed.includes(s.id)).map((s) => (
               <div key={s.id} className="flex items-center gap-2 rounded-[22px] bg-surface p-2 pl-5">
                 <Link href={`/app?${s.query}`} className="min-w-0 flex-1 py-2">
                   <div className="truncate text-[16px] font-semibold">{s.name}</div>
@@ -72,10 +121,7 @@ export default function SearchPage() {
                 </Link>
                 <button
                   aria-label="Delete search"
-                  onClick={async () => {
-                    await fetch(`/api/searches?id=${s.id}`, { method: "DELETE" });
-                    refresh();
-                  }}
+                  onClick={() => remove(s.id)}
                   className="press flex h-10 w-10 items-center justify-center rounded-full text-ink-3 hover:bg-surface-2"
                 >
                   ✕
@@ -113,7 +159,7 @@ export default function SearchPage() {
       </section>
 
       <div className="sticky bottom-[96px] z-10 mt-4 flex gap-2">
-        <Button variant="soft" size="lg" className="shrink-0 px-5" onClick={() => setNaming(true)} aria-label="Save search">
+        <Button variant="soft" size="lg" className="shrink-0 px-5" onClick={() => (setNaming(true), setSaveError(null))} aria-label="Save search">
           Save
         </Button>
         <Button size="lg" className="min-w-0 flex-1 px-4" onClick={() => go(f)} disabled={n === 0}>
@@ -122,10 +168,27 @@ export default function SearchPage() {
       </div>
 
       <Sheet open={naming} onClose={() => setNaming(false)} title="Name this search">
-        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={describeFilter(f, sportLabel).join(", ") || "My search"} className="h-14 w-full rounded-2xl bg-surface px-5 text-[17px] outline-none" />
-        <Button size="lg" className="mt-4 mb-2 w-full" onClick={save}>
-          Save search
-        </Button>
+        <form onSubmit={save}>
+          <input
+            autoFocus
+            value={name}
+            onChange={(e) => (setName(e.target.value), setSaveError(null))}
+            placeholder={describeFilter(f, sportLabel).join(", ") || "My search"}
+            aria-label="Search name"
+            maxLength={60}
+            autoCapitalize="sentences"
+            enterKeyHint="done"
+            className="h-14 w-full rounded-2xl bg-surface px-5 text-[17px] outline-none ring-2 ring-transparent focus:ring-brand"
+          />
+          {saveError && (
+            <p role="alert" className="mt-3 rounded-2xl bg-loss-soft px-4 py-3 text-[14px] leading-snug">
+              {saveError}
+            </p>
+          )}
+          <Button type="submit" size="lg" className="mt-4 mb-2 w-full" disabled={saving}>
+            {saving ? "Saving…" : "Save search"}
+          </Button>
+        </form>
       </Sheet>
     </div>
   );

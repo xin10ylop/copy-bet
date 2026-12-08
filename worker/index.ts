@@ -2,7 +2,7 @@
 // 1. Listens to Polymarket's live trade stream (RTDS "activity" topic).
 // 2. When a followed bettor trades a sports market, checks each follower's rules
 //    (sports, timing, minimum size, sells, mute) and queues a Telegram alert.
-//    Pro: sent immediately. Free: sent FREE_DELAY_MINUTES later.
+//    Sent immediately (everything is free for now).
 // 3. Sends queued alerts within Telegram's rate limits.
 // 4. Links Telegram chats to CopyBet accounts via /start <token>.
 // 5. Keeps every tracked bettor's figures live: re-indexes a bettor ~30s after they trade, re-checks bettors
@@ -21,7 +21,6 @@ import { eventMeta, indexBettor, indexLeaderboards } from "../src/lib/server/ind
 import { checkBettor, checkRankings, pruneChecks, randomFilter, recomputeBettor, recordCheck } from "../src/lib/server/audit";
 import { describeFilter } from "../src/lib/filters";
 import { displayName } from "../src/lib/polymarket";
-import { FREE_DELAY_MINUTES } from "../src/lib/server/session";
 import { escapeHtml, pollUpdates, sendMessage, telegramEnabled } from "./telegram";
 import { toBookmakerBet } from "../src/lib/betFormat";
 
@@ -297,7 +296,7 @@ async function handleBet(bet: PendingBet) {
       if (timings.length && !timings.includes(timing)) continue;
       if (f.minSize && bet.usd < f.minSize) continue;
     }
-    const delay = f.user.plan === "pro" ? 0 : FREE_DELAY_MINUTES * 60_000;
+    const delay = 0; // free for everyone for now: no delay
     try {
       await db.alertLog.create({
         data: {
@@ -409,10 +408,6 @@ async function formatAlert(a: { bettorId: string; side: string; title: string; o
     sell ? `${formatUsd(a.usdSize, false)} cashed out at ${Math.round(a.price * 100)}¢` : `${formatUsd(a.usdSize, false)} staked`,
   ];
   if (record) lines.push(escapeHtml(record));
-  if (a.user.plan !== "pro") {
-    const mins = Math.round((Date.now() - a.detectedAt.getTime()) / 60000);
-    lines.push("", `<i>Placed ${mins} min ago. Pro gets this within seconds.</i>`);
-  }
   return lines.join("\n");
 }
 
@@ -424,7 +419,7 @@ async function onTelegramMessage(m: { chat: { id: number }; from?: { username?: 
     const token = text.split(/\s+/)[1];
     const user = token ? await db.user.findUnique({ where: { linkToken: token } }) : null;
     if (!user) {
-      await sendMessage(chatId, `Hi! To get alerts, open CopyBet, follow a bettor and tap <b>Connect Telegram</b>.`, [[{ text: "Open CopyBet", url: `${APP_URL}/app` }]]);
+      await sendMessage(chatId, `Hi! This chat isn't linked to a CopyBet account yet, so there's nothing to send you. Open CopyBet, follow a bettor, then tap <b>Connect Telegram</b>.`, [[{ text: "Open CopyBet", url: `${APP_URL}/app` }]]);
       return;
     }
     // A chat can belong to one account: detach it elsewhere first.
@@ -433,7 +428,7 @@ async function onTelegramMessage(m: { chat: { id: number }; from?: { username?: 
     const n = await db.follow.count({ where: { userId: user.id } });
     await sendMessage(
       chatId,
-      `✅ <b>Connected.</b>\nYou follow ${n} bettor${n === 1 ? "" : "s"}. Their bets will land here${user.plan === "pro" ? " within seconds" : `, ${FREE_DELAY_MINUTES} minutes after they're placed`}.\n\n/list shows who you follow.`,
+      `✅ <b>Connected.</b>\nYou follow ${n} bettor${n === 1 ? "" : "s"}. Their bets will land here within seconds.\n\n/list shows who you follow.`,
       [[{ text: "Find more bettors", url: `${APP_URL}/app` }]],
     );
     await refreshFollows();

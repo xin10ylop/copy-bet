@@ -152,8 +152,8 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 
 export function Toggle({ on }: { on: boolean }) {
   return (
-    <span className={clsx("relative inline-flex h-8 w-[52px] shrink-0 rounded-full transition-colors duration-300", on ? "bg-brand" : "bg-surface-3")}>
-      <span className={clsx("absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-transform duration-300 ease-brand", on ? "translate-x-[24px]" : "translate-x-1")} />
+    <span className={clsx("relative inline-flex h-8 w-[52px] shrink-0 rounded-full transition-colors duration-200", on ? "bg-brand" : "bg-surface-3")}>
+      <span className={clsx("absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-transform duration-200 ease-brand", on ? "translate-x-[24px]" : "translate-x-1")} />
     </span>
   );
 }

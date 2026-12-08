@@ -41,10 +41,10 @@ export function ArtLeaderboard({ bettors }: { bettors: PhoneBettor[] }) {
   const { ref, inView } = useLoop(9999, 1);
   return (
     <div ref={ref} className="absolute inset-0">
-      <motion.div initial={{ rotate: -14, scale: 0 }} animate={inView ? { rotate: -10, scale: 1 } : {}} transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.7 }} className="absolute top-3 right-5 z-20 rounded-full bg-lime px-3 py-1 text-[14px] font-bold text-[#10173a] shadow-lg">
+      <motion.div initial={{ rotate: -14, scale: 0 }} animate={inView ? { rotate: -10, scale: 1 } : {}} transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.7 }} className="absolute top-3 right-5 z-20 rounded-full bg-lime px-3 py-1 text-[14px] font-bold text-[#10173a] shadow-[0_10px_24px_-10px_rgba(16,23,58,.35)]">
         #1 this month
       </motion.div>
-      <div className="absolute inset-x-5 top-12 bottom-0 rounded-t-[24px] bg-white p-3 text-[#10173a] shadow-[0_-10px_40px_rgba(0,0,0,.15)]">
+      <div className="absolute inset-x-5 top-12 bottom-0 rounded-t-[24px] bg-white p-3 text-[#10173a] shadow-[0_-10px_40px_rgba(16,23,58,.15)]">
         {bettors.slice(0, 4).map((b, i) => (
           <motion.div key={b.address} initial={{ opacity: 0, y: 24 }} animate={inView ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.15 + i * 0.12, duration: 0.6, ease: EASE }} className={clsx("flex items-center gap-2.5 rounded-2xl p-2", i === 0 && "bg-[#f1f4ff]")}>
             <span className="w-4 text-center text-[12px] font-bold text-[#8a91ad]">{i + 1}</span>
@@ -184,7 +184,7 @@ export function ArtMarkets() {
       {stickers.map((s, i) => (
         <motion.span
           key={s.t}
-          className="absolute flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-[15px] font-semibold whitespace-nowrap text-[#10173a] shadow-[0_10px_24px_-10px_rgba(0,0,0,.35)]"
+          className="absolute flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-[15px] font-semibold whitespace-nowrap text-[#10173a] shadow-[0_10px_24px_-10px_rgba(16,23,58,.35)]"
           style={{ left: s.x, top: s.y }}
           initial={{ scale: 0, rotate: 0 }}
           animate={inView ? { scale: 1, rotate: s.r, y: [0, -6, 0] } : {}}

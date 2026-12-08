@@ -3,7 +3,9 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import clsx from "clsx";
 import { Sheet } from "../ui/Sheet";
-import { Button, ButtonLink } from "../ui/Button";
+import { Button } from "../ui/Button";
+import { Confetti } from "../ui/Confetti";
+import { haptic } from "@/lib/client/feel";
 import { Chip } from "../ui/Chip";
 import { Toggle } from "./FilterPanel";
 import { SportIcon } from "../SportIcon";
@@ -33,42 +35,79 @@ export function FollowSheet(props: Props) {
 }
 
 function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) {
-  const { me, refresh } = useMe();
+  const { me, refresh, patchFollows, signIn } = useMe();
   const fromFilter = filter.sports.length > 0 || filter.timing.length > 0;
   const [mode, setMode] = useState<"all" | "custom">(existing?.mode ?? (fromFilter ? "custom" : "all"));
   const [sports, setSports] = useState<string[]>(existing?.mode === "custom" ? existing.sports : filter.sports.length ? [...filter.sports] : []);
   const [timing, setTiming] = useState<TimingKey[]>(existing?.mode === "custom" ? (existing.timing as TimingKey[]) : [...filter.timing]);
   const [minSize, setMinSize] = useState(existing?.minSize ?? 0);
   const [includeSells, setIncludeSells] = useState(existing?.includeSells ?? false);
-  const [step, setStep] = useState<"rules" | "limit" | "telegram" | "done">("rules");
-  const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<"rules" | "telegram" | "done">("rules");
+  const [error, setError] = useState<string | null>(null);
+  // the first follow is the app's biggest moment: it gets the confetti
+  const [first] = useState(() => !existing && (me?.follows.length ?? 0) === 0);
 
   const sportOptions = [...new Set([...bettorSports, ...sports])];
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const customEmpty = mode === "custom" && !sports.length && !timing.length && !minSize;
 
+  // Optimistic: the follow shows up everywhere at once and the next screen slides in; the server catches up.
+  // If it fails, we come back to this screen with every choice still ticked and say what to do.
   const save = async () => {
-    setBusy(true);
-    const r = await fetch("/api/follow", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: bettor.address, mode: customEmpty ? "all" : mode, sports, timing, minSize, includeSells }) });
-    setBusy(false);
-    if (r.status === 402) return setStep("limit");
-    if (!r.ok) return;
-    await refresh();
-    setStep(me?.user?.telegram ? "done" : "telegram");
+    haptic("success");
+    setError(null);
+    const finalMode = customEmpty ? "all" : mode;
+    const optimistic: FollowInfo = {
+      address: bettor.address.toLowerCase(),
+      name: bettor.name,
+      profileImage: bettor.profileImage,
+      mode: finalMode,
+      sports: finalMode === "custom" ? sports : [],
+      timing: finalMode === "custom" ? timing : [],
+      minSize: finalMode === "custom" ? minSize : 0,
+      includeSells,
+      mutedUntil: existing?.mutedUntil ?? null,
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+    };
+    const before = me?.follows ?? [];
+    patchFollows((list) => [optimistic, ...list.filter((f) => f.address !== optimistic.address)]);
+    setStep(me?.user?.telegram || existing ? "done" : "telegram");
+    try {
+      const r = await fetch("/api/follow", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: bettor.address, mode: finalMode, sports, timing, minSize, includeSells }), signal: AbortSignal.timeout(45_000) });
+      if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error);
+      refresh();
+    } catch (e) {
+      patchFollows(() => before);
+      haptic("warn");
+      setStep("rules");
+      setError(
+        !navigator.onLine
+          ? `You went offline, so ${bettor.name} wasn't followed yet. Your choices are still here: reconnect, then tap the button again.`
+          : (e as Error).message || `Our server didn't save this follow, so you're not following ${bettor.name} yet. Your choices are still here: tap the button again.`,
+      );
+    }
+  };
+
+  /** After the first win, ask them to keep it (sign-in comes late, as a sheet, never up front). */
+  const close = () => {
+    onClose();
+    if (first && !me?.user?.signedIn) setTimeout(() => signIn({ title: `Don't lose ${bettor.name}`, sub: "Sign in so who you follow is saved to your account, on this phone and any other." }), 450);
   };
 
   const unfollow = async () => {
-    setBusy(true);
-    await fetch(`/api/follow?address=${bettor.address}`, { method: "DELETE" });
-    await refresh();
-    setBusy(false);
+    haptic();
+    const before = me?.follows ?? [];
+    patchFollows((list) => list.filter((f) => f.address !== bettor.address.toLowerCase()));
     onClose();
+    const r = await fetch(`/api/follow?address=${bettor.address}`, { method: "DELETE" }).catch(() => null);
+    if (!r?.ok) patchFollows(() => before);
+    refresh();
   };
 
   return (
     <AnimatePresence mode="wait" initial={false}>
       {step === "rules" && (
-        <motion.div key="rules" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}>
+        <motion.div key="rules" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.2 }}>
           <div className="flex items-center gap-3 pt-2 pb-5">
             <Avatar address={bettor.address} src={bettor.profileImage} name={bettor.name} size={44} />
             <div>
@@ -141,8 +180,13 @@ function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) 
           </button>
 
           <div className="sticky bottom-0 -mx-6 mt-6 bg-gradient-to-t from-bg via-bg to-bg/0 px-6 pt-4 pb-2">
-            <Button size="lg" className="w-full" onClick={save} disabled={busy}>
-              {busy ? "Saving…" : existing ? "Save alerts" : mode === "all" || customEmpty ? "Follow every bet" : "Follow these bets"}
+            {error && (
+              <p role="alert" className="mb-3 rounded-2xl bg-loss-soft px-4 py-3 text-[14px] leading-snug text-ink">
+                {error}
+              </p>
+            )}
+            <Button size="lg" className="w-full" onClick={save}>
+              {existing ? "Save alerts" : mode === "all" || customEmpty ? "Follow every bet" : "Follow these bets"}
             </Button>
             {existing && (
               <button onClick={unfollow} className="mt-3 w-full py-2 text-[15px] font-semibold text-loss">
@@ -153,35 +197,35 @@ function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) 
         </motion.div>
       )}
 
-      {step === "limit" && (
-        <motion.div key="limit" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="pt-4 pb-2 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-lime text-[28px]">★</div>
-          <h3 className="title mt-5 text-[26px]">You&apos;re following 3 bettors</h3>
-          <p className="mx-auto mt-2 max-w-[340px] text-[16px] text-ink-2">That&apos;s the free limit. Pro lets you follow as many as you like, with alerts in seconds instead of 10 minutes.</p>
-          <ButtonLink href="/app/account#pro" size="lg" variant="brand" className="mt-6 w-full">
-            See Pro
-          </ButtonLink>
-          <ButtonLink href="/app/portfolio" size="md" variant="ghost" className="mt-2 w-full">
-            Manage who I follow
-          </ButtonLink>
-        </motion.div>
-      )}
-
       {step === "telegram" && (
         <motion.div key="tg" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="pt-4 pb-2 text-center">
-          <Burst />
-          <h3 className="title mt-5 text-[26px]">Following {bettor.name}</h3>
-          <p className="mx-auto mt-2 max-w-[340px] text-[16px] text-ink-2">One last step: connect Telegram so their bets reach your phone.</p>
-          {me?.user?.telegramLink ? (
-            <a href={me.user.telegramLink} target="_blank" rel="noreferrer" className="press mt-6 flex h-[60px] w-full items-center justify-center gap-2 rounded-full bg-[#2AABEE] text-[18px] font-semibold text-white">
-              <TelegramIcon /> Connect Telegram
-            </a>
+          <Burst big={first} />
+          <h3 className="title mt-5 text-[26px]">{first ? "Your first bettor!" : `Following ${bettor.name}`}</h3>
+          {me?.user?.telegramLink || !me?.user ? (
+            <>
+              <p className="mx-auto mt-2 max-w-[340px] text-[16px] text-ink-2">Want {bettor.name}&apos;s next bet on your phone the second they place it?</p>
+              <a
+                href={me?.user?.telegramLink ?? undefined}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => haptic()}
+                aria-disabled={!me?.user?.telegramLink}
+                className="press aria-disabled:pointer-events-none aria-disabled:opacity-60 mt-6 flex h-[60px] w-full items-center justify-center gap-2 rounded-full bg-[#2AABEE] text-[18px] font-semibold text-white shadow-[0_12px_28px_-12px_rgba(42,171,238,.7)]"
+              >
+                <TelegramIcon /> Yes, send me their bets
+              </a>
+              <button onClick={close} className="mt-3 w-full py-2 text-[15px] font-semibold text-ink-3">
+                Not now
+              </button>
+            </>
           ) : (
-            <p className="mt-6 rounded-2xl bg-surface-2 px-4 py-3 text-[14px] text-ink-2">Telegram isn&apos;t set up on this server yet (TELEGRAM_BOT_USERNAME is missing).</p>
+            <>
+              <p className="mx-auto mt-2 max-w-[340px] text-[16px] text-ink-2">{bettor.name} is in your portfolio. You&apos;ll see their new bets there, and phone alerts switch on soon.</p>
+              <Button size="lg" className="mt-6 w-full" onClick={close}>
+                Done
+              </Button>
+            </>
           )}
-          <button onClick={onClose} className="mt-3 w-full py-2 text-[15px] font-semibold text-ink-3">
-            Later
-          </button>
         </motion.div>
       )}
 
@@ -190,9 +234,9 @@ function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) 
           <Burst />
           <h3 className="title mt-5 text-[26px]">You&apos;re set</h3>
           <p className="mx-auto mt-2 max-w-[340px] text-[16px] text-ink-2">
-            {bettor.name}&apos;s {mode === "all" || customEmpty ? "bets" : "matching bets"} will land in your Telegram{me?.limits.delayMinutes ? ` ${me.limits.delayMinutes} minutes after they're placed` : " within seconds"}.
+            {bettor.name}&apos;s {mode === "all" || customEmpty ? "bets" : "matching bets"} will land in your Telegram within seconds.
           </p>
-          <Button size="lg" className="mt-6 w-full" onClick={onClose}>
+          <Button size="lg" className="mt-6 w-full" onClick={close}>
             Done
           </Button>
         </motion.div>
@@ -213,13 +257,16 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
   );
 }
 
-function Burst() {
+function Burst({ big = false }: { big?: boolean }) {
   return (
-    <motion.div initial={{ scale: 0.4, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-lime">
+    <div className="relative mx-auto w-fit">
+      {big && <Confetti />}
+      <motion.div initial={{ scale: 0.4, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-lime">
       <svg width="34" height="34" viewBox="0 0 16 16" aria-hidden>
         <motion.path d="M3.5 8.5l3 3 6-7" stroke="#10173a" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.2, duration: 0.4 }} />
       </svg>
-    </motion.div>
+      </motion.div>
+    </div>
   );
 }
 

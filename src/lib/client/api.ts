@@ -15,7 +15,9 @@ export class ApiError extends Error {
   }
 }
 
-const OFFLINE = "Couldn't load. Check your connection and try again.";
+const OFFLINE = "You're offline, so this couldn't load. It will load by itself as soon as you're back online.";
+const SLOW = "Our server took too long to answer, so this didn't load. Tap Try again.";
+const failMessage = () => (typeof navigator !== "undefined" && !navigator.onLine ? OFFLINE : SLOW);
 
 export async function getJson<T>(url: string, { timeoutMs = 15_000, retries = 2 } = {}): Promise<T> {
   let last: unknown;
@@ -24,15 +26,15 @@ export async function getJson<T>(url: string, { timeoutMs = 15_000, retries = 2 
       const r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
       if (r.ok) return (await r.json()) as T;
       const body = await r.json().catch(() => ({}) as { error?: string });
-      if (r.status < 500 && r.status !== 429) throw new ApiError(body.error ?? "Couldn't load this.", false);
-      last = new ApiError(OFFLINE, true);
+      if (r.status < 500 && r.status !== 429) throw new ApiError(body.error ?? "This page asked for something that isn't there anymore. Go back and pick it again.", false);
+      last = new ApiError(SLOW, true);
     } catch (e) {
       if (e instanceof ApiError && !e.retryable) throw e;
       last = e;
     }
     if (attempt < retries) await new Promise((ok) => setTimeout(ok, 700 * 2 ** attempt));
   }
-  throw last instanceof ApiError ? last : new ApiError(OFFLINE, true);
+  throw last instanceof ApiError ? last : new ApiError(failMessage(), true);
 }
 
 /** Load once per URL at a time; share the result with every caller. */
@@ -74,7 +76,7 @@ export function useApi<T>(url: string | null, maxAgeMs = 60_000) {
     let cancelled = false;
     load<T>(url)
       .then((data) => !cancelled && setState({ url, data, error: null }))
-      .catch((e: Error) => !cancelled && setState((s) => (s.url === url && s.data ? s : { url, data: null, error: e.message || OFFLINE })));
+      .catch((e: Error) => !cancelled && setState((s) => (s.url === url && s.data ? s : { url, data: null, error: e.message || failMessage() })));
     return () => {
       cancelled = true;
     };

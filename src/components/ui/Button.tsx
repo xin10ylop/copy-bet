@@ -5,12 +5,12 @@ type Variant = "brand" | "soft" | "ghost" | "dark" | "light" | "lime";
 type Size = "sm" | "md" | "lg";
 
 const V: Record<Variant, string> = {
-  brand: "bg-brand text-white hover:bg-brand-2 shadow-[0_8px_24px_-8px_rgba(22,82,240,.55)]",
+  brand: "bg-brand text-white hover:bg-brand-2 shadow-[0_10px_24px_-6px_rgba(22,82,240,.25)] hover:shadow-[0_12px_28px_-6px_rgba(22,82,240,.32)]",
   soft: "bg-brand-soft text-brand hover:bg-surface-3",
   ghost: "bg-transparent text-ink hover:bg-surface-2",
   dark: "bg-ink text-bg hover:opacity-90",
   light: "bg-white text-[#10173a] hover:bg-[#eef1ff]",
-  lime: "bg-lime text-[#10173a] hover:brightness-95",
+  lime: "bg-lime text-[#10173a] hover:brightness-95 shadow-[0_10px_24px_-6px_rgba(212,255,79,.25)]",
 };
 const S: Record<Size, string> = {
   sm: "h-9 px-4 text-[14px]",

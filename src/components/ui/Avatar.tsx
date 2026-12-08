@@ -1,5 +1,7 @@
+"use client";
 /* eslint-disable @next/next/no-img-element */
 import clsx from "clsx";
+import { useState } from "react";
 
 const PALETTES = [
   ["#1652F0", "#D4FF4F"],
@@ -17,17 +19,35 @@ function hash(s: string) {
   return Math.abs(h);
 }
 
-/** Profile picture, or a friendly generated blob when the bettor has none. */
+/** Profile picture (it blurs in over a soft colour, never a blank box), or a friendly generated blob when there's none. */
 export function Avatar({ address, src, name, size = 44, className }: { address: string; src?: string | null; name?: string; size?: number; className?: string }) {
   const h = hash(address);
   const [a, b] = PALETTES[h % PALETTES.length];
   const initial = (name ?? "?").replace(/^0x/i, "").trim().charAt(0).toUpperCase() || "?";
+  const [loaded, setLoaded] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const blob = `radial-gradient(circle at ${20 + (h % 60)}% ${15 + (h % 50)}%, ${b}, ${a} 70%)`;
   return (
-    <span className={clsx("relative inline-flex shrink-0 overflow-hidden rounded-full", className)} style={{ width: size, height: size }}>
-      {src ? (
-        <img src={src} alt="" width={size} height={size} className="h-full w-full object-cover" loading="lazy" />
+    <span className={clsx("relative inline-flex shrink-0 overflow-hidden rounded-full", className)} style={{ width: size, height: size, background: blob }}>
+      {src && !broken ? (
+        <img
+          src={src}
+          alt=""
+          width={size}
+          height={size}
+          className="blur-in h-full w-full object-cover"
+          data-loading={loaded ? undefined : ""}
+          loading="lazy"
+          decoding="async"
+          ref={(el) => {
+            // cached images can finish before React attaches onLoad
+            if (el?.complete && el.naturalWidth && !loaded) setLoaded(true);
+          }}
+          onLoad={() => setLoaded(true)}
+          onError={() => setBroken(true)}
+        />
       ) : (
-        <span className="flex h-full w-full items-center justify-center font-semibold" style={{ background: `radial-gradient(circle at ${20 + (h % 60)}% ${15 + (h % 50)}%, ${b}, ${a} 70%)`, color: "#fff", fontSize: size * 0.42 }}>
+        <span className="flex h-full w-full items-center justify-center font-semibold" style={{ color: "#fff", fontSize: size * 0.42 }}>
           {initial}
         </span>
       )}

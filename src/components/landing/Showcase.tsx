@@ -203,7 +203,7 @@ export function InlineBall({ icons }: { icons: React.ReactNode[] }) {
     return () => clearInterval(t);
   }, [icons.length]);
   return (
-    <span className="relative mx-[0.12em] inline-flex h-[0.9em] w-[0.9em] translate-y-[0.08em] items-center justify-center rounded-full bg-[radial-gradient(circle_at_32%_28%,#c3d3ff_0%,#4f7bff_38%,#1652f0_70%,#0f3fcc_100%)] align-baseline shadow-[inset_-0.06em_-0.08em_0.12em_rgba(0,0,0,.25),0_0.08em_0.2em_rgba(22,82,240,.35)]">
+    <span className="relative mx-[0.12em] inline-flex h-[0.9em] w-[0.9em] translate-y-[0.08em] items-center justify-center rounded-full bg-[radial-gradient(circle_at_32%_28%,#c3d3ff_0%,#4f7bff_38%,#1652f0_70%,#0f3fcc_100%)] align-baseline shadow-[inset_-0.06em_-0.08em_0.12em_rgba(16,23,58,.25),0_0.08em_0.2em_rgba(22,82,240,.35)]">
       <motion.span key={i} initial={{ rotate: -90, scale: 0.4, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 16 }} className="flex h-[62%] w-[62%] items-center justify-center text-white [&_svg]:h-full [&_svg]:w-full">
         {icons[i]}
       </motion.span>

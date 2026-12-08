@@ -12,8 +12,9 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Logo } from "@/components/Logo";
 import { SportIcon } from "@/components/SportIcon";
 import { getLandingData } from "@/lib/server/landing";
-import { formatPct, formatUsd } from "@/lib/filters";
+import { formatPct } from "@/lib/filters";
 import { sportLabel } from "@/lib/sports";
+import { FREE_UNTIL_LABEL } from "@/lib/plan";
 
 // Served from cache and rebuilt in the background at most every 5 minutes (the data changes slowly).
 export const revalidate = 300;
@@ -71,7 +72,7 @@ export default async function Landing() {
                     See today&apos;s top bettors
                   </ButtonLink>
                 </div>
-                <p className="mt-4 text-[14px] text-white/70">Free to start · No card · Works with any bookmaker</p>
+                <p className="mt-4 text-[14px] text-white/70">Free until {FREE_UNTIL_LABEL} · No card · Works with any bookmaker</p>
               </Reveal>
             </div>
             <Reveal delay={0.2} y={60}>
@@ -277,47 +278,31 @@ export default async function Landing() {
           <Reveal className="text-center">
             <Eyebrow>Pricing</Eyebrow>
             <h2 className="display mx-auto mt-5 max-w-[860px] text-[36px] sm:text-[72px]">Stop betting alone.</h2>
-            <p className="mx-auto mt-5 max-w-[520px] text-[16px] text-ink-2 sm:text-[19px]">Start free. Upgrade when you want their bets the second they happen. Cancel anytime.</p>
+            <p className="mx-auto mt-5 max-w-[520px] text-[16px] text-ink-2 sm:text-[19px]">Every feature, for everyone. Free until {FREE_UNTIL_LABEL}.</p>
           </Reveal>
-          <div className="mx-auto mt-10 grid max-w-[920px] gap-3 md:grid-cols-2">
-            <Reveal className="flex flex-col rounded-[32px] bg-white p-7 sm:p-9">
-              <div className="title text-[22px]">Free</div>
-              <div className="mt-4 flex items-baseline gap-1">
-                <span className="display text-[56px]">$0</span>
-              </div>
-              <ul className="mt-6 mb-2 space-y-3 text-[15px] text-ink-2 sm:text-[17px]">
-                {["See every bettor's full record", "Filters and custom search", "Follow up to 3 bettors", "Their bets on Telegram, 10 minutes later"].map((t) => (
-                  <li key={t} className="flex gap-3">
-                    <Check /> {t}
-                  </li>
-                ))}
-              </ul>
-              <ButtonLink href="/app" variant="soft" size="lg" className="mt-8 w-full md:mt-auto">
-                Start free
-              </ButtonLink>
-            </Reveal>
-            <Reveal delay={0.08} className="relative flex flex-col overflow-hidden rounded-[32px] bg-brand p-7 text-white sm:p-9">
-              <div className="flex items-center justify-between">
-                <div className="title text-[22px]">Pro</div>
-                <span className="rounded-full bg-lime px-3 py-1 text-[13px] font-semibold text-[#10173a]">Instant</span>
-              </div>
-              <div className="mt-4 flex items-baseline gap-1">
-                <span className="display text-[56px]">$29</span>
-                <span className="text-white/70">/ month</span>
-              </div>
-              <ul className="mt-6 space-y-3 text-[15px] sm:text-[17px]">
-                {["Their bets within seconds, before the odds move", "Follow as many bettors as you like", "Choose exactly which bets you get", "Saved searches"].map((t) => (
-                  <li key={t} className="flex gap-3">
-                    <Check on="lime" /> {t}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-6 text-[15px] text-white/75">Less than a dollar a day. Cancel anytime.</p>
-              <ButtonLink href="/app/account" variant="lime" size="lg" className="mt-6 w-full">
-                Go Pro
-              </ButtonLink>
-            </Reveal>
-          </div>
+          <Reveal className="relative mx-auto mt-10 max-w-[760px] overflow-hidden rounded-[32px] bg-brand p-7 text-white shadow-[0_30px_60px_-30px_rgba(22,82,240,.45)] sm:p-10">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="title text-[22px]">Everything</div>
+              <span className="rounded-full bg-lime px-3 py-1 text-[13px] font-semibold text-[#10173a]">Free until {FREE_UNTIL_LABEL}</span>
+            </div>
+            <div className="mt-4 flex items-baseline gap-2">
+              <span className="display text-[56px]">$0</span>
+              <span className="text-white/70">No card. Nothing to cancel.</span>
+            </div>
+            <ul className="mt-6 grid gap-3 text-[15px] sm:grid-cols-2 sm:text-[17px]">
+              {["See every bettor's full record", "Follow as many bettors as you like", "Their bets on Telegram within seconds", "Choose exactly which bets you get", "Filters and saved searches", "Works with any bookmaker"].map((t) => (
+                <li key={t} className="flex gap-3">
+                  <Check on="lime" /> {t}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 rounded-[24px] bg-white/10 p-5 text-[15px] leading-relaxed text-white/90 sm:text-[16px]">
+              <span className="font-semibold text-white">A note from us.</span> We&apos;re a small team building CopyBet with the people who use it. Until {FREE_UNTIL_LABEL}, every feature is free. Before anything changes, we&apos;ll tell you first, inside the app.
+            </div>
+            <ButtonLink href="/app" variant="lime" size="lg" className="mt-6 w-full">
+              Start free
+            </ButtonLink>
+          </Reveal>
         </div>
       </section>
 

@@ -25,7 +25,7 @@ export function Sheet({ open, onClose, children, title }: { open: boolean; onClo
           <motion.div
             role="dialog"
             aria-modal
-            className="app-theme relative flex max-h-[92dvh] w-full flex-col rounded-t-[32px] bg-bg text-ink shadow-2xl sm:max-w-[480px] sm:rounded-[32px]"
+            className="app-theme relative flex max-h-[92dvh] w-full flex-col rounded-t-[32px] bg-bg text-ink shadow-[0_-20px_60px_-20px_rgba(16,23,58,.35)] sm:max-w-[480px] sm:rounded-[32px]"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}

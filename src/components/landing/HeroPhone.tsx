@@ -54,7 +54,7 @@ export function HeroPhone({ bettors, alert, compare }: { bettors: PhoneBettor[];
   if (!star) return null;
 
   return (
-    <div className="relative mx-auto h-[560px] w-[278px] max-[359px]:[zoom:0.86] rounded-[50px] bg-[#16161a] p-[10px] shadow-[0_50px_100px_-30px_rgba(22,82,240,.45),0_30px_60px_-30px_rgba(0,0,0,.4)] sm:h-[600px] sm:w-[296px]">
+    <div className="relative mx-auto h-[560px] w-[278px] max-[359px]:[zoom:0.86] rounded-[50px] bg-[#16161a] p-[10px] shadow-[0_50px_100px_-30px_rgba(22,82,240,.45),0_30px_60px_-30px_rgba(16,23,58,.4)] sm:h-[600px] sm:w-[296px]">
       <div className="absolute top-[18px] left-1/2 z-30 h-[26px] w-[92px] -translate-x-1/2 rounded-full bg-[#16161a]" />
       <div className="relative h-full overflow-hidden rounded-[41px] bg-[#f4f6ff] text-[#10173a]">
         {/* status bar */}

@@ -7,6 +7,7 @@ import { SportIcon } from "../SportIcon";
 import { formatPct, formatUsd } from "@/lib/filters";
 import { sportLabel } from "@/lib/sports";
 import { useFollowing } from "./MeProvider";
+import { load, peek } from "@/lib/client/api";
 
 export interface BettorRowData {
   address: string;
@@ -25,7 +26,7 @@ export function BettorCard({ b, rank, href, index = 0 }: { b: BettorRowData; ran
   const following = useFollowing(b.address);
   return (
     <motion.div initial={index < 0 ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(Math.max(index, 0), 8) * 0.035, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
-      <Link href={href} className="press block rounded-[28px] bg-surface p-4 active:bg-surface-2 sm:p-5">
+      <Link href={href} onPointerDown={() => preload(b.address, href)} onMouseEnter={() => preload(b.address, href)} className="press block rounded-[28px] bg-surface p-4 active:bg-surface-2 sm:p-5">
         <div className="flex items-center gap-3">
           <div className="relative">
             <Avatar address={b.address} src={b.profileImage} name={b.name} size={48} />
@@ -62,17 +63,18 @@ export function BettorCard({ b, rank, href, index = 0 }: { b: BettorRowData; ran
           </div>
         </div>
         <div className="mt-4 grid grid-cols-4 gap-1 rounded-2xl bg-surface-2/70 p-2.5 text-center">
-          <Stat label="Profit" value={formatUsd(b.profit)} tone={b.profit >= 0 ? "win" : "loss"} />
+          <Stat label="Profit" value={<span className="money">{formatUsd(b.profit)}</span>} tone={b.profit >= 0 ? "win" : "loss"} />
           <Stat label="Win rate" value={`${b.winRate.toFixed(0)}%`} />
           <Stat label="Bets" value={b.bets.toLocaleString("en-US")} />
-          <Stat label="Copying" value={b.followers.toLocaleString("en-US")} />
+          {/* early on nobody is copying anyone yet: show something real instead of a row of zeros */}
+          {b.followers > 0 ? <Stat label="Copying" value={b.followers.toLocaleString("en-US")} /> : <Stat label="Open bets" value={b.openCount.toLocaleString("en-US")} />}
         </div>
       </Link>
     </motion.div>
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: "win" | "loss" }) {
+function Stat({ label, value, tone }: { label: string; value: React.ReactNode; tone?: "win" | "loss" }) {
   return (
     <div>
       <div className={clsx("num text-[15px] font-semibold", tone === "win" && "text-win", tone === "loss" && "text-loss")}>{value}</div>
@@ -81,18 +83,24 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "wi
   );
 }
 
+/** Start loading the profile the moment a finger lands (or the mouse hovers), so it's ready as the screen slides in. */
+function preload(address: string, href: string) {
+  const url = `/api/bettors/${address}?${href.split("?")[1] ?? ""}`;
+  if (!peek(url)) load(url).catch(() => {});
+}
+
 export function BettorCardSkeleton() {
   return (
     <div className="rounded-[28px] bg-surface p-4 sm:p-5">
       <div className="flex items-center gap-3">
-        <div className="h-12 w-12 animate-pulse rounded-full bg-surface-2" />
+        <div className="h-12 w-12 skeleton rounded-full" />
         <div className="flex-1 space-y-2">
-          <div className="h-4 w-32 animate-pulse rounded-full bg-surface-2" />
-          <div className="h-3 w-44 animate-pulse rounded-full bg-surface-2" />
+          <div className="h-4 w-32 skeleton rounded-full" />
+          <div className="h-3 w-44 skeleton rounded-full" />
         </div>
-        <div className="h-6 w-16 animate-pulse rounded-full bg-surface-2" />
+        <div className="h-6 w-16 skeleton rounded-full" />
       </div>
-      <div className="mt-4 h-14 animate-pulse rounded-2xl bg-surface-2" />
+      <div className="mt-4 h-14 skeleton rounded-2xl" />
     </div>
   );
 }

@@ -108,12 +108,48 @@ body {
   letter-spacing: -0.01em;
 }
 
-/* Press feedback everywhere */
+/* Press feedback everywhere: it shows the moment a finger lands (well under 100ms), before it lifts,
+   then springs back slower. iOS only fires :active once a touchstart listener exists (see Feel.tsx). */
 .press {
-  transition: transform 0.4s var(--ease), background-color 0.4s var(--ease), color 0.4s var(--ease), box-shadow 0.4s var(--ease);
+  transition: transform 0.35s var(--ease), background-color 0.3s var(--ease), color 0.3s var(--ease), box-shadow 0.3s var(--ease), filter 0.3s var(--ease);
 }
 .press:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
+  filter: brightness(0.96);
+  transition-duration: 0.06s;
+}
+
+/* Loading placeholder: a soft shimmer instead of a spinner */
+.skeleton {
+  background: linear-gradient(100deg, var(--surface-2) 30%, var(--surface-3) 50%, var(--surface-2) 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s var(--ease) infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* Private mode: one tap hides every dollar amount (Account › Hide amounts, or the eye on Portfolio) */
+html[data-private] .money {
+  filter: blur(7px);
+  user-select: none;
+}
+.money {
+  transition: filter 0.2s var(--ease);
+}
+
+/* Images fade in from a blur instead of popping */
+.blur-in {
+  transition: filter 0.4s var(--ease), opacity 0.4s var(--ease);
+}
+.blur-in[data-loading] {
+  filter: blur(8px);
+  opacity: 0.4;
 }
 
 .no-scrollbar {

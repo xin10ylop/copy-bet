@@ -3,6 +3,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getJson, peek, remember } from "@/lib/client/api";
 import { LoadError } from "@/components/ui/LoadError";
+import { Delayed } from "@/components/ui/Delayed";
+import { haptic } from "@/lib/client/feel";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
 import Link from "next/link";
@@ -93,7 +95,7 @@ export function Discover() {
 
   return (
     <div>
-      <Onboarding skipSport={filter.sports.length > 0} onDone={({ sport }) => sport && apply({ ...filter, sports: [sport] })} />
+      <Onboarding presetSport={filter.sports.length === 1 ? filter.sports[0] : null} onDone={({ sport, timing }) => apply({ ...filter, sports: sport ? [sport] : filter.sports, timing, timeframe: "30d", sort: "profit" })} />
 
       <header className="flex items-center justify-between pt-2">
         <Link href="/" aria-label="Home" className="press">
@@ -164,7 +166,13 @@ export function Discover() {
         {rows === null && error ? (
           <LoadError message={error} onRetry={() => setAttempt((a) => a + 1)} />
         ) : rows === null ? (
-          Array.from({ length: 5 }, (_, i) => <BettorCardSkeleton key={i} />)
+          <Delayed>
+            <div className="space-y-2.5">
+              {Array.from({ length: 5 }, (_, i) => (
+                <BettorCardSkeleton key={i} />
+              ))}
+            </div>
+          </Delayed>
         ) : rows.length === 0 ? (
           <Empty onReset={() => apply(emptyFilter())} />
         ) : (
@@ -230,7 +238,7 @@ function FilterSheet({ open, draft, setDraft, onClose, onApply }: { open: boolea
 
 function SportPill({ on, onClick, label, sport }: { on: boolean; onClick: () => void; label: string; sport?: string }) {
   return (
-    <motion.button whileTap={{ scale: 0.94 }} onClick={onClick} className={clsx("flex h-11 shrink-0 items-center gap-2 rounded-full pr-4 text-[15px] font-semibold transition-colors duration-300", sport ? "pl-2" : "pl-4", on ? "bg-ink text-bg" : "bg-surface text-ink")}>
+    <motion.button whileTap={{ scale: 0.94 }} onClick={() => (haptic(), onClick())} className={clsx("flex h-11 shrink-0 items-center gap-2 rounded-full pr-4 text-[15px] font-semibold transition-colors duration-300", sport ? "pl-2" : "pl-4", on ? "bg-ink text-bg" : "bg-surface text-ink")}>
       {sport && (
         <span className={clsx("flex h-7 w-7 items-center justify-center rounded-full", on ? "bg-white/15" : "bg-surface-2")}>
           <SportIcon sport={sport} size={17} />

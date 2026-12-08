@@ -9,6 +9,10 @@ import { useMe } from "@/components/app/MeProvider";
 import { Avatar } from "@/components/ui/Avatar";
 import { Segmented } from "@/components/ui/Segmented";
 import { ButtonLink } from "@/components/ui/Button";
+import { Delayed } from "@/components/ui/Delayed";
+import { Mascot } from "@/components/Mascot";
+import { EyeIcon, usePrivateMode } from "@/components/Feel";
+import { haptic } from "@/lib/client/feel";
 import { SportIcon } from "@/components/SportIcon";
 import { TIMINGS, formatOdds, formatUsd } from "@/lib/filters";
 import { leagueLabel, sportLabel } from "@/lib/sports";
@@ -32,7 +36,8 @@ interface FeedItem {
 }
 
 export default function PortfolioPage() {
-  const { me, refresh } = useMe();
+  const { me, patchFollows } = useMe();
+  const [hidden, toggleHidden] = usePrivateMode();
   const [tab, setTab] = useState<"feed" | "bettors">("feed");
   const [feed, setFeed] = useState<FeedItem[] | null>(() => peek<{ items: FeedItem[] }>("/api/feed")?.data.items ?? null);
   const [feedError, setFeedError] = useState<string | null>(null);
@@ -59,9 +64,14 @@ export default function PortfolioPage() {
     };
   }, [follows.length, attempt]);
 
+  // optimistic: the button flips at once; if the server says no, it flips back
   const mute = async (address: string, hours: number) => {
-    await fetch("/api/follow", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ address, hours }) });
-    refresh();
+    haptic();
+    const until = muteUntil(hours);
+    const before = follows.find((f) => f.address === address)?.mutedUntil ?? null;
+    patchFollows((l) => l.map((f) => (f.address === address ? { ...f, mutedUntil: until } : f)));
+    const r = await fetch("/api/follow", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ address, hours }) }).catch(() => null);
+    if (!r?.ok) patchFollows((l) => l.map((f) => (f.address === address ? { ...f, mutedUntil: before } : f)));
   };
 
   if (me && follows.length === 0) {
@@ -69,13 +79,11 @@ export default function PortfolioPage() {
       <div>
         <h1 className="display pt-6 text-[40px] sm:text-[48px]">Portfolio</h1>
         <div className="mt-8 rounded-[32px] bg-surface p-8 text-center">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-brand-soft">
-            <svg width="34" height="34" viewBox="0 0 24 24" className="text-brand" aria-hidden>
-              <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-            </svg>
+          <div className="mx-auto flex w-fit justify-center">
+            <Mascot size={88} animate />
           </div>
-          <h2 className="title mt-5 text-[24px]">Your portfolio is empty</h2>
-          <p className="mx-auto mt-2 max-w-[320px] text-[16px] text-ink-2">Follow the bettors you trust. Their bets show up here and in your Telegram.</p>
+          <h2 className="title mt-5 text-[24px]">Your first bettor goes here</h2>
+          <p className="mx-auto mt-2 max-w-[320px] text-[16px] text-ink-2">Pick someone with a record you trust. Every bet they place will show up here, live.</p>
           <ButtonLink href="/app" size="lg" className="mt-6">
             Find bettors
           </ButtonLink>
@@ -86,13 +94,17 @@ export default function PortfolioPage() {
 
   return (
     <div>
-      <h1 className="display pt-6 text-[40px] sm:text-[48px]">Portfolio</h1>
+      <div className="flex items-end justify-between gap-3 pt-6">
+        <h1 className="display text-[40px] sm:text-[48px]">Portfolio</h1>
+        <button onClick={() => (haptic(), toggleHidden())} aria-pressed={hidden} aria-label={hidden ? "Show amounts" : "Hide amounts"} className="press mb-1 flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink-2">
+          <EyeIcon off={hidden} />
+        </button>
+      </div>
       <p className="mt-2 text-[16px] text-ink-2">
-        {follows.length} bettor{follows.length === 1 ? "" : "s"}
-        {me?.limits.follows ? ` of ${me.limits.follows} on Free` : ""} · {me?.user?.telegram ? "alerts on" : "alerts off"}
+        {follows.length} bettor{follows.length === 1 ? "" : "s"} · {me?.user?.telegram ? "alerts on" : "alerts off"}
       </p>
 
-      {!me?.user?.telegram && (
+      {!me?.user?.telegram && me?.user?.telegramLink && (
         <Link href="/app/account" className="press mt-4 flex items-center justify-between rounded-[22px] bg-[#2AABEE] p-4 text-white">
           <span>
             <span className="block text-[16px] font-semibold">Connect Telegram</span>
@@ -118,9 +130,16 @@ export default function PortfolioPage() {
             {feed === null && feedError ? (
               <LoadError message={feedError} onRetry={() => (setFeedError(null), setAttempt((a) => a + 1))} />
             ) : feed === null ? (
-              Array.from({ length: 4 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-[22px] bg-surface" />)
+              <Delayed>
+                {Array.from({ length: 4 }, (_, i) => (
+                  <div key={i} className="skeleton h-24 rounded-[22px]" />
+                ))}
+              </Delayed>
             ) : feed.length === 0 ? (
-              <div className="rounded-[22px] bg-surface p-6 text-center text-ink-3">No sports bets from your bettors yet. New ones appear here live.</div>
+              <div className="rounded-[22px] bg-surface p-6 text-center">
+                <div className="text-[16px] font-semibold">Quiet for now</div>
+                <p className="mt-1 text-[15px] text-ink-2">Your bettors haven&apos;t placed a sports bet recently. The moment they do, it shows up here.</p>
+              </div>
             ) : (
               <AnimatePresence initial={false}>
                 {feed.map((it) => (
@@ -140,7 +159,7 @@ export default function PortfolioPage() {
                           <span className="min-w-0 truncate">{it.bet.selection}</span>
                           {it.side === "BUY" && <span className="num shrink-0 text-ink-3">@ {formatOdds(it.price)}</span>}
                         </span>
-                        <span className="num ml-auto shrink-0 text-[15px] font-semibold">{formatUsd(it.usd)}</span>
+                        <span className="num money ml-auto shrink-0 text-[15px] font-semibold">{formatUsd(it.usd)}</span>
                       </div>
                     </div>
                   </motion.div>
@@ -186,6 +205,10 @@ export default function PortfolioPage() {
       </AnimatePresence>
     </div>
   );
+}
+
+function muteUntil(hours: number) {
+  return hours ? new Date(Date.now() + hours * 3600_000).toISOString() : null;
 }
 
 function ago(ts: number) {
