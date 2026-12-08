@@ -317,3 +317,27 @@ html[data-private] .money::after {
     animation: none;
   }
 }
+
+/* Decorative loops pause while off-screen */
+[data-offscreen],
+[data-offscreen] * {
+  animation-play-state: paused !important;
+}
+
+/* "Has open bets" dot: pulses three times, then rests (14 forever-pulsing dots made lists heavy) */
+@keyframes live-ping {
+  75%,
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+.live-ping {
+  animation: live-ping 1.5s cubic-bezier(0, 0, 0.2, 1) 3 forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-ping {
+    animation: none;
+    opacity: 0;
+  }
+}

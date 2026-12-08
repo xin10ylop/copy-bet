@@ -12,7 +12,7 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import clsx from "clsx";
 import { Mascot } from "../Mascot";
 import { SportIcon } from "../SportIcon";
@@ -216,8 +216,20 @@ export function LeagueMarquee({
 }) {
   const list = row === "a" ? LEAGUES_A : LEAGUES_B;
   const items = [...list, ...list];
+  // stops sliding while it's off-screen (globals.css pauses animations under [data-offscreen])
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) delete el.dataset.offscreen;
+      else el.dataset.offscreen = "";
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return (
-    <div className="group relative overflow-hidden py-1.5 [mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]">
+    <div ref={strip} className="group relative overflow-hidden py-1.5 [mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]">
       {/* a CSS animation: the compositor slides it, no JavaScript per frame */}
       <div
         className="marquee flex w-max gap-3"

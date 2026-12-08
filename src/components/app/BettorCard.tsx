@@ -49,7 +49,7 @@ export function BettorCard({ b, rank, href, index = 0 }: { b: BettorRowData; ran
               {b.openCount > 0 && (
                 <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-win">
                   <span className="relative flex h-1.5 w-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-win opacity-60" />
+                    <span className="absolute inline-flex h-full w-full live-ping rounded-full bg-win opacity-60" />
                     <span className="relative h-1.5 w-1.5 rounded-full bg-win" />
                   </span>
                   {b.openCount} live

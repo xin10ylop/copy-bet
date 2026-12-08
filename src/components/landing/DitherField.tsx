@@ -48,6 +48,7 @@ const smooth = (a: number, b: number, x: number) => {
 };
 
 const INTRO = 1.4; // seconds for the pixels to dissolve in
+const LIVE_FOR = 6; // seconds the waves drift before the picture holds still
 
 export function DitherField({ className = "" }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -170,12 +171,13 @@ export function DitherField({ className = "" }: { className?: string }) {
       }
       buildMask(r, scale);
       prepare();
-      draw((performance.now() - t0) / 1000);
+      draw(Math.min(LIVE_FOR, (performance.now() - t0) / 1000));
     };
 
     const loop = (now: number) => {
       raf = 0;
       if (!visible || document.hidden || saving) return;
+      if ((now - t0) / 1000 > LIVE_FOR) return; // the art holds still after the intro: no work while you read
       // pixel art doesn't need 60 fps: ~20 fps during the dissolve-in, ~12 fps after (light on the CPU)
       if (now - last >= ((now - t0) / 1000 < INTRO ? 50 : 83)) {
         last = now;

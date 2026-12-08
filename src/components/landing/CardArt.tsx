@@ -190,8 +190,8 @@ export function ArtMarkets() {
           className="absolute flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-[15px] font-semibold whitespace-nowrap text-[#10173a] shadow-[0_10px_24px_-10px_rgba(16,23,58,.35)]"
           style={{ left: s.x, top: s.y }}
           initial={{ scale: 0, rotate: 0 }}
-          animate={inView ? { scale: 1, rotate: s.r, y: [0, -6, 0] } : {}}
-          transition={{ scale: { type: "spring", stiffness: 260, damping: 14, delay: 0.1 + i * 0.08 }, rotate: { delay: 0.1 + i * 0.08 }, y: { duration: 3 + (i % 3), repeat: Infinity, ease: "easeInOut", delay: i * 0.3 } }}
+          animate={inView ? { scale: 1, rotate: s.r } : {}}
+          transition={{ scale: { type: "spring", stiffness: 260, damping: 14, delay: 0.1 + i * 0.08 }, rotate: { delay: 0.1 + i * 0.08 } }}
         >
           <SportIcon sport={s.s} size={16} />
           {s.t}

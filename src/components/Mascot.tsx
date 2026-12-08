@@ -57,6 +57,17 @@ export function Mascot({
   const py = useMotionValue(-2.6);
   const sx = useSpring(px, { stiffness: 220, damping: 20 });
   const sy = useSpring(py, { stiffness: 220, damping: 20 });
+  // Off-screen mascots stop blinking and hopping (globals.css pauses animations under [data-offscreen]).
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !(animate || follow)) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) delete el.dataset.offscreen;
+      else el.dataset.offscreen = "";
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [animate, follow]);
   useEffect(() => {
     if (!follow) return;
     const onMove = (e: PointerEvent) => {
