@@ -93,8 +93,17 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
       // eslint-disable-next-line react-hooks/set-state-in-effect -- carry the landing-page answer over
       if (q && FROM_QUIZ[q]) setWhy(FROM_QUIZ[q]);
     } catch {}
-    // Links from the landing page (a sport, a ranking) go straight to what they asked for.
-    if (seen || location.search.length > 1) return;
+    // ?intro=1 replays it (Account › Replay the intro). Links from the landing page to a sport or a ranking
+    // go straight to what they asked for; the quiz link (?goal=) is meant to start here, so it doesn't skip.
+    const sp = new URLSearchParams(location.search);
+    const replay = sp.get("intro") === "1";
+    const deepLink = [...sp.keys()].some((k) => k !== "goal" && k !== "intro");
+    if (sp.has("intro") || sp.has("goal")) {
+      sp.delete("intro");
+      sp.delete("goal");
+      history.replaceState(null, "", location.pathname + (sp.toString() ? `?${sp}` : ""));
+    }
+    if (!replay && (seen || deepLink)) return;
     setOpen(true);
     getJson<Welcome>("/api/welcome", { retries: 1 })
       .then(setWelcome)

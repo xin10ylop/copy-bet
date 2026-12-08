@@ -88,10 +88,18 @@ export default function AccountPage() {
         </span>
         <span className="flex-1">
           <span className="block text-[17px] font-semibold">Hide amounts</span>
-          <span className="text-[14px] text-ink-3">Blur every dollar figure, for when someone&apos;s looking over your shoulder</span>
+          <span className="text-[14px] text-ink-3">Hide every dollar figure, for when someone&apos;s looking over your shoulder</span>
         </span>
         <Toggle on={hidden} />
       </button>
+
+      <Link href="/app?intro=1" className="press mt-3 flex w-full items-center gap-4 rounded-[28px] bg-surface p-5 text-left">
+        <span className="flex-1">
+          <span className="block text-[17px] font-semibold">Replay the intro</span>
+          <span className="text-[14px] text-ink-3">The quick tour and plan you saw on your first visit</span>
+        </span>
+        <span aria-hidden className="text-[20px] text-ink-3">›</span>
+      </Link>
 
       {/* Free */}
       <section className="mt-3 overflow-hidden rounded-[28px] bg-brand p-6 text-white shadow-[0_24px_48px_-28px_rgba(22,82,240,.6)]">
