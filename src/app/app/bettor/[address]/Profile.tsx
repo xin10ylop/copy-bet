@@ -1,9 +1,9 @@
 "use client";
 import { LoadError } from "@/components/ui/LoadError";
 import { Delayed, SlowHint } from "@/components/ui/Delayed";
-import { useApi } from "@/lib/client/api";
+import { prefetch, useApi } from "@/lib/client/api";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
 import { Avatar } from "@/components/ui/Avatar";
@@ -25,7 +25,13 @@ export function Profile({ address }: { address: string }) {
   const filter = useMemo(() => paramsToFilter(sp), [sp]);
   const key = filterToParams(filter).toString();
   const valid = /^0x[0-9a-f]{40}$/.test(address);
-  const { data, error, retryable, reload } = useApi<Data>(valid ? `/api/bettors/${address}?${key}` : null, 60_000);
+  const { data, error, retryable, pending, reload } = useApi<Data>(valid ? `/api/bettors/${address}?${key}` : null, 60_000);
+  // Once this view is loaded, quietly load the other timeframes too, so switching is instant.
+  const loaded = !!data && !pending;
+  useEffect(() => {
+    if (!loaded || !valid) return;
+    for (const t of TIMEFRAMES) if (t.key !== filter.timeframe) prefetch(`/api/bettors/${address}?${filterToParams({ ...filter, timeframe: t.key })}`);
+  }, [loaded, valid, address, filter]);
   const [scope, setScope] = useState<"filter" | "all">("filter");
   const following = useFollowing(address);
   // "Change which bets" in Portfolio links here with ?edit=1: open the sheet straight away.
@@ -38,7 +44,8 @@ export function Profile({ address }: { address: string }) {
       if (v === null) p.delete(k);
       else p.set(k, v);
     }
-    router.replace(`/app/bettor/${address}${p.toString() ? `?${p}` : ""}`, { scroll: false });
+    // same page, new view: update the URL in place (no trip to the server, nothing reloads)
+    history.replaceState(history.state, "", `/app/bettor/${address}${p.toString() ? `?${p}` : ""}`);
   };
 
   if (!valid) return <ErrorState message="This link doesn't contain a valid bettor ID, so there's no record to show. Find a bettor in Discover or Search instead." retryable={false} onRetry={reload} />;
@@ -90,7 +97,6 @@ export function Profile({ address }: { address: string }) {
         </div>
       </motion.div>
 
-      {data.bettor.isMarketMaker && <div className="mt-4 rounded-2xl bg-loss-soft px-4 py-3 text-[14px] text-loss">This bettor often bets both sides of the same game, so their record may not be worth copying.</div>}
       {data.bettor.historyTruncated && filter.timeframe === "all" && (
         <div className="mt-4 rounded-2xl bg-surface-2 px-4 py-3 text-[14px] text-ink-2">Very active account: all-time figures cover their most recent bets only. 7-day and 30-day figures are complete.</div>
       )}
@@ -100,6 +106,7 @@ export function Profile({ address }: { address: string }) {
         <Segmented value={filter.timeframe} onChange={(tf) => setParams({ tf: tf === "30d" ? null : tf })} options={TIMEFRAMES.map((t) => ({ key: t.key, label: t.long }))} className="w-full" />
       </div>
 
+      <div aria-busy={pending} className={clsx("transition-opacity duration-200", pending && "opacity-60")}>
       {/* Your filter vs everything */}
       {narrowed ? (
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.05 }} className="mt-3 overflow-hidden rounded-[28px] bg-surface">
@@ -137,13 +144,15 @@ export function Profile({ address }: { address: string }) {
       )}
 
       <AnimatePresence mode="wait">
-        <motion.div key={scope + key} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
+        <motion.div key={scope} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
           <SportsBlock s={view} activeSports={filter.sports} onPick={(sport) => setParams({ s: filter.sports.length === 1 && filter.sports[0] === sport ? null : sport })} />
           <TimingBlock s={view} />
           <PositionsBlock positions={positions} stored={data.positions.length} total={Math.max(data.bettor.openCount ?? 0, data.positions.length)} />
           <RecentBlock recent={recent} />
         </motion.div>
       </AnimatePresence>
+
+      </div>
 
       {/* Sticky follow */}
       <div className="pointer-events-none fixed inset-x-0 bottom-[92px] z-20 flex justify-center px-4">

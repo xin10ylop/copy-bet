@@ -1,5 +1,5 @@
 "use client";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getJson, peek, remember } from "@/lib/client/api";
 import { LoadError } from "@/components/ui/LoadError";
@@ -24,7 +24,6 @@ const PAGE = 20;
 
 export function Discover() {
   const sp = useSearchParams();
-  const router = useRouter();
   const filter = useMemo(() => paramsToFilter(sp), [sp]);
   const key = filterToParams(filter).toString();
   // The loaded list (all "Show more" pages included) is remembered per filter, so coming back from a
@@ -41,17 +40,23 @@ export function Discover() {
   const [sheet, setSheet] = useState<null | "filter" | "sort">(null);
   const [draft, setDraft] = useState<BettorFilter>(filter);
   const { me } = useMe();
-  const rows = list && list.key === key ? list.rows : null;
-  const total = list && list.key === key ? list.total : 0;
+  // While a new filter loads, the previous list stays on screen (dimmed) instead of blanking to skeletons.
+  const pending = !!list && list.key !== key;
+  const rows = list ? list.rows : null;
+  const total = list ? list.total : 0;
 
-  const apply = useCallback((f: BettorFilter) => router.replace(`/app${filterToParams(f).toString() ? `?${filterToParams(f)}` : ""}`, { scroll: false }), [router]);
+  // Same page, new view: update the URL in place (no trip to the server, nothing reloads).
+  const apply = useCallback((f: BettorFilter) => {
+    const q = filterToParams(f).toString();
+    history.replaceState(history.state, "", `/app${q ? `?${q}` : ""}`);
+  }, []);
 
   useEffect(() => {
     const cached = peek<{ rows: BettorRowData[]; total: number }>(memo);
     /* eslint-disable react-hooks/set-state-in-effect -- show the remembered list (or skeletons) for the new filter */
     setError(null);
     setMoreFailed(false);
-    setList(cached ? { key, ...cached.data, instant: true } : null);
+    if (cached) setList({ key, ...cached.data, instant: true });
     /* eslint-enable react-hooks/set-state-in-effect */
     if (cached && cached.age < 60_000 && attempt === 0) return;
     let cancelled = false;
@@ -69,6 +74,23 @@ export function Discover() {
       cancelled = true;
     };
   }, [key, memo, attempt]);
+
+  // With the list on screen, quietly load the other timeframes' first page so switching is instant.
+  const ready = !!list && list.key === key;
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => {
+      for (const tf of TIMEFRAMES) {
+        if (tf.key === filter.timeframe) continue;
+        const k = filterToParams({ ...filter, timeframe: tf.key }).toString();
+        if (peek(`list:${k}`)) continue;
+        getJson<{ rows: BettorRowData[]; total: number }>(`/api/bettors?limit=${PAGE}&${k}`, { retries: 0 })
+          .then((d) => !peek(`list:${k}`) && remember(`list:${k}`, d))
+          .catch(() => {});
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [ready, filter]);
 
   const more = async () => {
     if (!rows) return;
@@ -176,7 +198,7 @@ export function Discover() {
       </AnimatePresence>
 
       <div className="mt-2 space-y-2.5">
-        {rows === null && error ? (
+        {(rows === null || pending) && error ? (
           <LoadError message={error} onRetry={() => setAttempt((a) => a + 1)} />
         ) : rows === null ? (
           <Delayed>
@@ -189,11 +211,13 @@ export function Discover() {
         ) : rows.length === 0 ? (
           <Empty onReset={() => apply(emptyFilter())} />
         ) : (
-          rows.map((b, i) => <BettorCard key={b.address} b={b} rank={i + 1} index={list?.instant ? -1 : i % PAGE} href={profileHref(b.address)} />)
+          <div aria-busy={pending} className={clsx("space-y-2.5 transition-opacity duration-200", pending && "pointer-events-none opacity-60")}>
+            {rows.map((b, i) => <BettorCard key={b.address} b={b} rank={i + 1} index={list?.instant ? -1 : i % PAGE} href={profileHref(b.address)} />)}
+          </div>
         )}
       </div>
 
-      {rows && rows.length < total && (moreFailed ? (
+      {rows && !pending && rows.length < total && (moreFailed ? (
         <LoadError compact message="" onRetry={more} />
       ) : (
         <Button variant="soft" className="mt-4 w-full" onClick={more} disabled={loadingMore}>

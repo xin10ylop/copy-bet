@@ -58,16 +58,26 @@ export const peek = <T,>(url: string): { data: T; age: number } | null => {
 };
 export const remember = (url: string, data: unknown) => cache.set(url, { at: Date.now(), data });
 
+/** Warm the cache for a URL someone is likely to open next (a neighbouring timeframe, say). Never throws. */
+export function prefetch(url: string, maxAgeMs = 60_000) {
+  const hit = peek(url);
+  if ((hit && hit.age < maxAgeMs) || inflight.has(url)) return;
+  load(url).catch(() => {});
+}
+
 /**
  * Stale-while-revalidate hook: cached data renders immediately; it reloads in the background when older
- * than maxAgeMs. An error only replaces the screen when there is nothing to show.
+ * than maxAgeMs. When the URL changes (a new timeframe or filter) and there's no cached copy yet, the
+ * previous data stays on screen with `pending: true` instead of blanking to a skeleton.
+ * An error only replaces the screen when there is nothing to show.
  */
 export function useApi<T>(url: string | null, maxAgeMs = 60_000) {
-  const [state, setState] = useState<{ url: string | null; data: T | null; error: string | null; retryable?: boolean }>(() => ({ url, data: url ? (peek<T>(url)?.data ?? null) : null, error: null }));
+  const [state, setState] = useState<{ url: string | null; data: T | null; error: string | null; retryable?: boolean; stale?: boolean }>(() => ({ url, data: url ? (peek<T>(url)?.data ?? null) : null, error: null }));
   const [tick, setTick] = useState(0);
   if (state.url !== url) {
-    // new URL: show its cached copy (or nothing) right away, without a stale flash of the previous one
-    setState({ url, data: url ? (peek<T>(url)?.data ?? null) : null, error: null });
+    // new URL: its cached copy if we have one, otherwise keep showing the previous data (marked stale) until it loads
+    const hit = url ? peek<T>(url) : null;
+    setState(hit ? { url, data: hit.data, error: null } : { url, data: url ? state.data : null, error: null, stale: !!(url && state.data) });
   }
   useEffect(() => {
     if (!url) return;
@@ -76,7 +86,7 @@ export function useApi<T>(url: string | null, maxAgeMs = 60_000) {
     let cancelled = false;
     load<T>(url)
       .then((data) => !cancelled && setState({ url, data, error: null }))
-      .catch((e: Error) => !cancelled && setState((s) => (s.url === url && s.data ? s : { url, data: null, error: e.message || failMessage(), retryable: !(e instanceof ApiError) || e.retryable })));
+      .catch((e: Error) => !cancelled && setState((s) => (s.url === url && s.data && !s.stale ? s : { url, data: null, error: e.message || failMessage(), retryable: !(e instanceof ApiError) || e.retryable })));
     return () => {
       cancelled = true;
     };
@@ -86,5 +96,5 @@ export function useApi<T>(url: string | null, maxAgeMs = 60_000) {
     setState((s) => ({ ...s, error: null }));
     setTick((t) => t + 1);
   }, [url]);
-  return { data: state.url === url ? state.data : null, error: state.url === url ? state.error : null, retryable: state.retryable !== false, reload };
+  return { data: state.url === url ? state.data : null, error: state.url === url ? state.error : null, retryable: state.retryable !== false, pending: !!state.stale, reload };
 }
