@@ -119,8 +119,8 @@ function Discover({ bettors }: { bettors: PhoneBettor[] }) {
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[14px] font-semibold text-[#067a4a]">{formatPct(b.roi)}</div>
-                <div className="text-[9.5px] text-[#545c80]">ROI</div>
+                <div className="text-[14px] font-semibold text-[#067a4a]">{formatUsd(b.profit)}</div>
+                <div className="text-[9.5px] text-[#545c80]">{formatPct(b.roi)} ROI</div>
               </div>
             </div>
             <div className="mt-2 flex justify-between rounded-xl bg-[#f4f6ff] px-2.5 py-1.5 text-[10px]">

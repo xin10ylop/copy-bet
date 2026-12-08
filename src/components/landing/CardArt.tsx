@@ -47,8 +47,9 @@ export function ArtLeaderboard({ bettors }: { bettors: PhoneBettor[] }) {
                 <SportIcon sport={b.sport} size={12} /> {sportLabel(b.sport)}
               </span>
             </span>
-            <span className="text-[15px] font-semibold text-[#067a4a]">
-              {formatPct(b.roi)}
+            <span className="text-right text-[15px] leading-tight font-semibold text-[#067a4a]">
+              {formatUsd(b.profit)}
+              <span className="block text-[11px] font-medium text-[#545c80]">{formatPct(b.roi)} ROI</span>
             </span>
           </motion.div>
         ))}

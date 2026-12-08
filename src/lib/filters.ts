@@ -22,8 +22,8 @@ export const TIMINGS: { key: TimingKey; label: string; hint: string }[] = [
 ];
 
 export const SORTS: { key: SortKey; label: string }[] = [
-  { key: "roi", label: "ROI" },
   { key: "profit", label: "Profit" },
+  { key: "roi", label: "ROI" },
   { key: "winRate", label: "Win rate" },
   { key: "followers", label: "Most copied" },
   { key: "bets", label: "Most bets" },
@@ -53,7 +53,7 @@ export const DEFAULT_MIN_BETS = 30;
 export const MIN_WINS = 5;
 
 export function emptyFilter(): BettorFilter {
-  return { sports: [], timeframe: "30d", timing: [], roi: {}, winRate: {}, profit: {}, bets: {}, followers: {}, hasOpen: false, sort: "roi" };
+  return { sports: [], timeframe: "30d", timing: [], roi: {}, winRate: {}, profit: {}, bets: {}, followers: {}, hasOpen: false, sort: "profit" };
 }
 
 export function timeframeSince(tf: Timeframe, now = Date.now()): Date | null {
@@ -109,7 +109,8 @@ export function filterToParams(f: BettorFilter): URLSearchParams {
     if (r.min !== undefined || r.max !== undefined) p.set(short[k], `${r.min ?? ""}_${r.max ?? ""}`);
   }
   if (f.hasOpen) p.set("open", "1");
-  if (f.sort !== "roi") p.set("sort", f.sort);
+  // Profit is the default: ROI alone puts a few lucky long shots on top.
+  if (f.sort !== "profit") p.set("sort", f.sort);
   return p;
 }
 
