@@ -1,6 +1,6 @@
 "use client";
-import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useInView } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { Avatar } from "../ui/Avatar";
 import { SportIcon } from "../SportIcon";
@@ -49,16 +49,20 @@ const DURATIONS = [3600, 3600, 2800, 3800];
 /** A phone running a short, looping tour of the app with real data. */
 export function HeroPhone({ bettors, alert, compare }: { bettors: PhoneBettor[]; alert: PhoneAlert | null; compare: PhoneCompare | null }) {
   const [step, setStep] = useState(0);
+  // the tour only plays while the phone is on screen (off-screen it would keep re-rendering for nothing)
+  const frame = useRef<HTMLDivElement>(null);
+  const onScreen = useInView(frame);
   useEffect(() => {
+    if (!onScreen) return;
     const t = setTimeout(() => setStep((s) => (s + 1) % DURATIONS.length), DURATIONS[step]);
     return () => clearTimeout(t);
-  }, [step]);
+  }, [step, onScreen]);
 
   const star = bettors[0];
   if (!star) return null;
 
   return (
-    <div className="relative mx-auto h-[560px] w-[278px] max-[359px]:[zoom:0.86] rounded-[50px] bg-[#16161a] p-[10px] shadow-[0_50px_100px_-30px_rgba(22,82,240,.45),0_30px_60px_-30px_rgba(16,23,58,.4)] sm:h-[600px] sm:w-[296px]">
+    <div ref={frame} className="relative mx-auto h-[560px] w-[278px] max-[359px]:[zoom:0.86] rounded-[50px] bg-[#16161a] p-[10px] shadow-[0_50px_100px_-30px_rgba(22,82,240,.45),0_30px_60px_-30px_rgba(16,23,58,.4)] sm:h-[600px] sm:w-[296px]">
       <div className="absolute top-[18px] left-1/2 z-30 h-[26px] w-[92px] -translate-x-1/2 rounded-full bg-[#16161a]" />
       <div className="relative h-full overflow-hidden rounded-[41px] bg-[#f4f6ff] text-[#10173a]">
         {/* status bar */}
