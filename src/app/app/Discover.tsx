@@ -156,7 +156,7 @@ export function Discover() {
       </div>
 
       {/* Timeframe + sort + filter */}
-      <div className="sticky top-0 z-20 -mx-4 mt-3 flex items-center gap-2 bg-bg/85 px-4 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6">
+      <div className="sticky top-0 z-20 -mx-4 mt-3 flex items-center gap-2 bg-bg/95 px-4 py-2 sm:-mx-6 sm:px-6">
         <Segmented size="sm" value={filter.timeframe} onChange={(tf) => apply({ ...filter, timeframe: tf })} options={TIMEFRAMES.map((t) => ({ key: t.key, label: t.label }))} />
         <div className="flex-1" />
         <button onClick={() => setSheet("sort")} className="press flex h-10 min-w-0 items-center gap-1.5 rounded-full bg-surface px-3.5 text-[14px] font-semibold">

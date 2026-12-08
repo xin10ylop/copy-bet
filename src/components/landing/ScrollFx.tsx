@@ -218,10 +218,13 @@ export function LeagueMarquee({
   const items = [...list, ...list];
   return (
     <div className="group relative overflow-hidden py-1.5 [mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]">
-      <motion.div
-        className="flex w-max gap-3"
-        animate={{ x: reverse ? ["-50%", "0%"] : ["0%", "-50%"] }}
-        transition={{ duration: speed, repeat: Infinity, ease: "linear" }}
+      {/* a CSS animation: the compositor slides it, no JavaScript per frame */}
+      <div
+        className="marquee flex w-max gap-3"
+        style={{
+          animationDuration: `${speed}s`,
+          animationDirection: reverse ? "reverse" : "normal",
+        }}
       >
         {items.map(([name, sport], i) => (
           // the second copy only makes the loop seamless: keep it out of Tab order and screen readers
@@ -238,7 +241,7 @@ export function LeagueMarquee({
             {name}
           </a>
         ))}
-      </motion.div>
+      </div>
     </div>
   );
 }

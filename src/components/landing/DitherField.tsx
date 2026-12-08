@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 // Slow blue waves, densest on the headline side (left on laptops, top on phones) and fading to light behind
 // the phone, with a lime "profit line" rising across them. Behind the element marked `data-dither-avoid`
 // (the headline block, measured live) the pixels never get too pale, so the white text stays readable.
-// One low-resolution canvas scaled up with crisp pixels; ~30 fps, paused when off-screen or the tab is hidden.
+// One low-resolution canvas scaled up with crisp pixels; ~12 fps, paused when off-screen or the tab is hidden.
 
 // 8x8 Bayer matrix, normalised to 0..1 thresholds.
 const BAYER = [
@@ -98,50 +98,59 @@ export function DitherField({ className = "" }: { className?: string }) {
     };
     let raf = 0, last = 0, visible = true;
     const t0 = performance.now();
-
-    const draw = (t: number) => {
-      if (!img) return;
-      const data = img.data;
+    // Everything that doesn't move is computed once per size (resize); a frame only moves the waves.
+    let baseF = new Float32Array(0), phaseF = new Float32Array(0), thF = new Float32Array(0), lineBase = new Float32Array(0);
+    const prepare = () => {
       const aspect = w / h;
-      const intro = reduced ? 1 : clamp01(t / INTRO);
-      // Lime profit line: rises left → right, with a little chart-like jitter; drawn in during the intro.
-      const lineY = new Float32Array(w);
+      baseF = new Float32Array(w * h);
+      phaseF = new Float32Array(w * h);
+      thF = new Float32Array(w * h);
+      lineBase = new Float32Array(w);
       for (let x = 0; x < w; x++) {
         const nx = x / w;
-        const jag = (noise(nx * 9, 3.7) - 0.5) * 0.09 + Math.sin(nx * 11 + t * 0.5) * 0.012;
-        lineY[x] = (wide ? 0.9 - nx * 0.62 : 0.97 - nx * 0.4) + jag;
+        lineBase[x] = (wide ? 0.9 - nx * 0.62 : 0.97 - nx * 0.4) + (noise(nx * 9, 3.7) - 0.5) * 0.09;
       }
-      let i = 0;
-      for (let y = 0; y < h; y++) {
+      for (let y = 0, i = 0; y < h; y++) {
         const ny = y / h;
-        for (let x = 0; x < w; x++) {
-          const nx = x / w;
-          const th = BAYER[(y & 7) * 8 + (x & 7)];
-          const m = mask[y * w + x];
-          // Mirrored field: dark on the headline side (left on laptops; top-left on phones), light behind the phone.
-          const mx = 1 - nx, my = wide ? ny : 1 - ny;
-          const base = smooth(0.2, 1.05, mx * 0.8 + my * 0.45);
-          const warp = fbm(mx * aspect * 1.6 + t * 0.04, my * 1.6 - t * 0.03);
-          const band = 0.5 + 0.5 * Math.sin(mx * aspect * 3.2 + my * 4.2 + warp * 5.5 - t * 0.35);
-          // Pixels dissolve in during the intro (Bayer order); before that they show the plain gradient.
-          let v = th > intro ? base * 0.8 : clamp01(base * 0.62 + band * (0.18 + base * 0.42));
-          v = Math.max(v, 0.86 * m); // behind the white text: never paler than brand blue
+        for (let x = 0; x < w; x++, i++) {
+          const mx = 1 - x / w, my = wide ? ny : 1 - ny;
+          baseF[i] = smooth(0.2, 1.05, mx * 0.8 + my * 0.45);
+          phaseF[i] = mx * aspect * 3.2 + my * 4.2 + fbm(mx * aspect * 1.6, my * 1.6) * 5.5;
+          thF[i] = BAYER[(y & 7) * 8 + (x & 7)];
+        }
+      }
+    };
 
-          const d = Math.abs(ny - lineY[x]) * h; // distance to the line, in pixels
-          const drawn = nx < intro * 1.15;
-          const glow = drawn ? (d < 1 ? 1 : d < 4 ? (1 - (d - 1) / 3) * 0.55 : 0) * clamp01(1 - m * 2.5) : 0;
-
+    const draw = (t: number) => {
+      if (!img || baseF.length !== w * h) return;
+      const data = img.data;
+      const intro = reduced ? 1 : clamp01(t / INTRO);
+      const lineY = new Float32Array(w);
+      for (let x = 0; x < w; x++) lineY[x] = lineBase[x] + Math.sin((x / w) * 11 + t * 0.5) * 0.012;
+      const shift = t * 0.35;
+      const top = PALETTE.length - 1;
+      let o = 0;
+      for (let y = 0, i = 0; y < h; y++) {
+        const ny = y / h;
+        for (let x = 0; x < w; x++, i++) {
+          const th = thF[i];
+          const m = mask[i];
+          const base = baseF[i];
+          let v = th > intro ? base * 0.8 : clamp01(base * 0.62 + (0.5 + 0.5 * Math.sin(phaseF[i] - shift)) * (0.18 + base * 0.42));
+          if (v < 0.86 * m) v = 0.86 * m; // behind the white text: never paler than brand blue
           let c: number[];
+          const d = Math.abs(ny - lineY[x]) * h; // distance to the profit line, in pixels
+          const glow = d < 4 && x / w < intro * 1.15 ? (d < 1 ? 1 : (1 - (d - 1) / 3) * 0.55) * clamp01(1 - m * 2.5) : 0;
           if (glow > th) c = LIME;
           else {
-            const p = v * (PALETTE.length - 1);
-            const k = Math.floor(p);
-            c = PALETTE[Math.min(PALETTE.length - 1, p - k > th ? k + 1 : k)];
+            const p = v * top;
+            const k = p | 0;
+            c = PALETTE[k >= top ? top : p - k > th ? k + 1 : k];
           }
-          data[i++] = c[0];
-          data[i++] = c[1];
-          data[i++] = c[2];
-          data[i++] = 255;
+          data[o++] = c[0];
+          data[o++] = c[1];
+          data[o++] = c[2];
+          data[o++] = 255;
         }
       }
       ctx.putImageData(img, 0, 0);
@@ -160,13 +169,15 @@ export function DitherField({ className = "" }: { className?: string }) {
         img = ctx.createImageData(w, h);
       }
       buildMask(r, scale);
+      prepare();
       draw((performance.now() - t0) / 1000);
     };
 
     const loop = (now: number) => {
       raf = 0;
       if (!visible || document.hidden || saving) return;
-      if (now - last >= 33) {
+      // pixel art doesn't need 60 fps: ~20 fps during the dissolve-in, ~12 fps after (light on the CPU)
+      if (now - last >= ((now - t0) / 1000 < INTRO ? 50 : 83)) {
         last = now;
         draw((now - t0) / 1000);
       }

@@ -80,7 +80,8 @@
   --color-night-3: var(--night-3);
   --color-night-ink: var(--night-ink);
   --color-night-ink-2: var(--night-ink-2);
-  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans:
+    "Figtree Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --ease-brand: var(--ease);
   --radius-pill: 999px;
 }
@@ -131,7 +132,12 @@ body {
 /* Press feedback everywhere: it shows the moment a finger lands (well under 100ms), before it lifts,
    then springs back slower. iOS only fires :active once a touchstart listener exists (see Feel.tsx). */
 .press {
-  transition: transform 0.35s var(--ease), background-color 0.3s var(--ease), color 0.3s var(--ease), box-shadow 0.3s var(--ease), filter 0.3s var(--ease);
+  transition:
+    transform 0.35s var(--ease),
+    background-color 0.3s var(--ease),
+    color 0.3s var(--ease),
+    box-shadow 0.3s var(--ease),
+    filter 0.3s var(--ease);
 }
 .press:active {
   transform: scale(0.96);
@@ -141,7 +147,12 @@ body {
 
 /* Loading placeholder: a soft shimmer instead of a spinner */
 .skeleton {
-  background: linear-gradient(100deg, var(--surface-2) 30%, var(--surface-3) 50%, var(--surface-2) 70%);
+  background: linear-gradient(
+    100deg,
+    var(--surface-2) 30%,
+    var(--surface-3) 50%,
+    var(--surface-2) 70%
+  );
   background-size: 300% 100%;
   animation: shimmer 1.4s var(--ease) infinite;
 }
@@ -175,7 +186,9 @@ html[data-private] .money::after {
 
 /* Images fade in from a blur instead of popping */
 .blur-in {
-  transition: filter 0.2s var(--ease), opacity 0.2s var(--ease);
+  transition:
+    filter 0.2s var(--ease),
+    opacity 0.2s var(--ease);
 }
 .blur-in[data-loading] {
   filter: blur(4px);
@@ -223,6 +236,84 @@ html[data-private] .money::after {
 }
 @media (prefers-reduced-motion: reduce) {
   .reveal-in {
+    animation: none;
+  }
+}
+
+/* Mascot: looks around, blinks and hops. CSS (not JavaScript) so dozens of them cost almost nothing. */
+@keyframes mascot-look {
+  0%,
+  100% {
+    transform: translate(2.6px, -2.6px);
+  }
+  14% {
+    transform: translate(3.2px, 0);
+  }
+  30% {
+    transform: translate(2.6px, -2.6px);
+  }
+  46% {
+    transform: translate(-3px, 0.4px);
+  }
+  62% {
+    transform: translate(-2.2px, -2.6px);
+  }
+  78% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes mascot-blink {
+  0%,
+  86%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  89% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes mascot-hop {
+  0%,
+  18%,
+  100% {
+    transform: translateY(0);
+  }
+  8% {
+    transform: translateY(-8px);
+  }
+}
+.mascot-look {
+  animation: mascot-look 7s ease-in-out infinite;
+}
+.mascot-blink {
+  animation: mascot-blink 4.8s linear infinite;
+  transform-origin: 55px 62px;
+  transform-box: view-box;
+}
+.mascot-hop {
+  animation: mascot-hop 3.5s ease-out infinite;
+}
+.mascot-hop-late {
+  animation-delay: 0.16s;
+}
+
+/* Endless league strip */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee {
+  animation: marquee 45s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot-look,
+  .mascot-blink,
+  .mascot-hop,
+  .marquee {
     animation: none;
   }
 }

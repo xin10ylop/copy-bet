@@ -19,7 +19,7 @@ export function TabBar() {
   const followCount = me?.follows.length ?? 0;
   return (
     <nav className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3">
-      <div className="pointer-events-auto flex w-full max-w-[440px] items-center justify-between rounded-full bg-surface/85 p-1.5 shadow-[0_12px_40px_-12px_rgba(16,23,58,.35)] ring-1 ring-line backdrop-blur-xl">
+      <div className="pointer-events-auto flex w-full max-w-[440px] items-center justify-between rounded-full bg-surface/95 p-1.5 shadow-[0_12px_40px_-12px_rgba(16,23,58,.35)] ring-1 ring-line backdrop-blur-md">
         {TABS.map((t) => {
           const on = active === t.href;
           return (
