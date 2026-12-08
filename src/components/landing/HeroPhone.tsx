@@ -141,7 +141,7 @@ function Discover({ bettors }: { bettors: PhoneBettor[] }) {
               </div>
               <div className="text-right">
                 <div className="text-[14px] font-semibold text-[#067a4a]">{formatPct(b.roi)}</div>
-                <div className="text-[9.5px] text-[#5f6788]">ROI</div>
+                <div className="text-[9.5px] text-[#545c80]">ROI</div>
               </div>
             </div>
             <div className="mt-2 flex justify-between rounded-xl bg-[#f4f6ff] px-2.5 py-1.5 text-[10px]">
@@ -177,11 +177,11 @@ function Profile({ b, cmp, dim }: { b: PhoneBettor; cmp: PhoneCompare | null; di
         </div>
         <div className="grid grid-cols-2">
           <div className="px-3 py-2.5">
-            <div className="text-[9.5px] text-[#5f6788]">ROI</div>
-            <div className="text-[20px] font-semibold text-[#067a4a]">{formatPct(cmp.sportRoi)}</div>
+            <div className="text-[9.5px] text-[#545c80]">ROI</div>
+            <div className="text-[20px] font-semibold text-[#056b41]">{formatPct(cmp.sportRoi)}</div>
           </div>
           <div className="bg-[#f4f6ff] px-3 py-2.5">
-            <div className="text-[9.5px] text-[#5f6788]">ROI</div>
+            <div className="text-[9.5px] text-[#545c80]">ROI</div>
             <div className={clsx("text-[20px] font-semibold", cmp.otherRoi >= 0 ? "text-[#10173a]" : "text-[#c22a46]")}>{formatPct(cmp.otherRoi)}</div>
           </div>
         </div>
@@ -195,7 +195,7 @@ function Profile({ b, cmp, dim }: { b: PhoneBettor; cmp: PhoneCompare | null; di
         ].map(([k, v, up]) => (
           <div key={k as string} className="rounded-[14px] bg-white px-2 py-2">
             <div className={clsx("text-[13px] font-semibold", up === true && "text-[#067a4a]", up === false && "text-[#c22a46]")}>{v}</div>
-            <div className="text-[9.5px] text-[#5f6788]">{k}</div>
+            <div className="text-[9.5px] text-[#545c80]">{k}</div>
           </div>
         ))}
       </div>

@@ -219,15 +219,15 @@ export function ArtSlip({ alert }: { alert: PhoneAlert | null }) {
         </div>
         <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
           <div className="rounded-xl bg-[#f1f4ff] py-2">
-            <div className="text-[10.5px] text-[#5f6788]">Odds</div>
+            <div className="text-[10.5px] text-[#545c80]">Odds</div>
             <div className="text-[15px] font-semibold">{odds.toFixed(2)}</div>
           </div>
           <div className="rounded-xl bg-[#f1f4ff] py-2">
-            <div className="text-[10.5px] text-[#5f6788]">League</div>
+            <div className="text-[10.5px] text-[#545c80]">League</div>
             <div className="truncate px-1 text-[15px] font-semibold">{leagueLabel(a.league)}</div>
           </div>
           <div className="rounded-xl bg-[#f1f4ff] py-2">
-            <div className="text-[10.5px] text-[#5f6788]">Their stake</div>
+            <div className="text-[10.5px] text-[#545c80]">Their stake</div>
             <div className="text-[15px] font-semibold">{formatUsd(a.usd)}</div>
           </div>
         </div>

@@ -172,7 +172,7 @@ function Deck({ label, labelIcon, cards, dark }: { label: string; labelIcon: Rea
         }}
         tabIndex={0}
         role="region"
-        aria-label="Top bettors, scroll sideways for more"
+        aria-label={`${label}: scroll sideways for more`}
         className="no-scrollbar mt-5 flex overflow-x-auto px-4 pb-6 sm:px-8 lg:px-[max(32px,calc((100vw-1240px)/2+32px))]"
         style={{ gap: CARD_GAP }}
       >
