@@ -21,7 +21,7 @@ export function Nav() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 px-4 pt-3 sm:px-8 sm:pt-5">
-      <div className={clsx("mx-auto flex max-w-[1200px] items-center justify-between rounded-full py-2 pr-2 pl-4 transition-all duration-500 ease-brand", scrolled ? "bg-white/90 shadow-[0_8px_32px_-12px_rgba(16,23,58,.25)] backdrop-blur-md" : "bg-white/75 backdrop-blur-sm")}>
+      <div className={clsx("mx-auto flex max-w-[1200px] items-center justify-between rounded-full py-2 pr-2 pl-4 transition-all duration-500 ease-brand", scrolled ? "bg-white shadow-[0_8px_32px_-12px_rgba(16,23,58,.25)]" : "bg-white/80")}>
         <Link href="/" aria-label="CopyBet home" className="press flex min-h-11 items-center">
           <Logo size={30} />
         </Link>

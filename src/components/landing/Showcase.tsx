@@ -3,6 +3,7 @@ import { motion, useInView, useScroll, useTransform } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import Link from "next/link";
+import { DealtContext } from "./deal";
 
 export interface ShowcaseCard {
   title: string;
@@ -59,6 +60,13 @@ function Deck({ label, labelIcon, cards, dark }: { label: string; labelIcon: Rea
   const [offsets, setOffsets] = useState<number[]>([]);
   // Deal once the deck's middle reaches the middle of the screen; stay dealt (and drifting) after that.
   const dealt = useInView(wrap, { margin: "0px 0px -48% 0px", once: true });
+  // the cards' own animations start once the deal has settled
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!dealt) return;
+    const t = setTimeout(() => setSettled(true), 750);
+    return () => clearTimeout(t);
+  }, [dealt]);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -109,22 +117,33 @@ function Deck({ label, labelIcon, cards, dark }: { label: string; labelIcon: Rea
         className="no-scrollbar mt-5 flex snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 pb-6 sm:scroll-px-8 sm:px-8 lg:scroll-px-[max(32px,calc((100vw-1240px)/2+32px))] lg:px-[max(32px,calc((100vw-1240px)/2+32px))]"
         style={{ gap: CARD_GAP }}
       >
-        {cards.map((c, i) => (
-          <motion.div
-            key={c.title}
-            ref={(el) => {
-              items.current[i] = el;
-            }}
-            initial={false}
-            animate={dealt || !offsets.length ? { x: 0, scale: 1, opacity: 1 } : { x: offsets[i] ?? 0, scale: 1 - Math.min(i, 3) * 0.045, opacity: i < 3 ? 1 : 0 }}
-            transition={{ type: "spring", stiffness: 170, damping: 24, delay: dealt ? Math.min(i, 5) * 0.05 : 0 }}
-            style={{ zIndex: cards.length - i, transformOrigin: "left center", background: c.bg, color: c.ink ?? "#10173a" }}
-            className="relative flex aspect-[3/4] w-[78vw] max-w-[380px] shrink-0 snap-start flex-col overflow-hidden rounded-[28px] sm:w-[340px] lg:w-[380px]"
-          >
-            <div className="relative z-10 p-5 pb-0 text-[18px] leading-[1.25] font-medium tracking-[-0.01em] sm:p-7 sm:pb-0 sm:text-[22px]">{c.title}</div>
-            <div className="relative flex-1">{c.art}</div>
-          </motion.div>
-        ))}
+        <DealtContext.Provider value={settled}>
+          {cards.map((c, i) => {
+            const stacked = !dealt && offsets.length > 0;
+            return (
+              // The deal is a CSS transition on transform/opacity: Chrome runs it off the main thread, so it stays smooth.
+              <div
+                key={c.title}
+                ref={(el) => {
+                  items.current[i] = el;
+                }}
+                style={{
+                  zIndex: cards.length - i,
+                  transformOrigin: "left center",
+                  background: c.bg,
+                  color: c.ink ?? "#10173a",
+                  transform: stacked ? `translateX(${offsets[i] ?? 0}px) scale(${1 - Math.min(i, 3) * 0.045})` : "none",
+                  opacity: stacked && i >= 3 ? 0 : 1,
+                  transition: dealt ? `transform 0.75s cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(i, 5) * 0.05}s, opacity 0.4s ease ${Math.min(i, 5) * 0.05}s` : "none",
+                }}
+                className="relative flex aspect-[3/4] w-[78vw] max-w-[380px] shrink-0 snap-start flex-col overflow-hidden rounded-[28px] sm:w-[340px] lg:w-[380px]"
+              >
+                <div className="relative z-10 p-5 pb-0 text-[18px] leading-[1.25] font-medium tracking-[-0.01em] sm:p-7 sm:pb-0 sm:text-[22px]">{c.title}</div>
+                <div className="relative flex-1">{c.art}</div>
+              </div>
+            );
+          })}
+        </DealtContext.Provider>
       </div>
     </div>
   );

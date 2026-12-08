@@ -2,7 +2,8 @@
 // Illustrations for the showcase cards. Built from HTML/SVG + motion (no videos),
 // and only animated while on screen.
 import { motion, useInView } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { DealtContext } from "./deal";
 import clsx from "clsx";
 import { Avatar } from "../ui/Avatar";
 import { SportIcon } from "../SportIcon";
@@ -17,7 +18,8 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 function useLoop(ms: number, steps: number) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { margin: "-10% 0px" });
+  const seen = useInView(ref, { margin: "-10% 0px" });
+  const inView = useContext(DealtContext) && seen;
   const [step, setStep] = useState(0);
   useEffect(() => {
     if (!inView) return;
