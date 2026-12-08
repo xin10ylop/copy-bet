@@ -68,7 +68,7 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
   const signIn = useCallback((reason?: SignInReason) => setSheet({ open: true, reason: reason ?? DEFAULT_REASON }), []);
   const close = useCallback(() => setSheet((s) => ({ ...s, open: false })), []);
   const signOut = useCallback(async () => {
-    await Promise.all([fetch("/api/auth/signout", { method: "POST" }).catch(() => {}), supabase()?.auth.signOut({ scope: "local" }).catch(() => {})]);
+    await Promise.all([fetch("/api/auth/signout", { method: "POST" }).catch(() => {}), supabase().then((sb) => sb?.auth.signOut({ scope: "local" })).catch(() => {})]);
     setMe(null);
     await refresh();
   }, [refresh]);

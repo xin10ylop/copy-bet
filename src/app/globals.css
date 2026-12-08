@@ -15,14 +15,16 @@
   --line: #e1e6f7;
   --ink: #10173a;
   --ink-2: #545c80;
-  --ink-3: #8a91ad;
+  --ink-3: #5f6788;
   --brand: #1652f0;
+  --brand-ink: #1652f0;
   --brand-2: #0f3fcc;
   --brand-soft: #dbe4ff;
   --lime: #d4ff4f;
-  --win: #0fa968;
+  --on-lime: #10173a;
+  --win: #067a4a;
   --win-soft: #dbf6e9;
-  --loss: #e8435f;
+  --loss: #c22a46;
   --loss-soft: #fde3e8;
   --night: #141418;
   --night-2: #1d1d22;
@@ -42,8 +44,9 @@
     --surface-3: #33333c;
     --line: #2c2c33;
     --ink: #f5f5f7;
-    --ink-2: #a8a8b3;
-    --ink-3: #75757f;
+    --ink-2: #bdbdc7;
+    --ink-3: #9d9da8;
+    --brand-ink: #8aa8ff;
     --brand-soft: #262f5c;
     --win: #2fd38b;
     --win-soft: #12382a;
@@ -64,8 +67,10 @@
   --color-ink-3: var(--ink-3);
   --color-brand: var(--brand);
   --color-brand-2: var(--brand-2);
+  --color-brand-ink: var(--brand-ink);
   --color-brand-soft: var(--brand-soft);
   --color-lime: var(--lime);
+  --color-on-lime: var(--on-lime);
   --color-win: var(--win);
   --color-win-soft: var(--win-soft);
   --color-loss: var(--loss);
@@ -83,6 +88,21 @@
 html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  accent-color: var(--brand);
+}
+
+/* Browser surfaces wear the brand: focus ring, text selection, caret */
+:focus-visible {
+  outline: 2px solid var(--brand-ink);
+  outline-offset: 2px;
+}
+::selection {
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+input,
+textarea {
+  caret-color: var(--brand-ink);
 }
 
 body {
@@ -163,11 +183,20 @@ html[data-private] .money {
   padding-bottom: max(12px, env(safe-area-inset-bottom));
 }
 
+/* Reduced motion: keep fades and colour changes, drop movement and looping effects.
+   Framer Motion transforms are handled by <MotionConfig reducedMotion="user"> in Feel. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  html {
+    scroll-behavior: auto;
+  }
+  .press:active {
+    transform: none;
+  }
+  .skeleton,
+  .animate-pulse,
+  .animate-ping,
+  .animate-spin,
+  .animate-bounce {
+    animation: none !important;
   }
 }

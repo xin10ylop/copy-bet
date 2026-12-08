@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { Feel } from "@/components/Feel";
+import { Feel, MotionPrefs } from "@/components/Feel";
 
 export const metadata: Metadata = {
   title: "CopyBet: bet like the best",
@@ -32,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className="h-full">
       <body className="min-h-full">
         <Feel />
-        {children}
+        <MotionPrefs>{children}</MotionPrefs>
       </body>
     </html>
   );

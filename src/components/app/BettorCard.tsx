@@ -35,7 +35,7 @@ export function BettorCard({ b, rank, href, index = 0 }: { b: BettorRowData; ran
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <span className="truncate text-[17px] font-semibold">{b.name}</span>
-              {following && <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand">Following</span>}
+              {following && <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-ink">Following</span>}
             </div>
             <div className="mt-1 flex items-center gap-1.5 overflow-hidden">
               {b.topSports.slice(0, 2).map((s, i) => (

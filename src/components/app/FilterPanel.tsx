@@ -112,7 +112,7 @@ export function FilterPanel({ value, onChange, showSort = true, bleed = "-mx-6 p
       </Section>
 
       <Section title="Open bets right now">
-        <button onClick={() => set({ hasOpen: !value.hasOpen })} className="press flex w-full items-center justify-between rounded-[20px] bg-surface p-4 text-left">
+        <button role="switch" aria-checked={value.hasOpen} onClick={() => set({ hasOpen: !value.hasOpen })} className="press flex w-full items-center justify-between rounded-[20px] bg-surface p-4 text-left">
           <span>
             <span className="block text-[15px] font-semibold">Only bettors with live bets</span>
             <span className="text-[13px] text-ink-3">So there&apos;s something to follow today</span>
@@ -152,7 +152,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 
 export function Toggle({ on }: { on: boolean }) {
   return (
-    <span className={clsx("relative inline-flex h-8 w-[52px] shrink-0 rounded-full transition-colors duration-200", on ? "bg-brand" : "bg-surface-3")}>
+    <span aria-hidden className={clsx("relative inline-flex h-8 w-[52px] shrink-0 rounded-full transition-colors duration-200", on ? "bg-brand" : "bg-surface-3")}>
       <span className={clsx("absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-transform duration-200 ease-brand", on ? "translate-x-[24px]" : "translate-x-1")} />
     </span>
   );

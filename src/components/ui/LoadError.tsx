@@ -14,7 +14,7 @@ export function LoadError({ message, onRetry, compact = false }: { message: stri
   if (compact)
     return (
       <button onClick={onRetry} className="press mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-surface text-[15px] font-semibold text-ink-2">
-        The next bettors didn&apos;t load · <span className="text-brand">Try again</span>
+        The next bettors didn&apos;t load · <span className="text-brand-ink">Try again</span>
       </button>
     );
   return (

@@ -13,6 +13,7 @@ import { Avatar } from "../ui/Avatar";
 import { useMe, type FollowInfo } from "./MeProvider";
 import { TIMINGS, type BettorFilter, type TimingKey, formatUsd } from "@/lib/filters";
 import { sportLabel } from "@/lib/sports";
+import { ErrorNote } from "../ui/ErrorNote";
 
 const SIZES = [0, 100, 500, 1000, 5000, 10000];
 
@@ -123,10 +124,10 @@ function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) 
                 ["custom", "Only some", "Bets that match my rules"],
               ] as const
             ).map(([k, t, s]) => (
-              <button key={k} onClick={() => setMode(k)} className={clsx("press rounded-[22px] p-4 text-left ring-2 transition-colors", mode === k ? "bg-brand-soft ring-brand" : "bg-surface ring-transparent")}>
+              <button key={k} onClick={() => setMode(k)} className={clsx("press rounded-[22px] p-4 text-left ring-2 transition-colors", mode === k ? "bg-brand-soft ring-brand-ink" : "bg-surface ring-transparent")}>
                 <div className="flex items-center justify-between">
                   <span className="text-[16px] font-semibold">{t}</span>
-                  <span className={clsx("flex h-5 w-5 items-center justify-center rounded-full border-2", mode === k ? "border-brand bg-brand" : "border-surface-3")}>{mode === k && <span className="h-2 w-2 rounded-full bg-white" />}</span>
+                  <span className={clsx("flex h-5 w-5 items-center justify-center rounded-full border-2", mode === k ? "border-brand-ink bg-brand" : "border-surface-3")}>{mode === k && <span className="h-2 w-2 rounded-full bg-white" />}</span>
                 </div>
                 <div className="mt-1 text-[13px] text-ink-2">{s}</div>
               </button>
@@ -171,7 +172,7 @@ function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) 
             )}
           </AnimatePresence>
 
-          <button onClick={() => setIncludeSells(!includeSells)} className="press mt-6 flex w-full items-center justify-between rounded-[20px] bg-surface p-4 text-left">
+          <button role="switch" aria-checked={includeSells} onClick={() => setIncludeSells(!includeSells)} className="press mt-6 flex w-full items-center justify-between rounded-[20px] bg-surface p-4 text-left">
             <span>
               <span className="block text-[15px] font-semibold">Also tell me when they sell</span>
               <span className="text-[13px] text-ink-3">Useful if you copy their exits too</span>
@@ -180,11 +181,7 @@ function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) 
           </button>
 
           <div className="sticky bottom-0 -mx-6 mt-6 bg-gradient-to-t from-bg via-bg to-bg/0 px-6 pt-4 pb-2">
-            {error && (
-              <p role="alert" className="mb-3 rounded-2xl bg-loss-soft px-4 py-3 text-[14px] leading-snug text-ink">
-                {error}
-              </p>
-            )}
+            <ErrorNote error={error} className="mb-3" />
             <Button size="lg" className="w-full" onClick={save}>
               {existing ? "Save alerts" : mode === "all" || customEmpty ? "Follow every bet" : "Follow these bets"}
             </Button>

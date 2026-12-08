@@ -98,7 +98,7 @@ export function Discover() {
       <Onboarding presetSport={filter.sports.length === 1 ? filter.sports[0] : null} onDone={({ sport, timing }) => apply({ ...filter, sports: sport ? [sport] : filter.sports, timing, timeframe: "30d", sort: "profit" })} />
 
       <header className="flex items-center justify-between pt-2">
-        <Link href="/" aria-label="Home" className="press">
+        <Link href="/" aria-label="CopyBet home" className="press flex h-11 min-w-11 items-center">
           <LogoMark size={36} follow />
         </Link>
         <Link href="/app/account" className={clsx("press flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold", me?.user?.telegram ? "bg-win-soft text-win" : "bg-surface text-ink")}>
@@ -150,7 +150,7 @@ export function Discover() {
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
             <div className="flex flex-wrap items-center gap-1.5 pt-1 pb-2">
               {chips.map((c) => (
-                <span key={c} className="rounded-full bg-brand-soft px-3 py-1 text-[13px] font-semibold text-brand">
+                <span key={c} className="rounded-full bg-brand-soft px-3 py-1 text-[13px] font-semibold text-brand-ink">
                   {c}
                 </span>
               ))}
@@ -220,7 +220,7 @@ function FilterSheet({ open, draft, setDraft, onClose, onApply }: { open: boolea
       title={
         <div className="flex items-center justify-between">
           Filter
-          <button onClick={() => setDraft({ ...emptyFilter(), sort: draft.sort })} className="text-[15px] font-semibold text-brand">
+          <button onClick={() => setDraft({ ...emptyFilter(), sort: draft.sort })} className="text-[15px] font-semibold text-brand-ink">
             Reset
           </button>
         </div>
@@ -238,7 +238,7 @@ function FilterSheet({ open, draft, setDraft, onClose, onApply }: { open: boolea
 
 function SportPill({ on, onClick, label, sport }: { on: boolean; onClick: () => void; label: string; sport?: string }) {
   return (
-    <motion.button whileTap={{ scale: 0.94 }} onClick={() => (haptic(), onClick())} className={clsx("flex h-11 shrink-0 items-center gap-2 rounded-full pr-4 text-[15px] font-semibold transition-colors duration-300", sport ? "pl-2" : "pl-4", on ? "bg-ink text-bg" : "bg-surface text-ink")}>
+    <motion.button type="button" aria-pressed={on} whileTap={{ scale: 0.94 }} onClick={() => (haptic(), onClick())} className={clsx("flex h-11 shrink-0 items-center gap-2 rounded-full pr-4 text-[15px] font-semibold transition-colors duration-300", sport ? "pl-2" : "pl-4", on ? "bg-ink text-bg" : "bg-surface text-ink")}>
       {sport && (
         <span className={clsx("flex h-7 w-7 items-center justify-center rounded-full", on ? "bg-white/15" : "bg-surface-2")}>
           <SportIcon sport={sport} size={17} />

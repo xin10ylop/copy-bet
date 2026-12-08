@@ -22,12 +22,12 @@ export function Nav() {
   return (
     <header className="fixed inset-x-0 top-0 z-40 px-4 pt-3 sm:px-8 sm:pt-5">
       <div className={clsx("mx-auto flex max-w-[1200px] items-center justify-between rounded-full py-2 pr-2 pl-4 transition-all duration-500 ease-brand", scrolled ? "bg-white/80 shadow-[0_8px_32px_-12px_rgba(16,23,58,.25)] backdrop-blur-xl" : "bg-transparent")}>
-        <Link href="/" aria-label="CopyBet home" className="press">
+        <Link href="/" aria-label="CopyBet home" className="press flex min-h-11 items-center">
           <Logo size={30} />
         </Link>
         <nav className="hidden items-center gap-1 rounded-full bg-white px-2 py-1.5 shadow-[0_2px_12px_rgba(16,23,58,.06)] md:flex">
           {LINKS.map((l) => (
-            <a key={l.href} href={l.href} className="press rounded-full px-4 py-2 text-[14px] font-medium text-ink hover:bg-surface-2">
+            <a key={l.href} href={l.href} className="press rounded-full px-4 py-2.5 text-[14px] font-medium text-ink hover:bg-surface-2">
               {l.label}
             </a>
           ))}

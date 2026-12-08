@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { MotionConfig } from "motion/react";
 
 const PRIVATE_KEY = "cb_private";
 
@@ -44,4 +45,9 @@ export function EyeIcon({ off, size = 20 }: { off: boolean; size?: number }) {
       {off && <path d="M4 4l16 16" />}
     </svg>
   );
+}
+
+/** When the phone asks for less motion, every motion animation drops its movement and keeps only fades. */
+export function MotionPrefs({ children }: { children: React.ReactNode }) {
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }

@@ -100,7 +100,7 @@ export function Profile({ address }: { address: string }) {
           <div className="grid grid-cols-[1fr_1fr] text-[13px] font-semibold">
             <div className="bg-brand px-4 pt-4 pb-3 text-white">
               Your filter
-              <div className="mt-1 truncate text-[12px] font-medium text-white/75">{filterChips.join(" · ")}</div>
+              <div className="mt-1 truncate text-[12px] font-medium text-white/90">{filterChips.join(" · ")}</div>
             </div>
             <div className="bg-surface-2 px-4 pt-4 pb-3 text-ink">
               Everything
@@ -200,7 +200,7 @@ function CompareRow({ label, a, b, fmt, colored, neutral, last, money = label ==
         <div className="text-[12px] font-medium text-ink-3">{label}</div>
         <div className={clsx("num flex items-center gap-1.5 text-[22px] font-semibold", tone(a))}>
           <Ticker value={a} format={fmt} className={money ? "money" : undefined} />
-          {better === "a" && <span className="rounded-full bg-lime px-1.5 text-[10px] font-bold text-[#10173a]">BETTER</span>}
+          {better === "a" && <span className="rounded-full bg-lime px-1.5 text-[10px] font-bold text-on-lime">BETTER</span>}
         </div>
       </div>
       <div className="bg-surface-2/50 px-4 py-3.5">
@@ -238,7 +238,7 @@ function SportsBlock({ s, activeSports, onPick }: { s: BettorStats; activeSports
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: i * 0.04 }}
-            className={clsx("press flex w-full items-center gap-3 rounded-[22px] p-3 text-left", activeSports.includes(x.sport as never) ? "bg-brand-soft ring-2 ring-brand" : "bg-surface")}
+            className={clsx("press flex w-full items-center gap-3 rounded-[22px] p-3 text-left", activeSports.includes(x.sport as never) ? "bg-brand-soft ring-2 ring-brand-ink" : "bg-surface")}
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-surface-2">
               <SportIcon sport={x.sport} size={22} />
@@ -332,7 +332,7 @@ function PositionsBlock({ positions, stored, total }: { positions: Data["positio
         </div>
       )}
       {positions.length > 6 && (
-        <button onClick={() => setAll(!all)} className="mt-2 w-full py-2 text-[14px] font-semibold text-brand">
+        <button onClick={() => setAll(!all)} className="mt-2 min-h-11 w-full py-3 text-[14px] font-semibold text-brand-ink">
           {all ? "Show less" : `Show all ${positions.length}`}
         </button>
       )}

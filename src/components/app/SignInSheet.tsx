@@ -6,6 +6,7 @@ import { Button } from "../ui/Button";
 import { authErrorMessage, enabledProviders, linkAccount, NEXT_KEY, supabase, type Provider } from "@/lib/client/supabase";
 import { haptic } from "@/lib/client/feel";
 import { FREE_UNTIL_LABEL } from "@/lib/plan";
+import { ErrorNote } from "../ui/ErrorNote";
 
 export interface SignInReason {
   title: string;
@@ -31,6 +32,10 @@ export function SignInSheet({ open, reason, onClose, onSignedIn }: { open: boole
   const [wait, setWait] = useState(0);
   const emailRef = useRef<HTMLInputElement>(null);
 
+  // fetch the sign-in library as the sheet opens, so the first tap doesn't wait on it
+  useEffect(() => {
+    if (open) supabase();
+  }, [open]);
   useEffect(() => {
     enabledProviders().then(setProviders);
     try {
@@ -60,7 +65,7 @@ export function SignInSheet({ open, reason, onClose, onSignedIn }: { open: boole
   };
 
   const withProvider = async (p: Provider) => {
-    const sb = supabase();
+    const sb = await supabase();
     if (!sb) return setError(authErrorMessage({ message: "unsupported provider" }, "provider"));
     haptic();
     setBusy(p);
@@ -82,7 +87,7 @@ export function SignInSheet({ open, reason, onClose, onSignedIn }: { open: boole
       emailRef.current?.focus();
       return;
     }
-    const sb = supabase();
+    const sb = await supabase();
     if (!sb) return setError("Email sign-in isn't switched on yet, so nothing was sent. Try again later today.");
     haptic();
     setBusy("email");
@@ -96,7 +101,7 @@ export function SignInSheet({ open, reason, onClose, onSignedIn }: { open: boole
   };
 
   const verify = async (token: string) => {
-    const sb = supabase();
+    const sb = await supabase();
     if (!sb) return;
     setBusy("code");
     setError(null);
@@ -187,20 +192,20 @@ export function SignInSheet({ open, reason, onClose, onSignedIn }: { open: boole
                 onChange={(e) => typeEmail(e.target.value)}
                 aria-invalid={!!error}
                 aria-describedby={error ? "signin-error" : undefined}
-                className="h-14 w-full rounded-[18px] bg-surface px-5 text-[17px] outline-none ring-2 ring-transparent transition-shadow placeholder:text-ink-3 focus:ring-brand"
+                className="h-14 w-full rounded-[18px] bg-surface px-5 text-[17px] outline-none ring-2 ring-transparent transition-shadow placeholder:text-ink-3 focus:ring-brand-ink"
               />
               <Button type="submit" size="lg" className="mt-2 w-full" disabled={!!busy}>
                 {busy === "email" ? "Sending…" : "Email me a sign-in link"}
               </Button>
             </form>
-            <ErrorLine error={error} />
+            <ErrorNote id="signin-error" error={error} className="mt-3" />
             <p className="mt-4 text-center text-[13px] text-ink-3">Free until {FREE_UNTIL_LABEL}. We never post anything or share your email.</p>
           </motion.div>
         )}
 
         {step === "sent" && (
           <motion.div key="sent" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 16 }} transition={{ duration: 0.2 }} className="pt-3 pb-2 text-center">
-            <motion.div initial={{ y: 12, rotate: -8, scale: 0.8 }} animate={{ y: 0, rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 15 }} className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-brand-soft text-brand">
+            <motion.div initial={{ y: 12, rotate: -8, scale: 0.8 }} animate={{ y: 0, rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 15 }} className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-brand-soft text-brand-ink">
               <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <rect x="3" y="5" width="18" height="14" rx="3" />
                 <path d="m4 7 8 6 8-6" />
@@ -233,14 +238,14 @@ export function SignInSheet({ open, reason, onClose, onSignedIn }: { open: boole
                 }}
                 aria-invalid={!!error}
                 aria-describedby={error ? "signin-error" : undefined}
-                className="num mt-2 h-14 w-full rounded-[18px] bg-surface text-center text-[24px] tracking-[0.4em] outline-none ring-2 ring-transparent focus:ring-brand"
+                className="num mt-2 h-14 w-full rounded-[18px] bg-surface text-center text-[24px] tracking-[0.4em] outline-none ring-2 ring-transparent focus:ring-brand-ink"
               />
             </div>
             {busy === "code" && <p className="mt-3 text-[14px] text-ink-3">Checking your code…</p>}
-            <ErrorLine error={error} />
+            <ErrorNote id="signin-error" error={error} className="mt-3" />
 
             <div className="mt-6 flex items-center justify-center gap-4 text-[15px] font-semibold">
-              <button onClick={() => (wait ? null : sendEmail())} disabled={wait > 0 || !!busy} className="press text-brand disabled:text-ink-3">
+              <button onClick={() => (wait ? null : sendEmail())} disabled={wait > 0 || !!busy} className="press text-brand-ink disabled:text-ink-3">
                 {wait ? `Send again in ${wait}s` : busy === "email" ? "Sending…" : "Send again"}
               </button>
               <span className="h-4 w-px bg-line" />
@@ -274,17 +279,6 @@ export function SignInSheet({ open, reason, onClose, onSignedIn }: { open: boole
   );
 }
 
-function ErrorLine({ error }: { error: string | null }) {
-  return (
-    <AnimatePresence>
-      {error && (
-        <motion.p id="signin-error" role="alert" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="mt-3 rounded-2xl bg-loss-soft px-4 py-3 text-left text-[14px] leading-snug text-ink">
-          {error}
-        </motion.p>
-      )}
-    </AnimatePresence>
-  );
-}
 
 function LockBadge() {
   return (

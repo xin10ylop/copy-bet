@@ -32,9 +32,8 @@ export function Callback() {
             : "The sign-in service didn't finish signing you in. Try again in a minute.",
       );
     }
-    const sb = supabase();
-    if (!sb) return setError("Sign-in isn't switched on for this site yet, so we couldn't finish. Try again later today.");
     let done = false;
+    let stop = () => {};
     const finish = async (token: string) => {
       if (done) return;
       done = true;
@@ -42,11 +41,18 @@ export function Callback() {
       if (r.ok) go();
       else setError(r.error);
     };
-    const { data } = sb.auth.onAuthStateChange((_e, session) => session && finish(session.access_token));
-    sb.auth.getSession().then(({ data: d }) => d.session && finish(d.session.access_token));
     const t = setTimeout(() => !done && setError("We didn't get your sign-in details back, so you're not signed in yet. Go back to CopyBet and sign in again."), 15_000);
+    supabase().then((sb) => {
+      if (!sb) {
+        done = true;
+        return setError("Sign-in isn't switched on for this site yet, so we couldn't finish. Try again later today.");
+      }
+      const { data } = sb.auth.onAuthStateChange((_e, session) => session && finish(session.access_token));
+      stop = () => data.subscription.unsubscribe();
+      sb.auth.getSession().then(({ data: d }) => d.session && finish(d.session.access_token));
+    });
     return () => {
-      data.subscription.unsubscribe();
+      stop();
       clearTimeout(t);
     };
   }, []);

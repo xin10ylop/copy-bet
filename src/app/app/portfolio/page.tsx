@@ -108,7 +108,7 @@ export default function PortfolioPage() {
         <Link href="/app/account" className="press mt-4 flex items-center justify-between rounded-[22px] bg-[#2AABEE] p-4 text-white">
           <span>
             <span className="block text-[16px] font-semibold">Connect Telegram</span>
-            <span className="text-[14px] text-white/80">Get their bets on your phone</span>
+            <span className="text-[14px] text-white/90">Get their bets on your phone</span>
           </span>
           <span className="text-[22px]">→</span>
         </Link>
@@ -190,7 +190,7 @@ export default function PortfolioPage() {
                     <span className="text-ink-3">›</span>
                   </Link>
                   <div className="mt-3 flex gap-2">
-                    <button onClick={() => mute(f.address, muted ? 0 : 24)} className={clsx("press h-9 flex-1 rounded-full text-[13px] font-semibold", muted ? "bg-lime text-[#10173a]" : "bg-surface-2")}>
+                    <button onClick={() => mute(f.address, muted ? 0 : 24)} className={clsx("press h-9 flex-1 rounded-full text-[13px] font-semibold", muted ? "bg-lime text-on-lime" : "bg-surface-2")}>
                       {muted ? "Muted · unmute" : "Mute 24h"}
                     </button>
                     <Link href={`/app/bettor/${f.address}`} className="press flex h-9 flex-1 items-center justify-center rounded-full bg-surface-2 text-[13px] font-semibold">

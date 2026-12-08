@@ -59,7 +59,7 @@ export default async function Landing() {
                 </h1>
               </Reveal>
               <Reveal delay={0.16}>
-                <p className="mx-auto mt-5 max-w-[520px] text-[16px] leading-[1.5] text-white/85 sm:mt-6 sm:text-[21px] sm:leading-relaxed lg:mx-0">
+                <p className="mx-auto mt-5 max-w-[520px] text-[16px] leading-[1.5] text-white/90 sm:mt-6 sm:text-[21px] sm:leading-relaxed lg:mx-0">
                   Get an alert the second top bettors place a bet. Every record verified.
                 </p>
               </Reveal>
@@ -72,7 +72,7 @@ export default async function Landing() {
                     See today&apos;s top bettors
                   </ButtonLink>
                 </div>
-                <p className="mt-4 text-[14px] text-white/70">Free until {FREE_UNTIL_LABEL} · No card · Works with any bookmaker</p>
+                <p className="mt-4 text-[14px] text-white/90">Free until {FREE_UNTIL_LABEL} · No card · Works with any bookmaker</p>
               </Reveal>
             </div>
             <Reveal delay={0.2} y={60}>
@@ -125,12 +125,12 @@ export default async function Landing() {
         <StatStory
           first={
             <>
-              <RollingNumber value={d.tracked.toLocaleString("en-US")} className="text-brand underline decoration-[0.06em] underline-offset-[0.12em]" /> bettors tracked.
+              <RollingNumber value={d.tracked.toLocaleString("en-US")} className="text-brand-ink underline decoration-[0.06em] underline-offset-[0.12em]" /> bettors tracked.
             </>
           }
           second={
             <>
-              <RollingNumber value={Object.values(d.perSport).reduce((a, s) => a + s.bets, 0).toLocaleString("en-US")} className="text-brand underline decoration-[0.06em] underline-offset-[0.12em]" /> bets this month.
+              <RollingNumber value={Object.values(d.perSport).reduce((a, s) => a + s.bets, 0).toLocaleString("en-US")} className="text-brand-ink underline decoration-[0.06em] underline-offset-[0.12em]" /> bets this month.
             </>
           }
           close={<>Wins and losses. Every one on the record.</>}
@@ -209,7 +209,7 @@ export default async function Landing() {
             </Reveal>
             <Reveal delay={0.1} className="rounded-[32px] bg-white p-6 sm:p-8">
               <div className="flex items-center gap-3">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft text-brand">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft text-brand-ink">
                   <SportIcon sport={d.compare.sport} />
                 </span>
                 <div>
@@ -257,7 +257,7 @@ export default async function Landing() {
               </ul>
             </Reveal>
             <Reveal delay={0.1} className="rounded-[32px] bg-brand p-7 text-white sm:p-10">
-              <div className="text-[15px] font-semibold text-white/70">If you start today</div>
+              <div className="text-[15px] font-semibold text-white/90">If you start today</div>
               <ul className="mt-6 space-y-4 text-[16px] sm:space-y-5 sm:text-[19px]">
                 {["You see what top bettors do, the second they do it.", "Every pick you follow has a verified record behind it.", "You decide every bet with data, not guesses."].map((t) => (
                   <li key={t} className="flex gap-3">
@@ -283,11 +283,11 @@ export default async function Landing() {
           <Reveal className="relative mx-auto mt-10 max-w-[760px] overflow-hidden rounded-[32px] bg-brand p-7 text-white shadow-[0_30px_60px_-30px_rgba(22,82,240,.45)] sm:p-10">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="title text-[22px]">Everything</div>
-              <span className="rounded-full bg-lime px-3 py-1 text-[13px] font-semibold text-[#10173a]">Free until {FREE_UNTIL_LABEL}</span>
+              <span className="rounded-full bg-lime px-3 py-1 text-[13px] font-semibold text-on-lime">Free until {FREE_UNTIL_LABEL}</span>
             </div>
             <div className="mt-4 flex items-baseline gap-2">
               <span className="display text-[56px]">$0</span>
-              <span className="text-white/70">No card. Nothing to cancel.</span>
+              <span className="text-white/90">No card. Nothing to cancel.</span>
             </div>
             <ul className="mt-6 grid gap-3 text-[15px] sm:grid-cols-2 sm:text-[17px]">
               {["See every bettor's full record", "Follow as many bettors as you like", "Their bets on Telegram within seconds", "Choose exactly which bets you get", "Filters and saved searches", "Works with any bookmaker"].map((t) => (
@@ -319,7 +319,7 @@ export default async function Landing() {
       </section>
 
       {/* ── Rule 2 + calm close: one giant phrase, the mascot inside it ── */}
-      <section className="relative mt-24 overflow-hidden bg-lime px-4 pt-24 pb-40 text-center text-[#10173a] sm:mt-32 sm:pt-32 sm:pb-56">
+      <section className="relative mt-24 overflow-hidden bg-lime px-4 pt-24 pb-40 text-center text-on-lime sm:mt-32 sm:pt-32 sm:pb-56">
         <RisingMascot />
         <Reveal className="relative">
           <p className="text-[15px] font-medium opacity-70 sm:text-[17px]">For bettors who do the homework.</p>

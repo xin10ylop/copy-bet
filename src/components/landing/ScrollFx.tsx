@@ -19,7 +19,8 @@ export function RollingNumber({ value, className }: { value: string; className?:
   const inView = useInView(ref, { once: true, margin: "-20% 0px" });
   let d = 0;
   return (
-    <span ref={ref} className={clsx("inline-flex overflow-hidden align-bottom leading-[1.05]", className)} aria-label={value}>
+    <span ref={ref} className={clsx("relative inline-flex overflow-hidden align-bottom leading-[1.05]", className)}>
+      <span className="sr-only">{value}</span>
       {value.split("").map((ch, i) => {
         if (!DIGITS.includes(ch)) return <span key={i} aria-hidden>{ch}</span>;
         const idx = d++;
@@ -66,7 +67,7 @@ export function StatStory({ first, second, close }: { first: React.ReactNode; se
 function Word({ children, progress, range, highlight }: { children: string; progress: MotionValue<number>; range: [number, number]; highlight?: boolean }) {
   const opacity = useTransform(progress, range, [0.16, 1]);
   return (
-    <motion.span style={{ opacity }} className={clsx("inline-block whitespace-pre", highlight && "text-brand")}>
+    <motion.span style={{ opacity }} className={clsx("inline-block whitespace-pre", highlight && "text-brand-ink")}>
       {children}{" "}
     </motion.span>
   );
@@ -126,7 +127,7 @@ export function LeagueMarquee({ row = "a", reverse = false, speed = 45 }: { row?
       <motion.div className="flex w-max gap-3" animate={{ x: reverse ? ["-50%", "0%"] : ["0%", "-50%"] }} transition={{ duration: speed, repeat: Infinity, ease: "linear" }}>
         {items.map(([name, sport], i) => (
           <a key={i} href={`/app?s=${sport}`} className="press flex items-center gap-2.5 rounded-full bg-white py-2 pr-5 pl-2 text-[15px] font-semibold whitespace-nowrap sm:gap-3 sm:py-2.5 sm:pr-6 sm:pl-2.5 sm:text-[20px] shadow-[0_2px_12px_rgba(16,23,58,.05)] hover:bg-brand-soft sm:text-[20px]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-brand sm:h-10 sm:w-10">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-brand-ink sm:h-10 sm:w-10">
               <SportIcon sport={sport} size={22} />
             </span>
             {name}

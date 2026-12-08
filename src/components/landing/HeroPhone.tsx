@@ -140,13 +140,13 @@ function Discover({ bettors }: { bettors: PhoneBettor[] }) {
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[14px] font-semibold text-[#0fa968]">{formatPct(b.roi)}</div>
-                <div className="text-[9.5px] text-[#8a91ad]">ROI</div>
+                <div className="text-[14px] font-semibold text-[#067a4a]">{formatPct(b.roi)}</div>
+                <div className="text-[9.5px] text-[#5f6788]">ROI</div>
               </div>
             </div>
             <div className="mt-2 flex justify-between rounded-xl bg-[#f4f6ff] px-2.5 py-1.5 text-[10px]">
               <span>
-                <b className="text-[#0fa968]">{formatUsd(b.profit)}</b> profit
+                <b className="text-[#067a4a]">{formatUsd(b.profit)}</b> profit
               </span>
               <span>
                 <b>{b.winRate.toFixed(0)}%</b> wins
@@ -177,12 +177,12 @@ function Profile({ b, cmp, dim }: { b: PhoneBettor; cmp: PhoneCompare | null; di
         </div>
         <div className="grid grid-cols-2">
           <div className="px-3 py-2.5">
-            <div className="text-[9.5px] text-[#8a91ad]">ROI</div>
-            <div className="text-[20px] font-semibold text-[#0fa968]">{formatPct(cmp.sportRoi)}</div>
+            <div className="text-[9.5px] text-[#5f6788]">ROI</div>
+            <div className="text-[20px] font-semibold text-[#067a4a]">{formatPct(cmp.sportRoi)}</div>
           </div>
           <div className="bg-[#f4f6ff] px-3 py-2.5">
-            <div className="text-[9.5px] text-[#8a91ad]">ROI</div>
-            <div className={clsx("text-[20px] font-semibold", cmp.otherRoi >= 0 ? "text-[#10173a]" : "text-[#e8435f]")}>{formatPct(cmp.otherRoi)}</div>
+            <div className="text-[9.5px] text-[#5f6788]">ROI</div>
+            <div className={clsx("text-[20px] font-semibold", cmp.otherRoi >= 0 ? "text-[#10173a]" : "text-[#c22a46]")}>{formatPct(cmp.otherRoi)}</div>
           </div>
         </div>
       </div>
@@ -194,8 +194,8 @@ function Profile({ b, cmp, dim }: { b: PhoneBettor; cmp: PhoneCompare | null; di
           ["Bets", b.bets.toLocaleString("en-US"), null],
         ].map(([k, v, up]) => (
           <div key={k as string} className="rounded-[14px] bg-white px-2 py-2">
-            <div className={clsx("text-[13px] font-semibold", up === true && "text-[#0fa968]", up === false && "text-[#e8435f]")}>{v}</div>
-            <div className="text-[9.5px] text-[#8a91ad]">{k}</div>
+            <div className={clsx("text-[13px] font-semibold", up === true && "text-[#067a4a]", up === false && "text-[#c22a46]")}>{v}</div>
+            <div className="text-[9.5px] text-[#5f6788]">{k}</div>
           </div>
         ))}
       </div>
@@ -214,10 +214,10 @@ function Profile({ b, cmp, dim }: { b: PhoneBettor; cmp: PhoneCompare | null; di
             <div className="flex-1">
               <div className="flex justify-between text-[11px] font-semibold">
                 <span>{s === "other" ? "Other sports" : sportLabel(s as string)}</span>
-                <span className={(roi as number) >= 0 ? "text-[#0fa968]" : "text-[#e8435f]"}>{formatPct(roi as number)}</span>
+                <span className={(roi as number) >= 0 ? "text-[#067a4a]" : "text-[#c22a46]"}>{formatPct(roi as number)}</span>
               </div>
               <div className="mt-1 h-1 overflow-hidden rounded-full bg-[#ebeffd]">
-                <motion.div initial={{ width: 0 }} animate={{ width: `${(w as number) * 100}%` }} transition={{ duration: 0.9, delay: 0.3, ease: EASE }} className={clsx("h-full rounded-full", (roi as number) >= 0 ? "bg-[#0fa968]" : "bg-[#e8435f]")} />
+                <motion.div initial={{ width: 0 }} animate={{ width: `${(w as number) * 100}%` }} transition={{ duration: 0.9, delay: 0.3, ease: EASE }} className={clsx("h-full rounded-full", (roi as number) >= 0 ? "bg-[#067a4a]" : "bg-[#c22a46]")} />
               </div>
             </div>
           </div>

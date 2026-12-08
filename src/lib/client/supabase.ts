@@ -1,16 +1,25 @@
 "use client";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-let client: SupabaseClient | null = null;
+let client: Promise<SupabaseClient | null> | null = null;
 
-/** Supabase is used for sign-in only (data lives in our own database). Null when not configured. */
-export function supabase(): SupabaseClient | null {
-  if (client) return client;
+/**
+ * Supabase is used for sign-in only (data lives in our own database). Null when not configured.
+ * The library is fetched on first use, so people who never sign in never download it.
+ */
+export function supabase(): Promise<SupabaseClient | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return null;
-  // implicit flow: a sign-in link works even when it opens in another browser than the one that asked for it
-  client = createClient(url, key, { auth: { flowType: "implicit", persistSession: true, autoRefreshToken: false, detectSessionInUrl: true } });
+  if (!url || !key) return Promise.resolve(null);
+  client ??= import("@supabase/supabase-js")
+    .then(({ createClient }) =>
+      // implicit flow: a sign-in link works even when it opens in another browser than the one that asked for it
+      createClient(url, key, { auth: { flowType: "implicit", persistSession: true, autoRefreshToken: false, detectSessionInUrl: true } }),
+    )
+    .catch(() => {
+      client = null;
+      return null;
+    });
   return client;
 }
 

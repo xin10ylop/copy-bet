@@ -41,13 +41,13 @@ export function ArtLeaderboard({ bettors }: { bettors: PhoneBettor[] }) {
   const { ref, inView } = useLoop(9999, 1);
   return (
     <div ref={ref} className="absolute inset-0">
-      <motion.div initial={{ rotate: -14, scale: 0 }} animate={inView ? { rotate: -10, scale: 1 } : {}} transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.7 }} className="absolute top-3 right-5 z-20 rounded-full bg-lime px-3 py-1 text-[14px] font-bold text-[#10173a] shadow-[0_10px_24px_-10px_rgba(16,23,58,.35)]">
+      <motion.div initial={{ rotate: -14, scale: 0 }} animate={inView ? { rotate: -10, scale: 1 } : {}} transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.7 }} className="absolute top-3 right-5 z-20 rounded-full bg-lime px-3 py-1 text-[14px] font-bold text-on-lime shadow-[0_10px_24px_-10px_rgba(16,23,58,.35)]">
         #1 this month
       </motion.div>
       <div className="absolute inset-x-5 top-12 bottom-0 rounded-t-[24px] bg-white p-3 text-[#10173a] shadow-[0_-10px_40px_rgba(16,23,58,.15)]">
         {bettors.slice(0, 4).map((b, i) => (
           <motion.div key={b.address} initial={{ opacity: 0, y: 24 }} animate={inView ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.15 + i * 0.12, duration: 0.6, ease: EASE }} className={clsx("flex items-center gap-2.5 rounded-2xl p-2", i === 0 && "bg-[#f1f4ff]")}>
-            <span className="w-4 text-center text-[12px] font-bold text-[#8a91ad]">{i + 1}</span>
+            <span className="w-4 text-center text-[12px] font-bold text-[#5f6788]">{i + 1}</span>
             <Avatar address={b.address} src={b.profileImage} name={b.name} size={34} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] font-semibold">{b.name}</span>
@@ -55,7 +55,7 @@ export function ArtLeaderboard({ bettors }: { bettors: PhoneBettor[] }) {
                 <SportIcon sport={b.sport} size={12} /> {sportLabel(b.sport)}
               </span>
             </span>
-            <span className="text-[15px] font-semibold text-[#0fa968]">
+            <span className="text-[15px] font-semibold text-[#067a4a]">
               <Count to={b.roi} format={(n) => formatPct(n)} run={inView} />
             </span>
           </motion.div>
@@ -82,8 +82,8 @@ export function ArtSplit({ compare, name }: { compare: PhoneCompare | null; name
       </div>
       <div className="mt-1 text-[14px] font-medium opacity-70">ROI on {c.sportBets} settled bets</div>
       <motion.div initial={{ rotate: 0, opacity: 0, x: 30 }} animate={inView ? { rotate: 6, opacity: 1, x: 0 } : {}} transition={{ delay: 0.9, type: "spring", stiffness: 200, damping: 16 }} className="absolute top-8 right-5 rounded-2xl bg-white px-3.5 py-2.5 text-right shadow-[0_14px_30px_-12px_rgba(16,23,58,.4)]">
-        <div className="text-[11px] font-medium text-[#8a91ad]">Everything else</div>
-        <div className={clsx("text-[22px] font-semibold", c.otherRoi >= 0 ? "text-[#10173a]" : "text-[#e8435f]")}>{formatPct(c.otherRoi)}</div>
+        <div className="text-[11px] font-medium text-[#5f6788]">Everything else</div>
+        <div className={clsx("text-[22px] font-semibold", c.otherRoi >= 0 ? "text-[#10173a]" : "text-[#c22a46]")}>{formatPct(c.otherRoi)}</div>
       </motion.div>
     </div>
   );
@@ -206,32 +206,32 @@ export function ArtSlip({ alert }: { alert: PhoneAlert | null }) {
   return (
     <div ref={ref} className="absolute inset-0 flex items-end justify-center p-5">
       <motion.div initial={{ y: 30, rotate: -3 }} animate={{ y: 0, rotate: -3 }} className="w-full rounded-[22px] bg-white p-4 text-[#10173a] shadow-[0_20px_40px_-18px_rgba(16,23,58,.45)]">
-        <div className="flex items-center justify-between text-[12px] font-semibold text-[#8a91ad]">
+        <div className="flex items-center justify-between text-[12px] font-semibold text-[#5f6788]">
           <span>THEIR PICK</span>
           <span>Just now</span>
         </div>
         <div className="mt-2 flex items-baseline gap-1.5 text-[15px] font-semibold">
           <span className="min-w-0 truncate">{a.outcome}</span>
-          <span className="shrink-0 text-[#8a91ad]">@ {odds.toFixed(2)}</span>
+          <span className="shrink-0 text-[#5f6788]">@ {odds.toFixed(2)}</span>
         </div>
         <div className="truncate text-[12.5px] text-[#545c80]">
           {a.market} · {a.title}
         </div>
         <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
           <div className="rounded-xl bg-[#f1f4ff] py-2">
-            <div className="text-[10.5px] text-[#8a91ad]">Odds</div>
+            <div className="text-[10.5px] text-[#5f6788]">Odds</div>
             <div className="text-[15px] font-semibold">{odds.toFixed(2)}</div>
           </div>
           <div className="rounded-xl bg-[#f1f4ff] py-2">
-            <div className="text-[10.5px] text-[#8a91ad]">League</div>
+            <div className="text-[10.5px] text-[#5f6788]">League</div>
             <div className="truncate px-1 text-[15px] font-semibold">{leagueLabel(a.league)}</div>
           </div>
           <div className="rounded-xl bg-[#f1f4ff] py-2">
-            <div className="text-[10.5px] text-[#8a91ad]">Their stake</div>
+            <div className="text-[10.5px] text-[#5f6788]">Their stake</div>
             <div className="text-[15px] font-semibold">{formatUsd(a.usd)}</div>
           </div>
         </div>
-        <motion.div animate={step === 3 ? { scale: [1, 0.96, 1] } : {}} className={clsx("mt-3 flex h-11 items-center justify-center rounded-full text-[14px] font-semibold transition-colors duration-500", step === 3 ? "bg-[#0fa968] text-white" : "bg-[#1652f0] text-white")}>
+        <motion.div animate={step === 3 ? { scale: [1, 0.96, 1] } : {}} className={clsx("mt-3 flex h-11 items-center justify-center rounded-full text-[14px] font-semibold transition-colors duration-500", step === 3 ? "bg-[#067a4a] text-white" : "bg-[#1652f0] text-white")}>
           {step === 3 ? "Your call ✓" : "Bet or skip: you decide"}
         </motion.div>
       </motion.div>

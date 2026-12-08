@@ -8,6 +8,7 @@ export function Chip({ selected, onClick, children, className, removable }: { se
   return (
     <motion.button
       type="button"
+      aria-pressed={selected}
       layout
       onClick={() => (haptic(), onClick?.())}
       whileTap={{ scale: 0.95 }}

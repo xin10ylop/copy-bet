@@ -1,5 +1,5 @@
 "use client";
-import { AnimatePresence, animate, motion } from "motion/react";
+import { AnimatePresence, animate, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { Mascot } from "../Mascot";
@@ -15,7 +15,9 @@ import { SPORTS, leagueLabel, sportLabel, type SportKey } from "@/lib/sports";
 import { TIMINGS, filterToParams, emptyFilter, formatOdds, formatPct, formatUsd, type TimingKey } from "@/lib/filters";
 import { getJson } from "@/lib/client/api";
 import { haptic } from "@/lib/client/feel";
+import { useFocusTrap } from "@/lib/client/focus";
 import { FREE_UNTIL_LABEL } from "@/lib/plan";
+import { ErrorNote } from "../ui/ErrorNote";
 
 /*
  * Onboarding, built from what the best apps do:
@@ -64,6 +66,21 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
   const [timing, setTiming] = useState<TimingKey[]>([]);
   const [plan, setPlan] = useState<BettorRowData[] | null>(null);
   const [followed, setFollowed] = useState<string | null>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialog, open);
+  // each new screen replaces the button that was focused; move focus to its heading so keyboards and screen readers follow
+  useEffect(() => {
+    const root = dialog.current;
+    if (!root) return;
+    const t = setTimeout(() => {
+      if (root.contains(document.activeElement) && document.activeElement !== root) return;
+      const h = root.querySelector<HTMLElement>("h1, h2");
+      if (!h) return;
+      h.tabIndex = -1;
+      h.focus({ preventScroll: true });
+    }, 260);
+    return () => clearTimeout(t);
+  }, [step, open]);
 
   useEffect(() => {
     let seen = true;
@@ -140,7 +157,7 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
   const echo = WHYS.find((w) => w.key === why)?.echo ?? WHYS[0].echo;
 
   return (
-    <motion.div className="app-theme fixed inset-0 z-[45] overflow-y-auto overscroll-contain bg-bg text-ink" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal aria-label="Welcome to CopyBet">
+    <motion.div ref={dialog} tabIndex={-1} className="app-theme fixed inset-0 z-[45] overflow-y-auto overscroll-contain bg-bg text-ink outline-none" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal aria-label="Welcome to CopyBet">
       <div className="mx-auto flex min-h-dvh max-w-[520px] flex-col">
         {step !== "aha" && (
           <div className="sticky top-0 z-10 flex items-center gap-3 bg-bg/90 px-5 pt-[max(14px,env(safe-area-inset-top))] pb-3 backdrop-blur">
@@ -175,7 +192,7 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
               <Screen hero={<Hero mood="hop" />} title="You're in the right place" cta="Continue" onNext={next}>
                 {welcome && welcome.winners30d.count > 0 ? (
                   <div className="rounded-[28px] bg-surface p-6 text-center">
-                    <div className="display num text-[56px] text-brand">
+                    <div className="display num text-[56px] text-brand-ink">
                       <Roll to={welcome.winners30d.count} format={(n) => Math.round(n).toLocaleString("en-US")} />
                     </div>
                     <p className="mt-1 text-[17px] font-semibold">bettors we track are up this month</p>
@@ -213,7 +230,7 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
                       key={s.key}
                       onClick={() => (haptic(), setSport(s.key))}
                       aria-pressed={sport === s.key}
-                      className={clsx("press flex aspect-square flex-col items-start justify-between rounded-[22px] p-3 text-left ring-[3px] transition-shadow duration-200", sport === s.key ? "ring-brand" : "ring-transparent")}
+                      className={clsx("press flex aspect-square flex-col items-start justify-between rounded-[22px] p-3 text-left ring-[3px] transition-shadow duration-200", sport === s.key ? "ring-brand-ink" : "ring-transparent")}
                       style={{ background: s.tile, color: s.ink }}
                     >
                       <SportIcon sport={s.key} size={26} />
@@ -285,7 +302,7 @@ function Screen({ hero, badge, title, sub, children, cta, disabled, onNext, seco
     <div className="flex flex-1 flex-col">
       {hero}
       <div className={clsx("flex-1 px-5", hero ? "pt-5" : "pt-4")}>
-        {badge && <span className="mb-3 inline-block rounded-full bg-lime px-3 py-1 text-[13px] font-semibold text-[#10173a]">{badge}</span>}
+        {badge && <span className="mb-3 inline-block rounded-full bg-lime px-3 py-1 text-[13px] font-semibold text-on-lime">{badge}</span>}
         <h1 className="title text-[28px] leading-[1.1] sm:text-[32px]">{title}</h1>
         {sub && <p className="mt-2 text-[16px] text-ink-2">{sub}</p>}
         {children && <div className="mt-6">{children}</div>}
@@ -323,12 +340,12 @@ function Hero({ mood = "calm" }: { mood?: "calm" | "hop" | "happy" }) {
 
 function Option({ on, multi, hint, onClick, children }: { on: boolean; multi?: boolean; hint?: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} role={multi ? "checkbox" : "radio"} aria-checked={on} className={clsx("press flex w-full items-center justify-between gap-3 rounded-[20px] px-5 py-4 text-left ring-2 transition-colors duration-200", on ? "bg-brand-soft ring-brand" : "bg-surface ring-transparent")}>
+    <button onClick={onClick} role={multi ? "checkbox" : "radio"} aria-checked={on} className={clsx("press flex w-full items-center justify-between gap-3 rounded-[20px] px-5 py-4 text-left ring-2 transition-colors duration-200", on ? "bg-brand-soft ring-brand-ink" : "bg-surface ring-transparent")}>
       <span>
         <span className="block text-[16px] font-semibold">{children}</span>
         {hint && <span className="text-[13px] text-ink-3">{hint}</span>}
       </span>
-      <span className={clsx("flex h-6 w-6 shrink-0 items-center justify-center border-2 transition-colors duration-200", multi ? "rounded-[8px]" : "rounded-full", on ? "border-brand bg-brand" : "border-surface-3")}>
+      <span className={clsx("flex h-6 w-6 shrink-0 items-center justify-center border-2 transition-colors duration-200", multi ? "rounded-[8px]" : "rounded-full", on ? "border-brand-ink bg-brand" : "border-surface-3")}>
         {on && (
           <motion.svg initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 20 }} width="12" height="12" viewBox="0 0 16 16" aria-hidden>
             <path d="M3.5 8.5l3 3 6-7" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
@@ -342,13 +359,14 @@ function Option({ on, multi, hint, onClick, children }: { on: boolean; multi?: b
 /** Screen one is an action, not a question: a real bet from a top bettor arrives; tap it to see who placed it. */
 function Aha({ welcome, onNext }: { welcome: Welcome | null; onNext: () => void }) {
   const [opened, setOpened] = useState(false);
+  const calm = useReducedMotion();
   const { star, alert } = welcome ?? { star: null, alert: null };
   const live = !!(star && alert);
   return (
     <div className="flex flex-1 flex-col">
       <div className="relative shrink-0 overflow-hidden bg-brand px-5 pt-[max(28px,env(safe-area-inset-top))] pb-14">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_10%,rgba(212,255,79,.28),transparent_55%)]" />
-        <div className="relative flex items-center justify-center gap-2 text-[14px] font-semibold text-white/80">
+        <div className="relative flex items-center justify-center gap-2 text-[14px] font-semibold text-white/90">
           <Mascot size={26} variant="white" /> CopyBet
         </div>
         <div className="relative mt-6 min-h-[132px]">
@@ -361,9 +379,9 @@ function Aha({ welcome, onNext }: { welcome: Welcome | null; onNext: () => void 
               initial={{ y: -80, opacity: 0, scale: 0.96 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
               transition={{ type: "spring", stiffness: 300, damping: 24, delay: 0.25 }}
-              className="press relative w-full rounded-[24px] bg-white/95 p-4 text-left text-[#10173a] shadow-[0_24px_48px_-20px_rgba(16,23,58,.55)]"
+              className="press relative w-full rounded-[24px] bg-white/95 p-4 text-left text-on-lime shadow-[0_24px_48px_-20px_rgba(16,23,58,.55)]"
             >
-              {!opened && <motion.span className="absolute -inset-1 rounded-[28px] ring-2 ring-lime" animate={{ opacity: [0.9, 0, 0.9], scale: [1, 1.04, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} aria-hidden />}
+              {!opened && !calm && <motion.span className="absolute -inset-1 rounded-[28px] ring-2 ring-lime" animate={{ opacity: [0.9, 0, 0.9], scale: [1, 1.04, 1] }} transition={{ repeat: Infinity, duration: 1.6 }} aria-hidden />}
               <div className="flex items-center gap-2 text-[12px] font-semibold text-[#545c80]">
                 <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#1652f0]">
                   <Mascot size={14} variant="white" />
@@ -442,6 +460,7 @@ function Stat({ label, value, tone, money }: { label: string; value: React.React
 
 /** Labor illusion, honestly: these are the real steps, and the plan really is loading meanwhile. */
 function Build({ tracked, sport, timing, ready, onDone }: { tracked: number; sport: SportKey | null; timing: TimingKey[]; ready: boolean; onDone: () => void }) {
+  const calm = useReducedMotion();
   const lines = [
     tracked ? `Reading ${tracked.toLocaleString("en-US")} bettors' records` : "Reading every bettor's record",
     `Ranking ${sport ? sportLabel(sport) : "all"} bettors by real profit`,
@@ -483,7 +502,7 @@ function Build({ tracked, sport, timing, ready, onDone }: { tracked: number; spo
         <Mascot size={96} animate />
       </motion.div>
       <h1 className="title mt-6 text-[28px]">Building your plan</h1>
-      <div className="num mt-2 text-[44px] font-semibold text-brand">{Math.round(pct)}%</div>
+      <div className="num mt-2 text-[44px] font-semibold text-brand-ink">{Math.round(pct)}%</div>
       <div className="mt-4 h-2.5 w-full max-w-[340px] overflow-hidden rounded-full bg-surface-2">
         <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
       </div>
@@ -491,7 +510,7 @@ function Build({ tracked, sport, timing, ready, onDone }: { tracked: number; spo
         {lines.map((l, i) => (
           <motion.li key={l} initial={{ opacity: 0, x: -8 }} animate={{ opacity: i <= done ? 1 : 0.35, x: 0 }} transition={{ delay: i * 0.08, duration: 0.2 }} className="flex items-center gap-3 text-[15px]">
             <span className={clsx("flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors duration-200", i < done ? "bg-win text-white" : "bg-surface-2")}>
-              {i < done ? "✓" : i === done ? <motion.span className="h-2 w-2 rounded-full bg-brand" animate={{ opacity: [1, 0.3, 1] }} transition={{ repeat: Infinity, duration: 0.8 }} /> : null}
+              {i < done ? "✓" : i === done ? <motion.span className="h-2 w-2 rounded-full bg-brand" animate={calm ? {} : { opacity: [1, 0.3, 1] }} transition={{ repeat: Infinity, duration: 0.8 }} /> : null}
             </span>
             {l}
           </motion.li>
@@ -519,7 +538,7 @@ function Plan({ plan, sport, followed, onFollow, onNext }: { plan: BettorRowData
   return (
     <div className="flex flex-1 flex-col">
       <div className="relative flex-1 px-5 pt-4">
-        <span className="inline-block rounded-full bg-lime px-3 py-1 text-[13px] font-semibold text-[#10173a]">Your plan is ready</span>
+        <span className="inline-block rounded-full bg-lime px-3 py-1 text-[13px] font-semibold text-on-lime">Your plan is ready</span>
         <h1 className="title mt-3 text-[28px] leading-[1.1]">{top ? `Your top ${sport ? sportLabel(sport) : ""} bettors this month` : "Your plan is ready"}</h1>
         <p className="mt-2 text-[16px] text-ink-2">{top ? "Ranked by real profit on settled bets, matched to how you bet." : "Not many bettors match all of your picks this month, so we'll show you the closest ones in the app."}</p>
         <div className="mt-6 space-y-2">
@@ -554,11 +573,7 @@ function Plan({ plan, sport, followed, onFollow, onNext }: { plan: BettorRowData
             <Confetti />
           </div>
         )}
-        {error && (
-          <p role="alert" className="mt-4 rounded-2xl bg-loss-soft px-4 py-3 text-[14px] leading-snug">
-            {error}
-          </p>
-        )}
+        <ErrorNote error={error} className="mt-4" />
       </div>
       <div className="sticky bottom-0 bg-gradient-to-t from-bg via-bg to-bg/0 px-5 pt-6 pb-[max(20px,env(safe-area-inset-bottom))]">
         {top && !followed ? (
@@ -571,7 +586,7 @@ function Plan({ plan, sport, followed, onFollow, onNext }: { plan: BettorRowData
             </button>
           </>
         ) : followed ? (
-          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex h-[60px] items-center justify-center gap-2 rounded-full bg-lime text-[18px] font-semibold text-[#10173a]">
+          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex h-[60px] items-center justify-center gap-2 rounded-full bg-lime text-[18px] font-semibold text-on-lime">
             ✓ Following {followed}
           </motion.div>
         ) : (

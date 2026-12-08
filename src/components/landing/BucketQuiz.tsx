@@ -64,7 +64,7 @@ export function BucketQuiz() {
               )}
             </span>
             <div className="title text-[20px] leading-tight sm:text-[24px]">{o.title}</div>
-            <div className={clsx("mt-1 text-[15px] sm:text-[17px]", pick === o.key ? "text-white/70" : "text-ink-2")}>{o.sub}</div>
+            <div className={clsx("mt-1 text-[15px] sm:text-[17px]", pick === o.key ? "text-white/90" : "text-ink-2")}>{o.sub}</div>
           </motion.button>
         ))}
       </div>

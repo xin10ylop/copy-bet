@@ -23,7 +23,7 @@ export default function AccountPage() {
       <section className="mt-6 rounded-[28px] bg-surface p-5">
         {signedIn ? (
           <div className="flex items-center gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-[22px] font-semibold text-brand uppercase">{me?.user?.email?.charAt(0) ?? "✓"}</span>
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-[22px] font-semibold text-brand-ink uppercase">{me?.user?.email?.charAt(0) ?? "✓"}</span>
             <div className="min-w-0 flex-1">
               <div className="text-[17px] font-semibold">Signed in</div>
               <div className="truncate text-[14px] text-ink-3">{me?.user?.email ?? "Your follows are saved"}</div>
@@ -82,7 +82,7 @@ export default function AccountPage() {
       </section>
 
       {/* Privacy */}
-      <button onClick={() => (haptic(), toggleHidden())} className="press mt-3 flex w-full items-center gap-4 rounded-[28px] bg-surface p-5 text-left">
+      <button role="switch" aria-checked={hidden} onClick={() => (haptic(), toggleHidden())} className="press mt-3 flex w-full items-center gap-4 rounded-[28px] bg-surface p-5 text-left">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-ink-2">
           <EyeIcon off={hidden} size={26} />
         </span>
@@ -97,7 +97,7 @@ export default function AccountPage() {
       <section className="mt-3 overflow-hidden rounded-[28px] bg-brand p-6 text-white shadow-[0_24px_48px_-28px_rgba(22,82,240,.6)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="title text-[22px]">Everything&apos;s free</div>
-          <span className="rounded-full bg-lime px-3 py-1 text-[13px] font-semibold text-[#10173a]">Until {FREE_UNTIL_LABEL}</span>
+          <span className="rounded-full bg-lime px-3 py-1 text-[13px] font-semibold text-on-lime">Until {FREE_UNTIL_LABEL}</span>
         </div>
         <ul className="mt-5 space-y-2.5 text-[16px]">
           {["Their bets within seconds, before the odds move", "Follow as many bettors as you like", "Pick exactly which of their bets you get", "Saved searches"].map((t) => (
@@ -111,7 +111,7 @@ export default function AccountPage() {
             </li>
           ))}
         </ul>
-        <p className="mt-5 text-[15px] text-white/80">We&apos;re a small team building this with you. No card, nothing to cancel. Before anything changes, we&apos;ll tell you here first.</p>
+        <p className="mt-5 text-[15px] text-white/90">We&apos;re a small team building this with you. No card, nothing to cancel. Before anything changes, we&apos;ll tell you here first.</p>
       </section>
 
       {/* Install */}
@@ -121,7 +121,7 @@ export default function AccountPage() {
       </section>
 
       <section className="mt-3 rounded-[28px] bg-surface p-5">
-        <Link href="/" className="press inline-block">
+        <Link href="/" aria-label="CopyBet home" className="press inline-flex min-h-11 items-center">
           <Logo size={26} />
         </Link>
         <p className="mt-3 text-[13px] leading-relaxed text-ink-3">

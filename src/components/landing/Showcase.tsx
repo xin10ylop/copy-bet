@@ -35,7 +35,7 @@ export function Showcase({ id, label, labelIcon, phrase, cards, tone = "light", 
       <div ref={pin} className="relative h-[78vh] sm:h-[95vh]">
         <motion.div style={{ opacity: phraseOpacity, y: phraseY }} className="sticky top-[28vh] px-4 text-center">
           <h2 className="display mx-auto max-w-[1000px] text-[40px] sm:text-[88px]">{phrase}</h2>
-          <Link href={href} className={clsx("press mt-6 inline-flex h-10 items-center gap-1.5 rounded-full px-5 text-[15px] font-semibold", dark ? "bg-white/15 text-white hover:bg-white/25" : "bg-brand-soft text-brand hover:bg-surface-3")}>
+          <Link href={href} className={clsx("press mt-6 inline-flex h-10 items-center gap-1.5 rounded-full px-5 text-[15px] font-semibold", dark ? "bg-white/15 text-white hover:bg-white/25" : "bg-brand-soft text-brand-ink hover:bg-surface-3")}>
             See it live
             <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden>
               <path d="M3 11 11 3M5 3h6v6" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
@@ -144,7 +144,7 @@ function Deck({ label, labelIcon, cards, dark }: { label: string; labelIcon: Rea
         </motion.span>
         <motion.div animate={{ opacity: dealt ? 1 : 0 }} className={clsx("flex gap-1 rounded-full p-1", dark ? "bg-white/15" : "bg-white")}>
           {([-1, 1] as const).map((d) => (
-            <button key={d} aria-label={d < 0 ? "Previous" : "Next"} onClick={() => scrollBy(d)} className={clsx("press flex h-9 w-9 items-center justify-center rounded-full", dark ? "hover:bg-white/20" : "hover:bg-surface-2", d > 0 && (dark ? "bg-white/20" : "bg-brand-soft text-brand"))}>
+            <button key={d} aria-label={d < 0 ? "Previous" : "Next"} onClick={() => scrollBy(d)} className={clsx("press flex h-11 w-11 items-center justify-center rounded-full", dark ? "hover:bg-white/20" : "hover:bg-surface-2", d > 0 && (dark ? "bg-white/20" : "bg-brand-soft text-brand-ink"))}>
               <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
                 <path d={d < 0 ? "M9 2 4 7l5 5" : "M5 2l5 5-5 5"} stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -170,6 +170,9 @@ function Deck({ label, labelIcon, cards, dark }: { label: string; labelIcon: Rea
             dragging.current = false;
           }, 2500);
         }}
+        tabIndex={0}
+        role="region"
+        aria-label="Top bettors, scroll sideways for more"
         className="no-scrollbar mt-5 flex overflow-x-auto px-4 pb-6 sm:px-8 lg:px-[max(32px,calc((100vw-1240px)/2+32px))]"
         style={{ gap: CARD_GAP }}
       >
