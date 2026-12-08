@@ -42,6 +42,7 @@ interface MeCtx {
   patchFollows: (fn: (f: FollowInfo[]) => FollowInfo[]) => void;
 }
 
+const ME_CACHE = "copybet:me";
 const Ctx = createContext<MeCtx>({ me: null, refresh: async () => {}, signIn: () => {}, signOut: async () => {}, patchFollows: () => {} });
 
 export function MeProvider({ children }: { children: React.ReactNode }) {
@@ -51,14 +52,25 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const r = await fetch("/api/me", { cache: "no-store", signal: AbortSignal.timeout(12_000) });
-        if (r.ok) return setMe(await r.json());
+        if (r.ok) {
+          const next = (await r.json()) as Me;
+          try {
+            localStorage.setItem(ME_CACHE, JSON.stringify(next));
+          } catch {}
+          return setMe(next);
+        }
         if (r.status < 500) return;
       } catch {}
       await new Promise((ok) => setTimeout(ok, 800 * 2 ** attempt));
     }
   }, []);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load of account data
+    // Show the last known copy at once (follow count badge, Following state), then refresh it.
+    try {
+      const cached = localStorage.getItem(ME_CACHE);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring the cached copy once
+      if (cached) setMe((m) => m ?? (JSON.parse(cached) as Me));
+    } catch {}
     refresh();
     const onFocus = () => refresh();
     window.addEventListener("focus", onFocus);
@@ -70,6 +82,9 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     await Promise.all([fetch("/api/auth/signout", { method: "POST" }).catch(() => {}), supabase().then((sb) => sb?.auth.signOut({ scope: "local" })).catch(() => {})]);
     setMe(null);
+    try {
+      localStorage.removeItem(ME_CACHE);
+    } catch {}
     await refresh();
   }, [refresh]);
   useEffect(() => {

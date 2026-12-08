@@ -2,9 +2,9 @@
 // combination (sports × timeframe × timing × ranges) works without precomputing.
 
 import { db } from "./db";
-import { medianFromHist, DEFAULT_MIN_BETS, type BettorFilter, type BettorStats, type SportSlice, type TimingKey, timeframeSince } from "../filters";
+import { medianFromHist, DEFAULT_MIN_BETS, MIN_WINS, type BettorFilter, type BettorStats, type SportSlice, type TimingKey, timeframeSince } from "../filters";
 import { displayName } from "../polymarket";
-import { withBook } from "./bets";
+import { dropHedges, liveOpenWhere, withBook } from "./bets";
 
 /** Minimum total stake (USD) in the selected bets for a bettor to be ranked. */
 export const MIN_STAKED = 1000;
@@ -78,6 +78,8 @@ export async function listBettors(f: BettorFilter, limit = 30, offset = 0, only?
   range("winRate", f.winRate);
   range("profit", f.profit);
   range("bets", { min: f.bets.min ?? DEFAULT_MIN_BETS, max: f.bets.max });
+  // One lucky long shot is not a record: a handful of wins is required to be ranked at all.
+  outer.push(`"wins" >= ${p.add(MIN_WINS)}`);
   // Ignore dust: tiny stakes make ROI meaningless.
   range("staked", { min: MIN_STAKED });
   range("followers", f.followers);
@@ -215,7 +217,7 @@ export async function bettorProfile(address: string, f: BettorFilter) {
   const [filtered, everything, positions, recent, followers] = await Promise.all([
     bettorStats(address, f),
     narrowed ? bettorStats(address, { sports: [], timing: [], timeframe: f.timeframe }) : null,
-    db.openPosition.findMany({ where: { bettorId: address }, orderBy: { cost: "desc" }, take: 60 }),
+    db.openPosition.findMany({ where: { bettorId: address, ...liveOpenWhere() }, orderBy: { cost: "desc" }, take: 80 }),
     db.settledBet.findMany({ where: { bettorId: address }, orderBy: { settledTs: "desc" }, take: 40 }),
     db.follow.count({ where: { bettorId: address } }),
   ]);
@@ -236,7 +238,7 @@ export async function bettorProfile(address: string, f: BettorFilter) {
     everything: everything ?? filtered,
     narrowed,
     // Open bets: stake, odds and potential return only. Live profit follows the market price, which isn't a sportsbook figure.
-    positions: (await withBook(positions)).map(({ pnl: _pnl, currentValue: _cv, ...p }) => ({ ...p, entryAt: p.entryAt.toISOString(), gameStartAt: p.gameStartAt?.toISOString() ?? null })),
+    positions: (await withBook(dropHedges(positions).slice(0, 60))).map(({ pnl: _pnl, currentValue: _cv, ...p }) => ({ ...p, entryAt: p.entryAt.toISOString(), gameStartAt: p.gameStartAt?.toISOString() ?? null })),
     recent: (await withBook(recent.map((r) => ({ ...r, outcomeIndex: Number(r.id.split(":")[2]) })))).map((r) => ({
       id: r.id,
       sport: r.sport,
@@ -267,7 +269,7 @@ export async function landingStats() {
          WHERE d."day" >= $1 GROUP BY d."sport", d."bettorId") x GROUP BY "sport"`,
       sinceDay("30d"),
     ),
-    listBettors({ sports: [], timeframe: "30d", timing: [], roi: {}, winRate: {}, profit: {}, bets: { min: 20 }, followers: {}, hasOpen: false, sort: "profit" }, 6),
+    listBettors({ sports: [], timeframe: "30d", timing: [], roi: {}, winRate: {}, profit: {}, bets: {}, followers: {}, hasOpen: false, sort: "profit" }, 10),
     // Bettors who are up over the last 30 days, and how much they won together.
     db.$queryRawUnsafe<{ n: number; total: number }[]>(
       `SELECT COUNT(*)::int AS "n", COALESCE(SUM("p"), 0)::float8 AS "total" FROM (

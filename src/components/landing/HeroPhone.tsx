@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Avatar } from "../ui/Avatar";
 import { SportIcon } from "../SportIcon";
-import { LogoMark } from "../Logo";
 import { formatOdds, formatPct, formatUsd } from "@/lib/filters";
 import { leagueLabel, sportLabel } from "@/lib/sports";
+import { timeAgo } from "@/lib/time";
+import { useNow } from "@/lib/client/useNow";
 
 export interface PhoneBettor {
   address: string;
@@ -29,6 +30,8 @@ export interface PhoneAlert {
   market: string;
   price: number;
   usd: number;
+  /** When they placed it (ISO) */
+  placedAt: string;
 }
 
 export interface PhoneCompare {
@@ -36,6 +39,7 @@ export interface PhoneCompare {
   sportRoi: number;
   otherRoi: number;
   sportBets: number;
+  otherBets: number;
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -67,8 +71,9 @@ export function HeroPhone({ bettors, alert, compare }: { bettors: PhoneBettor[];
 
         <AnimatePresence mode="popLayout" initial={false}>
           {step === 0 && <Discover key="d" bettors={bettors} />}
-          {(step === 1 || step === 3) && <Profile key="p" b={star} cmp={compare} dim={step === 3} />}
+          {(step === 1 || step === 2) && <Profile key="p" b={star} cmp={compare} dim={step === 2} />}
           {step === 2 && <Follow key="f" b={star} sport={compare?.sport ?? star.sport} />}
+          {step === 3 && <Portfolio key="pf" b={star} alert={alert} sport={compare?.sport ?? star.sport} />}
         </AnimatePresence>
 
         {/* tap indicator */}
@@ -77,32 +82,6 @@ export function HeroPhone({ bettors, alert, compare }: { bettors: PhoneBettor[];
           {step === 1 && <Tap key="t1" x={130} y={500} delay={2.7} />}
         </AnimatePresence>
 
-        {/* notification */}
-        <AnimatePresence>
-          {step === 3 && alert && (
-            <motion.div
-              key="n"
-              initial={{ y: -120, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -120, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 260, damping: 24, delay: 0.35 }}
-              className="absolute inset-x-2.5 top-11 z-20 rounded-[22px] bg-white/90 p-3 shadow-[0_18px_40px_-12px_rgba(16,23,58,.35)] backdrop-blur-xl"
-            >
-              <div className="flex items-center gap-2 text-[11px] text-[#545c80]">
-                <LogoMark size={18} />
-                <span className="font-semibold text-[#10173a]">CopyBet</span>
-                <span className="ml-auto">now</span>
-              </div>
-              <div className="mt-1.5 text-[13px] leading-snug font-semibold">New bet from {star.name}</div>
-              <div className="text-[12px] leading-snug text-[#545c80]">
-                {leagueLabel(alert.league)} · {alert.market} · {alert.title}
-              </div>
-              <div className="mt-0.5 text-[12.5px] font-semibold">
-                {alert.outcome} @ {formatOdds(alert.price)} · {formatUsd(alert.usd)}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
     </div>
   );
@@ -120,7 +99,7 @@ function Discover({ bettors }: { bettors: PhoneBettor[] }) {
   return (
     <Screen>
       <div className="text-[22px] leading-tight font-semibold tracking-[-0.03em]">Top bettors</div>
-      <div className="mt-0.5 text-[11px] text-[#545c80]">Ranked by real results · last 30 days</div>
+      <div className="mt-0.5 text-[11px] text-[#545c80]">Polymarket · settled bets · last 30 days</div>
       <div className="mt-3 flex gap-1.5 overflow-hidden">
         {["All", "Football", "Basketball", "Tennis"].map((c, i) => (
           <span key={c} className={clsx("shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold", i === 0 ? "bg-[#10173a] text-white" : "bg-white")}>
@@ -136,7 +115,7 @@ function Discover({ bettors }: { bettors: PhoneBettor[] }) {
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[12.5px] font-semibold">{b.name}</div>
                 <div className="flex items-center gap-1 text-[10px] text-[#545c80]">
-                  <SportIcon sport={b.sport} size={11} /> {sportLabel(b.sport)} · {b.bets} bets
+                  <SportIcon sport={b.sport} size={11} /> {sportLabel(b.sport)} · {b.bets.toLocaleString("en-US")} bets
                 </div>
               </div>
               <div className="text-right">
@@ -166,7 +145,7 @@ function Profile({ b, cmp, dim }: { b: PhoneBettor; cmp: PhoneCompare | null; di
         <Avatar address={b.address} src={b.profileImage} name={b.name} size={44} />
         <div className="min-w-0">
           <div className="truncate text-[17px] font-semibold tracking-[-0.02em]">{b.name}</div>
-          <div className="text-[10.5px] text-[#545c80]">{b.bets} settled bets</div>
+          <div className="text-[10.5px] text-[#545c80]">{b.bets.toLocaleString("en-US")} settled bets · last 30 days</div>
         </div>
       </div>
       {cmp && (
@@ -265,12 +244,48 @@ function Follow({ b, sport }: { b: PhoneBettor; sport: string }) {
                 </svg>
               </motion.div>
               <div className="mt-2.5 text-[15px] font-semibold">You&apos;re following {b.name}</div>
-              <div className="text-[11px] text-[#545c80]">Their bets come straight to your phone</div>
+              <div className="text-[11px] text-[#545c80]">Their bets now show up in your Portfolio</div>
             </motion.div>
           )}
         </AnimatePresence>
       </motion.div>
     </motion.div>
+  );
+}
+
+function Portfolio({ b, alert, sport }: { b: PhoneBettor; alert: PhoneAlert | null; sport: string }) {
+  const now = useNow();
+  return (
+    <Screen>
+      <div className="text-[22px] leading-tight font-semibold tracking-[-0.03em]">Portfolio</div>
+      <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#545c80]">
+        1 bettor · <SportIcon sport={sport} size={11} /> {sportLabel(sport)} only
+      </div>
+      {alert ? (
+        <motion.div initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, type: "spring", stiffness: 260, damping: 24 }} className="mt-3 rounded-[18px] bg-white p-2.5">
+          <div className="flex items-center gap-2">
+            <Avatar address={b.address} src={b.profileImage} name={b.name} size={28} />
+            <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold">{b.name}</span>
+            <span className="shrink-0 text-[10px] text-[#545c80]">{now ? timeAgo(alert.placedAt, now) : ""}</span>
+          </div>
+          <div className="mt-1.5 truncate text-[10.5px] text-[#545c80]">
+            {leagueLabel(alert.league)} · {alert.market} · {alert.title}
+          </div>
+          <div className="mt-1 flex items-center gap-1.5">
+            <span className="rounded-full bg-[#dbf6e9] px-1.5 py-0.5 text-[9.5px] font-bold text-[#056b41]">BET</span>
+            <span className="min-w-0 truncate text-[12.5px] font-semibold">
+              {alert.outcome} @ {formatOdds(alert.price)}
+            </span>
+            <span className="ml-auto shrink-0 text-[12.5px] font-semibold">{formatUsd(alert.usd)}</span>
+          </div>
+        </motion.div>
+      ) : null}
+      <div className="mt-2 space-y-2">
+        <div className="h-[64px] rounded-[18px] bg-white/70" />
+        <div className="h-[64px] rounded-[18px] bg-white/50" />
+      </div>
+      <div className="absolute inset-x-3.5 bottom-4 rounded-[16px] bg-[#10173a] px-3 py-2.5 text-center text-[11px] font-semibold text-white">Phone alerts · coming soon</div>
+    </Screen>
   );
 }
 

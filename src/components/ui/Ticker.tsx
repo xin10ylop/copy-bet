@@ -1,42 +1,29 @@
 "use client";
-import { animate, useInView } from "motion/react";
+import { animate } from "motion/react";
 import { useEffect, useRef } from "react";
 
-// Numbers count up from zero only the first time per app open; after that they just show up
-// (it's fun once, then gets in the way). Any change after that still rolls, quickly, so you see it move.
-let rolledThisOpen = false;
-
+// The real number shows from the first paint (no counting up from 0, which read as "0 bets" until you scrolled).
+// When the value changes later (a filter, a refresh), it rolls quickly from the old value so you see it move.
 export function Ticker({ value, format, className }: { value: number; format: (n: number) => string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const prev = useRef<number | null>(null);
-  const inView = useInView(ref, { once: true, margin: "-40px" });
+  const prev = useRef(value);
   useEffect(() => {
     const node = ref.current;
-    if (!node) return;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prev.current === null) {
-      if (rolledThisOpen || reduce) {
-        node.textContent = format(value);
-        prev.current = value;
-        return;
-      }
-      if (!inView) return;
-      rolledThisOpen = true;
-      prev.current = 0;
-    }
-    if (prev.current === value || reduce) {
-      node.textContent = format(value);
-      prev.current = value;
+    const from = prev.current;
+    prev.current = value;
+    if (!node || from === value || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (node) node.textContent = format(value);
       return;
     }
-    const first = prev.current === 0 && node.textContent === format(0);
-    const controls = animate(prev.current, value, { duration: first ? 0.9 : 0.4, ease: [0.22, 1, 0.36, 1], onUpdate: (v) => (node.textContent = format(v)) });
-    prev.current = value;
-    return () => controls.stop();
-  }, [value, inView, format]);
+    const controls = animate(from, value, { duration: 0.4, ease: [0.22, 1, 0.36, 1], onUpdate: (v) => (node.textContent = format(v)) });
+    return () => {
+      controls.stop();
+      node.textContent = format(value);
+    };
+  }, [value, format]);
   return (
     <span ref={ref} className={className}>
-      {rolledThisOpen ? format(value) : format(0)}
+      {format(value)}
     </span>
   );
 }

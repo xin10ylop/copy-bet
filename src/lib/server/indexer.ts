@@ -7,6 +7,18 @@ import { classifySlug, classifyTags, classifyWithMeta, loadLeagueCodes } from ".
 import { LEAD_EDGES, leadBucket, timingFor } from "../filters";
 
 const MIN_STAKE = 1; // USD — ignore dust
+/** Share of markets where an account held both sides, above which it's treated as a trader, not a bettor. */
+const TWO_SIDED_MAX = 0.05;
+/** A game counts as over this long after kick-off (the bet is then waiting for a result, not open). */
+export const GAME_OVER_MS = 12 * 3600_000;
+
+/** True when the game behind an open position has already been played (or the market's end date is long gone). */
+function isOver(m: { isGame: boolean; startTime: Date | null } | undefined, endDate: string | undefined) {
+  // Only games have a kick-off that means "over soon after"; season-long markets run until their end date.
+  if (m?.isGame && m.startTime) return m.startTime.getTime() < Date.now() - GAME_OVER_MS;
+  const end = endDate ? Date.parse(endDate) : NaN;
+  return Number.isFinite(end) && end < Date.now() - 3 * 86400_000;
+}
 const RECENT_BETS_KEPT = 30;
 /** Largest open positions stored per bettor (the profile shows up to 60). */
 const OPEN_KEPT = 100;
@@ -95,7 +107,8 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
   const resolved = openAll.filter((p) => p.redeemable || p.status === "REDEEMABLE");
   const open = openAll.filter((p) => !(p.redeemable || p.status === "REDEEMABLE"));
 
-  // Market-maker heuristic: holding both sides of many markets.
+  // Both sides of the same market (e.g. Spurs -8.5 and Grizzlies +8.5): ordinary bettors do it on 0–3% of
+  // markets, trading accounts on 7–17%. Accounts above TWO_SIDED_MAX are left out of rankings and featured spots.
   const all = [...closed, ...openAll];
   const sidesByCondition = new Map<string, Set<number>>();
   for (const p of all) {
@@ -104,14 +117,25 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
     sidesByCondition.set(p.condition_id, s);
   }
   const twoSided = [...sidesByCondition.values()].filter((s) => s.size > 1).length;
-  const isMarketMaker = sidesByCondition.size >= 40 && twoSided / sidesByCondition.size > 0.35;
+  const isMarketMaker = sidesByCondition.size >= 20 && twoSided / sidesByCondition.size > TWO_SIDED_MAX;
+
+  // An address with no Polymarket bets at all (a typo, a made-up link) isn't a bettor: store nothing.
+  if (all.length === 0) {
+    await db.bettor.deleteMany({ where: { address, follows: { none: {} } } });
+    return { address, settled: 0, open: 0, isMarketMaker: false, historyTruncated: false, empty: true as const };
+  }
 
   // Sport: league code in the slug, else Polymarket's own event tags (older markets have no league code).
   const meta = await eventMeta(all.map((p) => p.event_slug));
   const classify = (p: pm.Position) => classifyWithMeta(p.event_slug, p.title, meta.get(p.event_slug));
   const settledSrc = [...closed, ...resolved].map((p) => ({ p, cls: classify(p) })).filter((x) => x.cls !== null);
+  // Open bets are live picks only: not a hedge (both sides of one market held), and not a game that's
+  // already over but that Polymarket hasn't settled yet.
+  const liveSides = new Map<string, Set<number>>();
+  for (const p of open) if (p.current_size > 0) liveSides.set(p.condition_id, (liveSides.get(p.condition_id) ?? new Set<number>()).add(p.outcome_index));
   const openSrc = open
-    .filter((p) => p.current_size > 0)
+    .filter((p) => p.current_size > 0 && (liveSides.get(p.condition_id)?.size ?? 1) === 1)
+    .filter((p) => !isOver(meta.get(p.event_slug), p.end_date))
     .map((p) => ({ p, cls: classify(p) }))
     .filter((x) => x.cls !== null);
   const nowS = Math.floor(Date.now() / 1000);

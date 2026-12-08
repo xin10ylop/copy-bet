@@ -5,7 +5,7 @@ import { Feel, MotionPrefs } from "@/components/Feel";
 export const metadata: Metadata = {
   title: "CopyBet: bet like the best",
   description:
-    "Get an alert the second top bettors place a bet. Every record verified.",
+    "Follow the best sports bettors on Polymarket and see every bet they place. Real-money records, wins and losses.",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "CopyBet", statusBarStyle: "default" },
   icons: {

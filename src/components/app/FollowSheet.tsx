@@ -12,7 +12,8 @@ import { SportIcon } from "../SportIcon";
 import { Avatar } from "../ui/Avatar";
 import { useMe, type FollowInfo } from "./MeProvider";
 import { TIMINGS, type BettorFilter, type TimingKey, formatUsd } from "@/lib/filters";
-import { sportLabel } from "@/lib/sports";
+import { SPORTS, sportLabel } from "@/lib/sports";
+import { ButtonLink } from "../ui/Button";
 import { ErrorNote } from "../ui/ErrorNote";
 
 const SIZES = [0, 100, 500, 1000, 5000, 10000];
@@ -48,7 +49,9 @@ function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) 
   // the first follow is the app's biggest moment: it gets the confetti
   const [first] = useState(() => !existing && (me?.follows.length ?? 0) === 0);
 
-  const sportOptions = [...new Set([...bettorSports, ...sports])];
+  // The same sports as everywhere else in the app, the ones this bettor actually bets on first.
+  const known = SPORTS.map((x) => x.key as string);
+  const sportOptions = [...new Set([...bettorSports.filter((x) => known.includes(x)), ...known, ...sports])];
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const customEmpty = mode === "custom" && !sports.length && !timing.length && !minSize;
 
@@ -72,7 +75,7 @@ function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) 
     };
     const before = me?.follows ?? [];
     patchFollows((list) => [optimistic, ...list.filter((f) => f.address !== optimistic.address)]);
-    setStep(me?.user?.telegram || existing ? "done" : "telegram");
+    setStep(!existing && me?.user?.telegramLink && !me.user.telegram ? "telegram" : "done");
     try {
       const r = await fetch("/api/follow", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: bettor.address, mode: finalMode, sports, timing, minSize, includeSells }), signal: AbortSignal.timeout(45_000) });
       if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error);
@@ -92,7 +95,7 @@ function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) 
   /** After the first win, ask them to keep it (sign-in comes late, as a sheet, never up front). */
   const close = () => {
     onClose();
-    if (first && !me?.user?.signedIn) setTimeout(() => signIn({ title: `Don't lose ${bettor.name}`, sub: "Sign in so who you follow is saved to your account, on this phone and any other." }), 450);
+    if (first && !me?.user?.signedIn) setTimeout(() => signIn({ title: `Don't lose ${bettor.name}`, sub: "Sign in so who you follow is saved to your account, here and on any other device." }), 450);
   };
 
   const unfollow = async () => {
@@ -112,7 +115,7 @@ function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) 
           <div className="flex items-center gap-3 pt-2 pb-5">
             <Avatar address={bettor.address} src={bettor.profileImage} name={bettor.name} size={44} />
             <div>
-              <div className="title text-[22px] leading-tight">{existing ? "Edit alerts" : "Follow"} {bettor.name}</div>
+              <div className="title text-[22px] leading-tight">{existing ? "Edit" : "Follow"} {bettor.name}</div>
               <div className="text-[14px] text-ink-3">Which of their bets do you want?</div>
             </div>
           </div>
@@ -174,8 +177,8 @@ function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) 
 
           <button role="switch" aria-checked={includeSells} onClick={() => setIncludeSells(!includeSells)} className="press mt-6 flex w-full items-center justify-between rounded-[20px] bg-surface p-4 text-left">
             <span>
-              <span className="block text-[15px] font-semibold">Also tell me when they sell</span>
-              <span className="text-[13px] text-ink-3">Useful if you copy their exits too</span>
+              <span className="block text-[15px] font-semibold">Also show when they cash out early</span>
+              <span className="text-[13px] text-ink-3">On Polymarket they can sell a bet before the game ends</span>
             </span>
             <Toggle on={includeSells} />
           </button>
@@ -183,7 +186,7 @@ function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) 
           <div className="sticky bottom-0 -mx-6 mt-6 bg-gradient-to-t from-bg via-bg to-bg/0 px-6 pt-4 pb-2">
             <ErrorNote error={error} className="mb-3" />
             <Button size="lg" className="w-full" onClick={save}>
-              {existing ? "Save alerts" : mode === "all" || customEmpty ? "Follow every bet" : "Follow these bets"}
+              {existing ? "Save" : mode === "all" || customEmpty ? "Follow every bet" : "Follow these bets"}
             </Button>
             {existing && (
               <button onClick={unfollow} className="mt-3 w-full py-2 text-[15px] font-semibold text-loss">
@@ -198,44 +201,36 @@ function FollowFlow({ onClose, bettor, bettorSports, filter, existing }: Props) 
         <motion.div key="tg" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="pt-4 pb-2 text-center">
           <Burst big={first} />
           <h3 className="title mt-5 text-[26px]">{first ? "Your first bettor!" : `Following ${bettor.name}`}</h3>
-          {me?.user?.telegramLink || !me?.user ? (
-            <>
-              <p className="mx-auto mt-2 max-w-[340px] text-[16px] text-ink-2">Want {bettor.name}&apos;s next bet on your phone the second they place it?</p>
-              <a
-                href={me?.user?.telegramLink ?? undefined}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => haptic()}
-                aria-disabled={!me?.user?.telegramLink}
-                className="press aria-disabled:pointer-events-none aria-disabled:opacity-60 mt-6 flex h-[60px] w-full items-center justify-center gap-2 rounded-full bg-[#2AABEE] text-[18px] font-semibold text-white shadow-[0_12px_28px_-12px_rgba(42,171,238,.7)]"
-              >
-                <TelegramIcon /> Yes, send me their bets
-              </a>
-              <button onClick={close} className="mt-3 w-full py-2 text-[15px] font-semibold text-ink-3">
-                Not now
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="mx-auto mt-2 max-w-[340px] text-[16px] text-ink-2">{bettor.name} is in your portfolio. You&apos;ll see their new bets there, and phone alerts switch on soon.</p>
-              <Button size="lg" className="mt-6 w-full" onClick={close}>
-                Done
-              </Button>
-            </>
-          )}
+          <p className="mx-auto mt-2 max-w-[340px] text-[16px] text-ink-2">Want {bettor.name}&apos;s next bet on your phone too? Telegram sends it with the pick and the odds.</p>
+          <a
+            href={me?.user?.telegramLink ?? undefined}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => haptic()}
+            className="press mt-6 flex h-[60px] w-full items-center justify-center gap-2 rounded-full bg-[#2AABEE] text-[18px] font-semibold text-white shadow-[0_12px_28px_-12px_rgba(42,171,238,.7)]"
+          >
+            <TelegramIcon /> Yes, send me their bets
+          </a>
+          <button onClick={close} className="mt-3 w-full py-2 text-[15px] font-semibold text-ink-3">
+            Not now
+          </button>
         </motion.div>
       )}
 
       {step === "done" && (
         <motion.div key="done" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="pt-4 pb-2 text-center">
-          <Burst />
-          <h3 className="title mt-5 text-[26px]">You&apos;re set</h3>
+          <Burst big={first} />
+          <h3 className="title mt-5 text-[26px]">{existing ? "Saved" : first ? "Your first bettor!" : `Following ${bettor.name}`}</h3>
           <p className="mx-auto mt-2 max-w-[340px] text-[16px] text-ink-2">
-            {bettor.name}&apos;s {mode === "all" || customEmpty ? "bets" : "matching bets"} will land in your Telegram within seconds.
+            {bettor.name}&apos;s {mode === "all" || customEmpty ? "new bets" : "matching bets"} show up in your Portfolio as they place them.
+            {me?.user?.telegram ? " Telegram gets them too." : " Phone alerts are coming soon."}
           </p>
-          <Button size="lg" className="mt-6 w-full" onClick={close}>
-            Done
-          </Button>
+          <ButtonLink href="/app/portfolio" size="lg" className="mt-6 w-full" onClick={close}>
+            Open Portfolio
+          </ButtonLink>
+          <button onClick={close} className="mt-3 w-full py-2 text-[15px] font-semibold text-ink-3">
+            Keep browsing
+          </button>
         </motion.div>
       )}
     </AnimatePresence>

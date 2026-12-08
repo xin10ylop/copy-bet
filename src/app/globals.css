@@ -155,21 +155,31 @@ body {
 }
 
 /* Private mode: one tap hides every dollar amount (Account › Hide amounts, or the eye on Portfolio) */
+/* The amount itself is hidden (not just blurred), so screen readers and copy-paste don't get it either;
+   it keeps its width so nothing jumps, and dots take its place. */
 html[data-private] .money {
-  filter: blur(7px);
-  user-select: none;
+  visibility: hidden;
+  position: relative;
 }
-.money {
-  transition: filter 0.2s var(--ease);
+html[data-private] .money::after {
+  content: "•••" / "amount hidden";
+  visibility: visible;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  letter-spacing: 0.08em;
 }
 
 /* Images fade in from a blur instead of popping */
 .blur-in {
-  transition: filter 0.4s var(--ease), opacity 0.4s var(--ease);
+  transition: filter 0.2s var(--ease), opacity 0.2s var(--ease);
 }
 .blur-in[data-loading] {
-  filter: blur(8px);
-  opacity: 0.4;
+  filter: blur(4px);
+  opacity: 0.6;
 }
 
 .no-scrollbar {
@@ -198,5 +208,21 @@ html[data-private] .money {
   .animate-spin,
   .animate-bounce {
     animation: none !important;
+  }
+}
+
+/* Above-the-fold entrance: plays on first paint (no JavaScript needed), quickly */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--reveal-y, 28px));
+  }
+}
+.reveal-in {
+  animation: reveal-in 0.55s var(--ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-in {
+    animation: none;
   }
 }

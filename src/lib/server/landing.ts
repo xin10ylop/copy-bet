@@ -1,8 +1,9 @@
 import { db } from "./db";
 import { bettorStats, landingStats } from "./stats";
-import { withBook } from "./bets";
+import { dropHedges, liveOpenWhere, withBook } from "./bets";
 import type { PhoneAlert, PhoneBettor, PhoneCompare } from "@/components/landing/HeroPhone";
 
+/** The featured bettor's best sport vs the rest of their bets, over the last 30 days (the same window as every other number shown). */
 export interface CompareExample {
   name: string;
   address: string;
@@ -19,59 +20,99 @@ export interface LandingData {
   topProfit30d: number | null;
   /** Bettors up over the last 30 days and their combined profit (real data). */
   winners30d: { count: number; profit: number };
+  /** bettors[0] is the featured bettor; alert is their newest open bet; compare is their 30-day split. */
   phone: { bettors: PhoneBettor[]; alert: PhoneAlert | null; compare: PhoneCompare | null };
   compare: CompareExample | null;
 }
 
 let cache: { at: number; data: LandingData } | null = null;
 
-const toAlert = (p: { league: string; title: string; avgPrice: number; cost: number; bet: { selection: string; market: string; event: string } }): PhoneAlert => ({
+/** A featured bet must be recent: placed in the last FRESH_MS. */
+const FRESH_MS = 72 * 3600_000;
+/** Both sides of a split need this many settled bets in the 30 days to be worth comparing. */
+const SPLIT_MIN_BETS = 30;
+
+type Pos = Awaited<ReturnType<typeof db.openPosition.findMany>>[number];
+
+const toAlert = (p: Pos & { bet: { selection: string; market: string; event: string } }): PhoneAlert => ({
   league: p.league,
   title: p.bet.event || p.title,
   outcome: p.bet.selection,
   market: p.bet.market,
   price: p.avgPrice,
   usd: p.cost,
+  placedAt: p.entryAt.toISOString(),
 });
 
-/** Everything on the landing page comes from real, indexed Polymarket data. Cached 5 minutes. */
+/** Their newest live pick from the last 72 hours at sensible odds (not a hedge, not a game that's over). */
+async function freshPick(address: string) {
+  const rows = await db.openPosition.findMany({
+    where: { bettorId: address, avgPrice: { gt: 0.2, lt: 0.85 }, entryAt: { gte: new Date(Date.now() - FRESH_MS) }, ...liveOpenWhere() },
+    orderBy: { entryAt: "desc" },
+    take: 12,
+  });
+  // dropHedges needs every side they hold, so check against all of their live positions in those markets
+  const all = await db.openPosition.findMany({ where: { bettorId: address, eventSlug: { in: rows.map((r) => r.eventSlug) } } });
+  const ok = new Set(dropHedges(all).map((r) => r.id));
+  return rows.find((r) => ok.has(r.id)) ?? null;
+}
+
+/** Their best sport vs everything else over the last 30 days, when both sides have enough bets to mean something. */
+async function split30d(address: string) {
+  const s = await bettorStats(address, { sports: [], timing: [], timeframe: "30d" });
+  const best = s.sports.filter((x) => x.bets >= SPLIT_MIN_BETS).sort((a, z) => z.roi - a.roi)[0];
+  if (!best) return null;
+  const otherBets = s.bets - best.bets;
+  const otherStaked = s.staked - best.staked;
+  if (otherBets < SPLIT_MIN_BETS || otherStaked <= 0) return null;
+  const otherRoi = (100 * (s.profit - best.profit)) / otherStaked;
+  return { sport: best.sport, sportRoi: best.roi, sportBets: best.bets, otherRoi, otherBets };
+}
+
+/**
+ * Everything on the landing page (and in onboarding) comes from real, indexed Polymarket data, all from the
+ * last 30 days, computed once here so the same bettor never shows two different numbers. Cached 5 minutes.
+ */
 export async function getLandingData(): Promise<LandingData> {
   if (cache && Date.now() - cache.at < 5 * 60_000) return cache.data;
   try {
     const { tracked, perSport, top, winners30d } = await landingStats();
-    const alerts: PhoneAlert[] = [];
-    let compare: CompareExample | null = null;
+    // The featured bettor: this month's best who has a fresh pick to show, preferring one whose record differs by sport.
+    let star: (typeof top)[number] | null = null;
+    let pick: Pos | null = null;
+    let split: Awaited<ReturnType<typeof split30d>> = null;
     for (const b of top) {
-      const pos = await db.openPosition.findMany({ where: { bettorId: b.address, avgPrice: { gt: 0.05, lt: 0.95 } }, orderBy: { entryAt: "desc" }, take: 2 });
-      for (const p of await withBook(pos)) alerts.push(toAlert(p));
-      // A bettor whose best sport looks very different from the rest of their record.
-      const all = await bettorStats(b.address, { sports: [], timing: [], timeframe: "all" });
-      const best = all.sports.filter((s) => s.bets >= 20).sort((a, z) => z.roi - a.roi)[0];
-      if (best) {
-        const restBets = all.bets - best.bets;
-        const restStaked = all.staked - best.staked;
-        const restRoi = restStaked > 0 ? (100 * (all.profit - best.profit)) / restStaked : 0;
-        const gap = best.roi - restRoi;
-        if (restBets >= 20 && all.roi > 8 && best.roi >= 15 && gap > 10 && (!compare || gap > compare.sportRoi - compare.otherRoi)) {
-          compare = { name: b.name, address: b.address, sport: best.sport, sportRoi: best.roi, sportBets: best.bets, otherRoi: restRoi, otherBets: restBets };
-        }
+      const p = await freshPick(b.address);
+      if (!p) continue;
+      const sp = await split30d(b.address);
+      if (!star) [star, pick, split] = [b, p, sp];
+      if (sp && sp.sportRoi - sp.otherRoi > 5) {
+        [star, pick, split] = [b, p, sp];
+        break;
       }
     }
-    // The phone demo follows the bettor of the "real example" when there is one, else this month's #1.
-    const star = (compare && top.find((b) => b.address === compare!.address)) ?? top[0];
-    const ordered = star ? [star, ...top.filter((b) => b !== star)] : top;
-    // The demo's "one sport vs everything else" card uses the star's real all-time split.
-    let phoneCompare: PhoneCompare | null = compare && star && compare.address === star.address ? { sport: compare.sport, sportRoi: compare.sportRoi, otherRoi: compare.otherRoi, sportBets: compare.sportBets } : null;
-    if (!phoneCompare && star) {
-      const all = await bettorStats(star.address, { sports: [], timing: [], timeframe: "all" });
-      const best = all.sports.filter((x) => x.bets >= 10).sort((a, z) => z.roi - a.roi)[0];
-      const restStaked = best ? all.staked - best.staked : 0;
-      if (best && restStaked > 0 && all.bets - best.bets >= 10) phoneCompare = { sport: best.sport, sportRoi: best.roi, otherRoi: (100 * (all.profit - best.profit)) / restStaked, sportBets: best.bets };
-    }
-    const phoneBettors: PhoneBettor[] = ordered.slice(0, 4).map((b) => ({ address: b.address, name: b.name, profileImage: b.profileImage, roi: b.roi, profit: b.profit, winRate: b.winRate, bets: b.bets, sport: b === star && phoneCompare ? phoneCompare.sport : (b.topSports[0]?.sport ?? "other") }));
-    const starAlert = star ? await db.openPosition.findFirst({ where: { bettorId: star.address, avgPrice: { gt: 0.2, lt: 0.8 } }, orderBy: { entryAt: "desc" } }) : null;
-    const alert: PhoneAlert | null = starAlert ? toAlert((await withBook([starAlert]))[0]) : (alerts[0] ?? null);
-    const data: LandingData = { tracked, winners30d, perSport, topProfit30d: top[0]?.profit ?? null, phone: { bettors: phoneBettors, alert, compare: phoneCompare }, compare };
+    star ??= top[0] ?? null;
+    const ordered = star ? [star, ...top.filter((b) => b.address !== star!.address)] : top;
+    const phoneBettors: PhoneBettor[] = ordered.slice(0, 4).map((b) => ({
+      address: b.address,
+      name: b.name,
+      profileImage: b.profileImage,
+      roi: b.roi,
+      profit: b.profit,
+      winRate: b.winRate,
+      bets: b.bets,
+      sport: b.topSports[0]?.sport ?? "other",
+    }));
+    const alert = pick ? toAlert((await withBook([pick]))[0]) : null;
+    const compare: CompareExample | null = star && split ? { name: star.name, address: star.address, ...split } : null;
+    const data: LandingData = {
+      tracked,
+      winners30d,
+      perSport,
+      topProfit30d: top[0]?.profit ?? null,
+      phone: { bettors: phoneBettors, alert, compare: split },
+      compare,
+    };
     cache = { at: Date.now(), data };
     return data;
   } catch {

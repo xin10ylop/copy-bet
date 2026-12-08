@@ -38,7 +38,6 @@ const PROFIT: Preset[] = [
 ];
 const BETS: Preset[] = [
   { label: `${DEFAULT_MIN_BETS}+`, range: {} },
-  { label: "30+", range: { min: 30 } },
   { label: "100+", range: { min: 100 } },
   { label: "300+", range: { min: 300 } },
   { label: "1,000+", range: { min: 1000 } },

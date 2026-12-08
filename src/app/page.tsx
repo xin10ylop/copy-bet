@@ -48,22 +48,22 @@ export default async function Landing() {
           <DitherField />
           <div className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 pt-14 min-[360px]:px-6 pb-12 sm:px-12 sm:pt-20 lg:grid-cols-[1.15fr_1fr] lg:pb-16">
             <div data-dither-avoid className="text-center lg:text-left">
-              <Reveal>
+              <Reveal instant>
                 <Eyebrow>For bettors who do the research</Eyebrow>
               </Reveal>
-              <Reveal delay={0.08}>
+              <Reveal instant delay={0.08}>
                 <h1 className="display mt-5 text-[50px] text-white sm:text-[84px] lg:text-[96px]">
                   Bet like
                   <br />
                   the best.
                 </h1>
               </Reveal>
-              <Reveal delay={0.16}>
+              <Reveal instant delay={0.16}>
                 <p className="mx-auto mt-5 max-w-[520px] text-[16px] leading-[1.5] text-white/90 sm:mt-6 sm:text-[21px] sm:leading-relaxed lg:mx-0">
-                  Get an alert the second top bettors place a bet. Every record verified.
+                  Follow the best sports bettors on Polymarket and see every bet they place, live in your Portfolio.
                 </p>
               </Reveal>
-              <Reveal delay={0.24}>
+              <Reveal instant delay={0.24}>
                 <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
                   <ButtonLink href="/app" variant="lime" size="lg" className="w-full sm:w-auto">
                     Start free
@@ -72,10 +72,10 @@ export default async function Landing() {
                     See today&apos;s top bettors
                   </ButtonLink>
                 </div>
-                <p className="mt-4 text-[14px] text-white/90">Free until {FREE_UNTIL_LABEL} · No card · Works with any bookmaker</p>
+                <p className="mt-4 text-[14px] text-white/90">Free until {FREE_UNTIL_LABEL} · No card · Real-money records from Polymarket</p>
               </Reveal>
             </div>
-            <Reveal delay={0.2} y={60}>
+            <Reveal instant delay={0.2} y={60}>
               <HeroPhone bettors={d.phone.bettors} alert={d.phone.alert} compare={d.phone.compare} />
             </Reveal>
           </div>
@@ -86,9 +86,9 @@ export default async function Landing() {
       <section className="px-3 pt-10 sm:px-8 sm:pt-14">
         <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
           {[
-            { k: d.tracked ? d.tracked.toLocaleString("en-US") : "—", v: "bettors tracked" },
+            { k: d.tracked ? d.tracked.toLocaleString("en-US") : "—", v: "Polymarket bettors tracked" },
             { k: "Every bet", v: "wins and losses, on the record" },
-            { k: "Seconds", v: "from their bet to your phone" },
+            { k: "Live", v: "their new bets in your Portfolio" },
           ].map((x) => (
             <Reveal key={x.v} className="flex items-center gap-4 rounded-[24px] bg-white px-5 py-4 sm:block sm:p-6 sm:text-center">
               <div className="display num shrink-0 text-[26px] sm:text-[clamp(30px,3.6vw,44px)]">{x.k}</div>
@@ -115,7 +115,7 @@ export default async function Landing() {
             { title: "Stop guessing. See what top bettors do.", bg: "#1652f0", ink: "#ffffff", art: <ArtLeaderboard bettors={d.phone.bettors} /> },
             { title: "See their record, sport by sport.", bg: "#d4ff4f", art: <ArtSplit compare={d.phone.compare} name={d.phone.bettors[0]?.name ?? ""} /> },
             { title: "Follow only the bets you want.", bg: "#ffffff", art: <ArtFollow /> },
-            { title: "Their next bet, on your phone, in seconds.", bg: "#ffe2cc", art: <ArtAlerts alert={d.phone.alert} name={d.phone.bettors[0]?.name ?? "A top bettor"} sport={d.phone.compare?.sport ?? d.phone.bettors[0]?.sport ?? "basketball"} /> },
+            { title: "Their new bets, live in your Portfolio.", bg: "#ffe2cc", art: <ArtAlerts alert={d.phone.alert} name={d.phone.bettors[0]?.name ?? "A top bettor"} sport={d.phone.compare?.sport ?? d.phone.bettors[0]?.sport ?? "basketball"} /> },
           ]}
         />
       </div>
@@ -167,7 +167,7 @@ export default async function Landing() {
           { title: "Every bet on the record. Wins and losses.", bg: "#ffffff", art: <ArtRecord /> },
           { title: "Every market you already follow.", bg: "#ff7a59", ink: "#ffffff", art: <ArtMarkets /> },
           { title: "You see the pick. You decide what to bet.", bg: "#ece3ff", art: <ArtSlip alert={d.phone.alert} /> },
-          { title: "Get in before the odds move.", bg: "#d4ff4f", art: <ArtSpeed /> },
+          { title: "Phone alerts are coming soon.", bg: "#d4ff4f", art: <ArtSpeed /> },
         ]}
       />
 
@@ -203,7 +203,7 @@ export default async function Landing() {
               <Eyebrow>Real example</Eyebrow>
               <h2 className="display mt-5 text-[36px] sm:text-[64px]">Same bettor. Very different story.</h2>
               <p className="mt-5 max-w-[480px] text-[16px] leading-[1.5] text-ink-2 sm:text-[19px] sm:leading-relaxed">A leaderboard shows one number. CopyBet shows where each bettor is strong, sport by sport, so you follow only those bets.</p>
-              <ButtonLink href={`/app/bettor/${d.compare.address}?s=${d.compare.sport}&tf=all`} variant="brand" size="md" className="mt-8">
+              <ButtonLink href={`/app/bettor/${d.compare.address}?s=${d.compare.sport}`} variant="brand" size="md" className="mt-8">
                 See {d.compare.name}&apos;s profile
               </ButtonLink>
             </Reveal>
@@ -214,22 +214,22 @@ export default async function Landing() {
                 </span>
                 <div>
                   <div className="title text-[20px]">{d.compare.name}</div>
-                  <div className="text-[14px] text-ink-3">All-time, settled bets</div>
+                  <div className="text-[14px] text-ink-3">Last 30 days, settled bets</div>
                 </div>
               </div>
               <div className="mt-6 grid grid-cols-2 gap-2 sm:gap-3">
                 <div className="rounded-[24px] bg-win-soft p-4 sm:p-5">
                   <div className="text-[14px] font-medium text-ink-2">{sportLabel(d.compare.sport)} only</div>
                   <div className="display num mt-2 text-[32px] text-win sm:text-[52px]">{formatPct(d.compare.sportRoi)}</div>
-                  <div className="text-[14px] text-ink-2">ROI · {d.compare.sportBets} bets</div>
+                  <div className="text-[14px] text-ink-2">ROI · {d.compare.sportBets.toLocaleString("en-US")} bets</div>
                 </div>
                 <div className="rounded-[24px] bg-surface-2 p-4 sm:p-5">
                   <div className="text-[14px] font-medium text-ink-2">Everything else</div>
                   <div className={`display num mt-2 text-[32px] sm:text-[52px] ${d.compare.otherRoi >= 0 ? "text-ink" : "text-loss"}`}>{formatPct(d.compare.otherRoi)}</div>
-                  <div className="text-[14px] text-ink-2">ROI · {d.compare.otherBets} bets</div>
+                  <div className="text-[14px] text-ink-2">ROI · {d.compare.otherBets.toLocaleString("en-US")} bets</div>
                 </div>
               </div>
-              <p className="mt-5 text-[15px] text-ink-2">Follow only their {sportLabel(d.compare.sport)} bets with one tap. Their other bets never reach your phone.</p>
+              <p className="mt-5 text-[15px] text-ink-2">Follow only their {sportLabel(d.compare.sport)} bets with one tap. Their other bets stay out of your Portfolio.</p>
             </Reveal>
           </div>
         </section>
@@ -259,7 +259,7 @@ export default async function Landing() {
             <Reveal delay={0.1} className="rounded-[32px] bg-brand p-7 text-white sm:p-10">
               <div className="text-[15px] font-semibold text-white/90">If you start today</div>
               <ul className="mt-6 space-y-4 text-[16px] sm:space-y-5 sm:text-[19px]">
-                {["You see what top bettors do, the second they do it.", "Every pick you follow has a verified record behind it.", "You decide every bet with data, not guesses."].map((t) => (
+                {["You see what top bettors bet, as they bet it.", "Every pick you follow has a real-money record behind it.", "You decide every bet with data, not guesses."].map((t) => (
                   <li key={t} className="flex gap-3">
                     <Check on="lime" />
                     {t}
@@ -290,7 +290,7 @@ export default async function Landing() {
               <span className="text-white/90">No card. Nothing to cancel.</span>
             </div>
             <ul className="mt-6 grid gap-3 text-[15px] sm:grid-cols-2 sm:text-[17px]">
-              {["See every bettor's full record", "Follow as many bettors as you like", "Their bets on Telegram within seconds", "Choose exactly which bets you get", "Filters and saved searches", "Works with any bookmaker"].map((t) => (
+              {["See every bettor's full record", "Follow as many bettors as you like", "Their new bets, live in your Portfolio", "Choose exactly which bets you see", "Filters and saved searches", "Phone alerts, as soon as they're ready"].map((t) => (
                 <li key={t} className="flex gap-3">
                   <Check on="lime" /> {t}
                 </li>

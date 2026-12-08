@@ -1,6 +1,6 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getJson, peek, remember } from "@/lib/client/api";
 import { LoadError } from "@/components/ui/LoadError";
 import { Delayed } from "@/components/ui/Delayed";
@@ -91,6 +91,17 @@ export function Discover() {
   const rules = activeRuleCount(filter) - (filter.sports.length ? 1 : 0);
   const chips = describeFilter({ ...filter, sports: [] }, sportLabel);
   const title = filter.sports.length === 1 ? `${sportLabel(filter.sports[0])} bettors` : filter.sports.length ? "Your sports" : "Top sports bettors";
+  // Opened on a sport (e.g. from the landing page): bring its chip into view instead of leaving it off-screen.
+  const chipRow = useRef<HTMLDivElement>(null);
+  const firstSport = filter.sports[0];
+  useEffect(() => {
+    const row = chipRow.current;
+    const on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !on || !firstSport) return;
+    const r = row.getBoundingClientRect();
+    const c = on.getBoundingClientRect();
+    row.scrollTo({ left: Math.max(0, row.scrollLeft + c.left - r.left - r.width / 2 + c.width / 2), behavior: "instant" as ScrollBehavior });
+  }, [firstSport]);
   const profileHref = (address: string) => `/app/bettor/${address}${key ? `?${key}` : ""}`;
 
   return (
@@ -101,19 +112,21 @@ export function Discover() {
         <Link href="/" aria-label="CopyBet home" className="press flex h-11 min-w-11 items-center">
           <LogoMark size={36} follow />
         </Link>
-        <Link href="/app/account" className={clsx("press flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold", me?.user?.telegram ? "bg-win-soft text-win" : "bg-surface text-ink")}>
-          <span className={clsx("h-2 w-2 rounded-full", me?.user?.telegram ? "bg-win" : "bg-ink-3")} />
-          {me?.user?.telegram ? "Alerts on" : "Alerts off"}
-        </Link>
+        {me && me.follows.length > 0 && (
+          <Link href="/app/portfolio" className="press flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-[14px] font-semibold text-ink">
+            <span className="h-2 w-2 rounded-full bg-win" />
+            Following {me.follows.length}
+          </Link>
+        )}
       </header>
 
       <motion.h1 key={title} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="display mt-6 text-[40px] sm:text-[48px]">
         {title}
       </motion.h1>
-      <p className="mt-2 text-[16px] text-ink-2">Ranked by real, settled results · {filter.timeframe === "all" ? "all time" : `last ${TIMEFRAMES.find((t) => t.key === filter.timeframe)?.long}`}.</p>
+      <p className="mt-2 text-[16px] text-ink-2">Real results on settled Polymarket bets, 30+ bets each · {filter.timeframe === "all" ? "all time" : `last ${TIMEFRAMES.find((t) => t.key === filter.timeframe)?.long}`}.</p>
 
       {/* Sport chips */}
-      <div className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
+      <div ref={chipRow} className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
         <SportPill on={!filter.sports.length} onClick={() => toggleSport(null)} label="All" />
         {SPORTS.map((s) => (
           <SportPill key={s.key} on={filter.sports.includes(s.key)} onClick={() => toggleSport(s.key)} label={s.label} sport={s.key} />

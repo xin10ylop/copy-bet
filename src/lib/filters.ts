@@ -47,7 +47,10 @@ export interface BettorFilter {
   sort: SortKey;
 }
 
-export const DEFAULT_MIN_BETS = 10;
+/** Rankings only include bettors with at least this many settled bets in the period (unless a filter says otherwise)… */
+export const DEFAULT_MIN_BETS = 30;
+/** …and at least this many wins, so one lucky long shot can't top a list. */
+export const MIN_WINS = 5;
 
 export function emptyFilter(): BettorFilter {
   return { sports: [], timeframe: "30d", timing: [], roi: {}, winRate: {}, profit: {}, bets: {}, followers: {}, hasOpen: false, sort: "roi" };

@@ -83,7 +83,7 @@ export default function PortfolioPage() {
             <Mascot size={88} animate />
           </div>
           <h2 className="title mt-5 text-[24px]">Your first bettor goes here</h2>
-          <p className="mx-auto mt-2 max-w-[320px] text-[16px] text-ink-2">Pick someone with a record you trust. Every bet they place will show up here, live.</p>
+          <p className="mx-auto mt-2 max-w-[320px] text-[16px] text-ink-2">Pick someone with a record you trust. Every bet they place will show up here, live. Phone alerts are coming soon.</p>
           <ButtonLink href="/app" size="lg" className="mt-6">
             Find bettors
           </ButtonLink>
@@ -101,7 +101,7 @@ export default function PortfolioPage() {
         </button>
       </div>
       <p className="mt-2 text-[16px] text-ink-2">
-        {follows.length} bettor{follows.length === 1 ? "" : "s"} · {me?.user?.telegram ? "alerts on" : "alerts off"}
+        {follows.length} bettor{follows.length === 1 ? "" : "s"} · their new bets show up here as they place them
       </p>
 
       {!me?.user?.telegram && me?.user?.telegramLink && (
@@ -138,7 +138,7 @@ export default function PortfolioPage() {
             ) : feed.length === 0 ? (
               <div className="rounded-[22px] bg-surface p-6 text-center">
                 <div className="text-[16px] font-semibold">Quiet for now</div>
-                <p className="mt-1 text-[15px] text-ink-2">Your bettors haven&apos;t placed a sports bet recently. The moment they do, it shows up here.</p>
+                <p className="mt-1 text-[15px] text-ink-2">Your bettors haven&apos;t placed a matching sports bet recently. The moment they do, it shows up here.</p>
               </div>
             ) : (
               <AnimatePresence initial={false}>
@@ -154,7 +154,7 @@ export default function PortfolioPage() {
                         <SportIcon sport={it.sport} size={14} /> <span className="truncate">{it.bet.market} · {it.bet.event || leagueLabel(it.league)}</span>
                       </div>
                       <div className="mt-1.5 flex items-center gap-2">
-                        <span className={clsx("rounded-full px-2 py-0.5 text-[11px] font-bold", it.side === "BUY" ? "bg-win-soft text-win" : "bg-loss-soft text-loss")}>{it.side === "BUY" ? "BET" : "CASHED OUT"}</span>
+                        <span className={clsx("rounded-full px-2 py-0.5 text-[11px] font-bold", it.side === "BUY" ? "bg-win-soft text-win" : "bg-loss-soft text-loss")}>{it.side === "BUY" ? "BET" : "SOLD EARLY"}</span>
                         <span className="flex min-w-0 items-baseline gap-1.5 text-[15px] font-semibold">
                           <span className="min-w-0 truncate">{it.bet.selection}</span>
                           {it.side === "BUY" && <span className="num shrink-0 text-ink-3">@ {formatOdds(it.price)}</span>}
@@ -190,11 +190,13 @@ export default function PortfolioPage() {
                     <span className="text-ink-3">›</span>
                   </Link>
                   <div className="mt-3 flex gap-2">
-                    <button onClick={() => mute(f.address, muted ? 0 : 24)} className={clsx("press h-9 flex-1 rounded-full text-[13px] font-semibold", muted ? "bg-lime text-on-lime" : "bg-surface-2")}>
-                      {muted ? "Muted · unmute" : "Mute 24h"}
-                    </button>
-                    <Link href={`/app/bettor/${f.address}`} className="press flex h-9 flex-1 items-center justify-center rounded-full bg-surface-2 text-[13px] font-semibold">
-                      Edit alerts
+                    {me?.user?.telegram && (
+                      <button onClick={() => mute(f.address, muted ? 0 : 24)} className={clsx("press h-10 flex-1 rounded-full text-[13px] font-semibold", muted ? "bg-lime text-on-lime" : "bg-surface-2")}>
+                        {muted ? "Alerts muted · unmute" : "Mute alerts 24h"}
+                      </button>
+                    )}
+                    <Link href={`/app/bettor/${f.address}?edit=1`} className="press flex h-10 flex-1 items-center justify-center rounded-full bg-surface-2 text-[13px] font-semibold">
+                      Change which bets
                     </Link>
                   </div>
                 </div>

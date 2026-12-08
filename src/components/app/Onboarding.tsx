@@ -7,7 +7,6 @@ import { SportIcon } from "../SportIcon";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Confetti } from "../ui/Confetti";
-import { TelegramIcon } from "./FollowSheet";
 import { useMe } from "./MeProvider";
 import type { BettorRowData } from "./BettorCard";
 import type { PhoneAlert, PhoneBettor } from "../landing/HeroPhone";
@@ -17,16 +16,18 @@ import { getJson } from "@/lib/client/api";
 import { haptic } from "@/lib/client/feel";
 import { useFocusTrap } from "@/lib/client/focus";
 import { FREE_UNTIL_LABEL } from "@/lib/plan";
+import { timeAgo } from "@/lib/time";
+import { useNow } from "@/lib/client/useNow";
 import { ErrorNote } from "../ui/ErrorNote";
 
 /*
  * Onboarding, built from what the best apps do:
  * - the first screen is an action with real data (tap a live bet) and the "aha" happens inside onboarding;
  * - goal → "you're in the right place" → why → we say their reason back and promise a plan;
- * - one question per screen, the easiest first, sensible answers preselected, pictures where they help;
+ * - one question per screen, the easiest first, nothing answered for them, pictures where they help;
  * - a progress bar that moves fast early (and "almost done" near the end);
- * - they customize the plan, watch it being built, see it (the rest blurred), and commit by following;
- * - alerts are asked as "Yes, send me their bets", and sign-in comes last, as a sheet.
+ * - they customize the plan, watch it being built, see it, and commit by following;
+ * - sign-in comes last, as a sheet. Skip (or Escape) leaves at any point.
  * Never asks for a name. Everything shown is real.
  */
 
@@ -39,7 +40,7 @@ interface Welcome {
 
 const GOALS = [
   { key: "find", label: "Find bettors who actually win" },
-  { key: "fast", label: "Get their bets before the odds move" },
+  { key: "fast", label: "See their bets as soon as they place them" },
   { key: "check", label: "Check if a tipster is for real" },
   { key: "sharp", label: "Get sharper in my own sport" },
 ];
@@ -53,17 +54,19 @@ const WHYS = [
 // answers from the landing page quiz carry over
 const FROM_QUIZ: Record<string, string> = { gut: "lose", streaky: "income", sharp: "fun" };
 
-type Step = "aha" | "goal" | "right" | "why" | "echo" | "sport" | "timing" | "build" | "plan" | "alerts" | "save";
+type Step = "aha" | "goal" | "right" | "why" | "echo" | "sport" | "timing" | "build" | "plan" | "save";
 
 export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | null; onDone: (r: { sport: SportKey | null; timing: TimingKey[] }) => void }) {
   const { me, refresh, patchFollows, signIn } = useMe();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>("aha");
   const [welcome, setWelcome] = useState<Welcome | null>(null);
-  const [goals, setGoals] = useState<string[]>(["find"]);
-  const [why, setWhy] = useState("lose");
+  const [goals, setGoals] = useState<string[]>([]);
+  const [why, setWhy] = useState<string | null>(null);
   const [sport, setSport] = useState<SportKey | null>(presetSport);
+  const [sportPicked, setSportPicked] = useState(!!presetSport);
   const [timing, setTiming] = useState<TimingKey[]>([]);
+  const [timingPicked, setTimingPicked] = useState(false);
   const [plan, setPlan] = useState<BettorRowData[] | null>(null);
   const [followed, setFollowed] = useState<string | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
@@ -90,7 +93,8 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
       // eslint-disable-next-line react-hooks/set-state-in-effect -- carry the landing-page answer over
       if (q && FROM_QUIZ[q]) setWhy(FROM_QUIZ[q]);
     } catch {}
-    if (seen) return;
+    // Links from the landing page (a sport, a ranking) go straight to what they asked for.
+    if (seen || location.search.length > 1) return;
     setOpen(true);
     getJson<Welcome>("/api/welcome", { retries: 1 })
       .then(setWelcome)
@@ -116,7 +120,6 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
   const flow: Step[] = ["aha", "goal", "right", "why", "echo"];
   if (!presetSport) flow.push("sport");
   flow.push("timing", "build", "plan");
-  if (followed && me?.user?.telegramLink && !me.user.telegram) flow.push("alerts");
   if (!me?.user?.signedIn) flow.push("save");
   const at = flow.indexOf(step);
   // goal gradient: early taps move the bar a lot, so finishing feels close
@@ -134,9 +137,9 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
       localStorage.setItem("cb_onboarded", "1");
     } catch {}
     setOpen(false);
-    fetch("/api/me", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ goal: [...goals, why].join(",").slice(0, 40), ...(sport ? { favoriteSport: sport } : {}) }) }).catch(() => {});
+    fetch("/api/me", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ goal: [...goals, why].filter(Boolean).join(",").slice(0, 40), ...(sport ? { favoriteSport: sport } : {}) }) }).catch(() => {});
     onDone({ sport, timing });
-    if (thenSignIn) setTimeout(() => signIn({ title: "Save your plan", sub: "Sign in so your bettors and picks are kept, on this phone and any other." }), 350);
+    if (thenSignIn) setTimeout(() => signIn({ title: "Save your plan", sub: "Sign in so your bettors and picks are kept, here and on any other device." }), 350);
   };
 
   const follow = async (b: BettorRowData) => {
@@ -153,8 +156,33 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
     return true;
   };
 
+  // Skip: leave now, keep whatever they've done (a follow stays), and show Discover as it is.
+  const skip = () => {
+    try {
+      localStorage.setItem("cb_onboarded", "1");
+    } catch {}
+    setOpen(false);
+  };
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      try {
+        localStorage.setItem("cb_onboarded", "1");
+      } catch {}
+      setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
   if (!open) return null;
   const echo = WHYS.find((w) => w.key === why)?.echo ?? WHYS[0].echo;
+  const skipButton = (
+    <button onClick={skip} className="press -mr-2 h-10 rounded-full px-3 text-[15px] font-semibold text-ink-2">
+      Skip
+    </button>
+  );
 
   return (
     <motion.div ref={dialog} tabIndex={-1} className="app-theme fixed inset-0 z-[45] overflow-y-auto overscroll-contain bg-bg text-ink outline-none" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal aria-label="Welcome to CopyBet">
@@ -169,12 +197,12 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
               <motion.div className="h-full rounded-full bg-brand" animate={{ width: `${progress * 100}%` }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} />
             </div>
-            <span className="w-10" />
+            {skipButton}
           </div>
         )}
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={step} className="flex flex-1 flex-col" initial={{ opacity: 0, x: 28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -28 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}>
-            {step === "aha" && <Aha welcome={welcome} onNext={next} />}
+            {step === "aha" && <Aha welcome={welcome} onNext={next} onSkip={skip} />}
 
             {step === "goal" && (
               <Screen hero={<Hero />} title="What's on your mind?" sub="I want to… (pick all that fit)" cta="Continue" disabled={!goals.length} onNext={next}>
@@ -207,7 +235,7 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
             )}
 
             {step === "why" && (
-              <Screen hero={<Hero />} title="Why does that matter to you?" sub="Pick the one that sounds most like you." cta="Continue" onNext={next}>
+              <Screen hero={<Hero />} title="Why does that matter to you?" sub="Pick the one that sounds most like you." cta="Continue" disabled={!why} onNext={next}>
                 <div className="space-y-2">
                   {WHYS.map((w) => (
                     <Option key={w.key} on={why === w.key} onClick={() => (haptic(), setWhy(w.key))}>
@@ -223,14 +251,14 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
             )}
 
             {step === "sport" && (
-              <Screen title="Which sport do you bet on most?" sub="We'll find the best bettors there first." cta="Continue" onNext={next}>
+              <Screen title="Which sport do you bet on most?" sub="We'll find the best bettors there first." cta="Continue" disabled={!sportPicked} onNext={next}>
                 <div className="grid grid-cols-3 gap-2">
                   {SPORTS.map((s) => (
                     <button
                       key={s.key}
-                      onClick={() => (haptic(), setSport(s.key))}
-                      aria-pressed={sport === s.key}
-                      className={clsx("press flex aspect-square flex-col items-start justify-between rounded-[22px] p-3 text-left ring-[3px] transition-shadow duration-200", sport === s.key ? "ring-brand-ink" : "ring-transparent")}
+                      onClick={() => (haptic(), setSport(s.key), setSportPicked(true))}
+                      aria-pressed={sportPicked && sport === s.key}
+                      className={clsx("press flex aspect-square flex-col items-start justify-between rounded-[22px] p-3 text-left ring-[3px] transition-shadow duration-200", sportPicked && sport === s.key ? "ring-brand-ink" : "ring-transparent")}
                       style={{ background: s.tile, color: s.ink }}
                     >
                       <SportIcon sport={s.key} size={26} />
@@ -239,7 +267,7 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
                   ))}
                 </div>
                 <div className="mt-2">
-                  <Option on={sport === null} onClick={() => (haptic(), setSport(null))}>
+                  <Option on={sportPicked && sport === null} onClick={() => (haptic(), setSport(null), setSportPicked(true))}>
                     A bit of everything
                   </Option>
                 </div>
@@ -247,13 +275,13 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
             )}
 
             {step === "timing" && (
-              <Screen badge="Almost done" title="When do you usually place your bets?" sub="Pick any. We'll match bettors who bet the same way." cta="Continue" onNext={next}>
+              <Screen badge="Almost done" title="When do you usually place your bets?" sub="Pick any. We'll match bettors who bet the same way." cta="Continue" disabled={!timingPicked} onNext={next}>
                 <div className="space-y-2">
-                  <Option multi on={!timing.length} onClick={() => (haptic(), setTiming([]))}>
+                  <Option multi on={timingPicked && !timing.length} onClick={() => (haptic(), setTiming([]), setTimingPicked(true))}>
                     Any time, it depends
                   </Option>
                   {TIMINGS.filter((t) => t.key !== "futures").map((t) => (
-                    <Option key={t.key} multi on={timing.includes(t.key)} hint={t.hint} onClick={() => (haptic(), setTiming((l) => (l.includes(t.key) ? l.filter((x) => x !== t.key) : [...l, t.key])))}>
+                    <Option key={t.key} multi on={timing.includes(t.key)} hint={t.hint} onClick={() => (haptic(), setTimingPicked(true), setTiming((l) => (l.includes(t.key) ? l.filter((x) => x !== t.key) : [...l, t.key])))}>
                       {t.label}
                     </Option>
                   ))}
@@ -265,22 +293,11 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
 
             {step === "plan" && <Plan plan={plan ?? []} sport={sport} followed={followed} onFollow={follow} onNext={next} />}
 
-            {step === "alerts" && (
-              <Screen hero={<Hero mood="happy" />} title={`Want ${followed}'s next bet the second it's placed?`} sub="We'll send it to Telegram, with the pick and the odds, so you can bet before the price moves." cta="" onNext={next}>
-                <a href={me?.user?.telegramLink ?? undefined} target="_blank" rel="noreferrer" onClick={() => setTimeout(next, 600)} className="press flex h-[60px] w-full items-center justify-center gap-2 rounded-full bg-[#2AABEE] text-[18px] font-semibold text-white shadow-[0_12px_28px_-12px_rgba(42,171,238,.7)]">
-                  <TelegramIcon /> Yes, send me their bets
-                </a>
-                <button onClick={next} className="mt-2 w-full py-3 text-[15px] font-semibold text-ink-3">
-                  Not now
-                </button>
-              </Screen>
-            )}
-
             {step === "save" && (
               <Screen
                 hero={<Hero mood="happy" />}
                 title="Don't lose your plan"
-                sub={`You picked your goals, ${sport ? sportLabel(sport) : "your sports"} and how you bet${followed ? `, and you follow ${followed}` : ""}. Without an account, all of it lives on this phone only.`}
+                sub={`You picked your goals, ${sport ? sportLabel(sport) : "your sports"} and how you bet${followed ? `, and you follow ${followed}` : ""}. Without an account, all of it is saved in this browser only.`}
                 cta="Save my plan"
                 onNext={() => finish(true)}
                 secondary={{ label: "Not now", onClick: () => finish() }}
@@ -357,8 +374,9 @@ function Option({ on, multi, hint, onClick, children }: { on: boolean; multi?: b
 }
 
 /** Screen one is an action, not a question: a real bet from a top bettor arrives; tap it to see who placed it. */
-function Aha({ welcome, onNext }: { welcome: Welcome | null; onNext: () => void }) {
+function Aha({ welcome, onNext, onSkip }: { welcome: Welcome | null; onNext: () => void; onSkip: () => void }) {
   const [opened, setOpened] = useState(false);
+  const now = useNow();
   const calm = useReducedMotion();
   const { star, alert } = welcome ?? { star: null, alert: null };
   const live = !!(star && alert);
@@ -368,6 +386,9 @@ function Aha({ welcome, onNext }: { welcome: Welcome | null; onNext: () => void 
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_10%,rgba(212,255,79,.28),transparent_55%)]" />
         <div className="relative flex items-center justify-center gap-2 text-[14px] font-semibold text-white/90">
           <Mascot size={26} variant="white" /> CopyBet
+          <button onClick={onSkip} className="press absolute -top-2 right-0 h-10 rounded-full px-3 text-[15px] font-semibold text-white">
+            Skip
+          </button>
         </div>
         <div className="relative mt-6 min-h-[132px]">
           {welcome === null ? (
@@ -386,7 +407,7 @@ function Aha({ welcome, onNext }: { welcome: Welcome | null; onNext: () => void 
                 <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#1652f0]">
                   <Mascot size={14} variant="white" />
                 </span>
-                COPYBET <span className="ml-auto font-medium">now</span>
+                COPYBET <span className="ml-auto font-medium">{now ? timeAgo(Date.parse(alert.placedAt), now) : ""}</span>
               </div>
               <div className="mt-2 text-[15px] font-semibold">🟢 New bet · {star.name}</div>
               <div className="mt-0.5 text-[17px] font-bold">
@@ -411,8 +432,8 @@ function Aha({ welcome, onNext }: { welcome: Welcome | null; onNext: () => void 
         <AnimatePresence mode="wait" initial={false}>
           {live && !opened ? (
             <motion.div key="ask" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-              <h1 className="title text-[30px] leading-[1.1]">A top bettor just placed this bet</h1>
-              <p className="mt-2 text-[16px] text-ink-2">Tap the alert to see who&apos;s behind it.</p>
+              <h1 className="title text-[30px] leading-[1.1]">A top bettor placed this bet</h1>
+              <p className="mt-2 text-[16px] text-ink-2">Tap the bet to see who&apos;s behind it.</p>
             </motion.div>
           ) : live && opened ? (
             <motion.div key="reveal" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
@@ -429,12 +450,12 @@ function Aha({ welcome, onNext }: { welcome: Welcome | null; onNext: () => void 
                 <Stat label="Win rate" value={<Roll to={star.winRate} format={(n) => `${Math.round(n)}%`} />} />
               </div>
               <h1 className="title mt-6 text-[26px] leading-[1.15]">That&apos;s CopyBet.</h1>
-              <p className="mt-2 text-[16px] text-ink-2">Real money, settled bets, every record checked. Follow bettors like this and their bets land on your phone the second they place them.</p>
+              <p className="mt-2 text-[16px] text-ink-2">Real money, settled bets on Polymarket. Follow bettors like this and every new bet they place shows up in your Portfolio.</p>
             </motion.div>
           ) : (
             <motion.div key="plain" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <h1 className="title text-[30px] leading-[1.1]">Bet like the best</h1>
-              <p className="mt-2 text-[16px] text-ink-2">See every top bettor&apos;s real record, and get their bets the second they place them.</p>
+              <p className="mt-2 text-[16px] text-ink-2">See the real record of Polymarket&apos;s best sports bettors, and every new bet they place.</p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -442,7 +463,7 @@ function Aha({ welcome, onNext }: { welcome: Welcome | null; onNext: () => void 
 
       <div className="sticky bottom-0 bg-gradient-to-t from-bg via-bg to-bg/0 px-5 pt-6 pb-[max(20px,env(safe-area-inset-bottom))]">
         <Button size="lg" className="w-full" onClick={onNext} disabled={welcome === null || (live && !opened)}>
-          {live && !opened ? "Tap the alert above" : "Find my bettors"}
+          {live && !opened ? "Tap the bet above" : "Find my bettors"}
         </Button>
       </div>
     </div>
@@ -521,7 +542,7 @@ function Build({ tracked, sport, timing, ready, onDone }: { tracked: number; spo
   );
 }
 
-/** The plan: the top bettor in full, the rest blurred until they're in the app (curiosity gap). Following is the commitment. */
+/** The plan: their top bettors, in full. Following the first is the commitment. */
 function Plan({ plan, sport, followed, onFollow, onNext }: { plan: BettorRowData[]; sport: SportKey | null; followed: string | null; onFollow: (b: BettorRowData) => Promise<boolean>; onNext: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -543,8 +564,8 @@ function Plan({ plan, sport, followed, onFollow, onNext }: { plan: BettorRowData
         <p className="mt-2 text-[16px] text-ink-2">{top ? "Ranked by real profit on settled bets, matched to how you bet." : "Not many bettors match all of your picks this month, so we'll show you the closest ones in the app."}</p>
         <div className="mt-6 space-y-2">
           {plan.map((b, i) => (
-            <div key={b.address} className={clsx("relative overflow-hidden rounded-[24px] bg-surface p-4", i > 0 && "select-none")} aria-hidden={i > 0}>
-              <div className={clsx("flex items-center gap-3", i > 0 && "blur-[6px]")}>
+            <div key={b.address} className="relative overflow-hidden rounded-[24px] bg-surface p-4">
+              <div className="flex items-center gap-3">
                 <div className="relative">
                   <Avatar address={b.address} src={b.profileImage} name={b.name} size={48} />
                   <span className="num absolute -bottom-1 -left-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-ink px-1.5 text-[11px] font-bold text-bg ring-2 ring-surface">{i + 1}</span>
@@ -560,11 +581,6 @@ function Plan({ plan, sport, followed, onFollow, onNext }: { plan: BettorRowData
                   <div className="num text-[13px] text-ink-3">{formatPct(b.roi)} return</div>
                 </div>
               </div>
-              {i > 0 && (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="flex items-center gap-1.5 rounded-full bg-bg/90 px-3 py-1.5 text-[13px] font-semibold text-ink-2 shadow-[0_6px_16px_-8px_rgba(16,23,58,.3)]">🔒 Unlocks in the app</span>
-                </div>
-              )}
             </div>
           ))}
         </div>

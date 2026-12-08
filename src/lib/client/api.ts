@@ -63,7 +63,7 @@ export const remember = (url: string, data: unknown) => cache.set(url, { at: Dat
  * than maxAgeMs. An error only replaces the screen when there is nothing to show.
  */
 export function useApi<T>(url: string | null, maxAgeMs = 60_000) {
-  const [state, setState] = useState<{ url: string | null; data: T | null; error: string | null }>(() => ({ url, data: url ? (peek<T>(url)?.data ?? null) : null, error: null }));
+  const [state, setState] = useState<{ url: string | null; data: T | null; error: string | null; retryable?: boolean }>(() => ({ url, data: url ? (peek<T>(url)?.data ?? null) : null, error: null }));
   const [tick, setTick] = useState(0);
   if (state.url !== url) {
     // new URL: show its cached copy (or nothing) right away, without a stale flash of the previous one
@@ -76,7 +76,7 @@ export function useApi<T>(url: string | null, maxAgeMs = 60_000) {
     let cancelled = false;
     load<T>(url)
       .then((data) => !cancelled && setState({ url, data, error: null }))
-      .catch((e: Error) => !cancelled && setState((s) => (s.url === url && s.data ? s : { url, data: null, error: e.message || failMessage() })));
+      .catch((e: Error) => !cancelled && setState((s) => (s.url === url && s.data ? s : { url, data: null, error: e.message || failMessage(), retryable: !(e instanceof ApiError) || e.retryable })));
     return () => {
       cancelled = true;
     };
@@ -86,5 +86,5 @@ export function useApi<T>(url: string | null, maxAgeMs = 60_000) {
     setState((s) => ({ ...s, error: null }));
     setTick((t) => t + 1);
   }, [url]);
-  return { data: state.url === url ? state.data : null, error: state.url === url ? state.error : null, reload };
+  return { data: state.url === url ? state.data : null, error: state.url === url ? state.error : null, retryable: state.retryable !== false, reload };
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { FilterPanel, useMatchCount } from "@/components/app/FilterPanel";
@@ -11,6 +11,9 @@ import { useMe } from "@/components/app/MeProvider";
 import { type BettorFilter, describeFilter, emptyFilter, filterToParams, paramsToFilter } from "@/lib/filters";
 import { sportLabel } from "@/lib/sports";
 import { ErrorNote } from "@/components/ui/ErrorNote";
+import { Avatar } from "@/components/ui/Avatar";
+
+type Hit = { address: string; name: string; profileImage: string | null; tracked: boolean; flagged: boolean };
 
 const READY: { name: string; sub: string; color: string; f: Partial<BettorFilter> }[] = [
   { name: "NFL sharps", sub: "30d ROI 10%+, 30+ bets", color: "#DDE6FF", f: { sports: ["football"], roi: { min: 10 }, bets: { min: 30 } } },
@@ -35,16 +38,33 @@ export default function SearchPage() {
   const [saving, setSaving] = useState(false);
   const [removed, setRemoved] = useState<string[]>([]);
   const n = useMatchCount(f);
+  const query = wallet.trim();
+  const isId = /0x[0-9a-fA-F]{40}/.test(query);
+  const nameQuery = !isId && query.length >= 2 ? query : "";
+  const [hits, setHits] = useState<{ q: string; results: Hit[] } | null>(null);
+  useEffect(() => {
+    if (!nameQuery) return;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`/api/bettors/find?q=${encodeURIComponent(nameQuery)}`, { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : { results: [] }))
+        .then((j: { results: Hit[] }) => setHits({ q: nameQuery, results: j.results }))
+        .catch(() => {});
+    }, 250);
+    return () => (clearTimeout(t), ctrl.abort());
+  }, [nameQuery]);
+  const shown = nameQuery && hits?.q === nameQuery ? hits.results : null;
   const go = (x: BettorFilter) => router.push(`/app?${filterToParams(x)}`);
 
   const lookup = (e: React.FormEvent) => {
     e.preventDefault();
     const m = wallet.match(/0x[0-9a-fA-F]{40}/);
     if (m) return router.push(`/app/bettor/${m[0].toLowerCase()}`);
+    if (shown?.length) return router.push(`/app/bettor/${shown[0].address}`);
     setLookupError(
-      wallet.trim()
-        ? "We couldn't find a bettor ID in that, so there's nothing to open yet. On Polymarket, open their profile, copy the link from the address bar and paste it here."
-        : "There's nothing here to look up yet. Paste a bettor's Polymarket profile link, then tap Open.",
+      query.length >= 2
+        ? `No Polymarket bettor matches "${query}". Check the spelling, or paste their Polymarket profile link instead.`
+        : "Type a bettor's name, or paste their Polymarket profile link.",
     );
   };
 
@@ -87,10 +107,9 @@ export default function SearchPage() {
         <input
           value={wallet}
           onChange={(e) => (setWallet(e.target.value), setLookupError(null))}
-          placeholder="Paste a bettor ID or profile link"
-          aria-label="Bettor ID or profile link"
+          placeholder="Bettor name or Polymarket link"
+          aria-label="Bettor name, ID or Polymarket profile link"
           type="search"
-          inputMode="url"
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -105,6 +124,23 @@ export default function SearchPage() {
         )}
       </form>
       <ErrorNote error={lookupError} className="mt-2" />
+      {shown && (
+        <div className="mt-2 overflow-hidden rounded-[22px] bg-surface" aria-live="polite">
+          {shown.length ? (
+            shown.map((h) => (
+              <Link key={h.address} href={`/app/bettor/${h.address}`} className="press flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
+                <Avatar address={h.address} src={h.profileImage} name={h.name} size={36} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[16px] font-semibold">{h.name}</div>
+                  <div className="truncate text-[13px] text-ink-3">{h.flagged ? "Often bets both sides · not ranked" : h.tracked ? "Sports bettor on Polymarket" : "Polymarket account · record loads when you open it"}</div>
+                </div>
+              </Link>
+            ))
+          ) : (
+            <div className="px-5 py-4 text-[15px] text-ink-3">No Polymarket bettor named &ldquo;{nameQuery}&rdquo;. Try another spelling, or paste their profile link.</div>
+          )}
+        </div>
+      )}
 
       {me?.searches.filter((s) => !removed.includes(s.id)).length ? (
         <section className="mt-8">

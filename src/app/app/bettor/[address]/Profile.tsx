@@ -24,10 +24,13 @@ export function Profile({ address }: { address: string }) {
   const router = useRouter();
   const filter = useMemo(() => paramsToFilter(sp), [sp]);
   const key = filterToParams(filter).toString();
-  const { data, error, reload } = useApi<Data>(`/api/bettors/${address}?${key}`, 60_000);
+  const valid = /^0x[0-9a-f]{40}$/.test(address);
+  const { data, error, retryable, reload } = useApi<Data>(valid ? `/api/bettors/${address}?${key}` : null, 60_000);
   const [scope, setScope] = useState<"filter" | "all">("filter");
-  const [followOpen, setFollowOpen] = useState(false);
   const following = useFollowing(address);
+  // "Change which bets" in Portfolio links here with ?edit=1: open the sheet straight away.
+  const [followOpen, setFollowOpen] = useState(() => sp.get("edit") === "1");
+  const followers = following ? Math.max(data?.followers ?? 0, 1) : (data?.followers ?? 0);
 
   const setParams = (patch: Record<string, string | null>) => {
     const p = new URLSearchParams(sp);
@@ -38,7 +41,8 @@ export function Profile({ address }: { address: string }) {
     router.replace(`/app/bettor/${address}${p.toString() ? `?${p}` : ""}`, { scroll: false });
   };
 
-  if (error && !data) return <ErrorState message={error} onRetry={reload} />;
+  if (!valid) return <ErrorState message="This link doesn't contain a valid bettor ID, so there's no record to show. Find a bettor in Discover or Search instead." retryable={false} onRetry={reload} />;
+  if (error && !data) return <ErrorState message={error} retryable={retryable} onRetry={reload} />;
   if (!data)
     return (
       <Delayed>
@@ -73,12 +77,14 @@ export function Profile({ address }: { address: string }) {
         <div className="min-w-0">
           <h1 className="title truncate text-[28px] leading-tight">{data.bettor.name}</h1>
           <div className="mt-1.5 text-[14px] font-medium text-ink-2">
-            {data.followers > 0 ? (
+            {following && followers === 1 ? (
+              "You're the first to follow them on CopyBet"
+            ) : followers > 0 ? (
               <>
-                <span className="num font-semibold text-ink">{data.followers}</span> copying on CopyBet
+                <span className="num font-semibold text-ink">{followers}</span> following on CopyBet
               </>
             ) : (
-              "Be the first to copy them on CopyBet"
+              "No one on CopyBet follows them yet"
             )}
           </div>
         </div>
@@ -378,27 +384,46 @@ function EmptyCard({ text }: { text: string }) {
 }
 
 function ShareButton({ name }: { name: string }) {
+  const [note, setNote] = useState<string | null>(null);
+  const say = (text: string) => {
+    setNote(text);
+    setTimeout(() => setNote(null), 2600);
+  };
+  const share = async () => {
+    const url = location.origin + location.pathname;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${name} on CopyBet`, url });
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return; // they closed the share sheet
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      say("Link copied");
+    } catch {
+      say("Couldn't copy the link. Copy it from the address bar.");
+    }
+  };
   return (
-    <button
-      onClick={() => {
-        const url = location.href;
-        if (navigator.share) navigator.share({ title: `${name} on CopyBet`, url }).catch(() => {});
-        else navigator.clipboard?.writeText(url);
-      }}
-      aria-label="Share"
-      className="press flex h-11 w-11 items-center justify-center rounded-full bg-surface"
-    >
-      <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden>
-        <path d="M10 13V3M10 3 6.5 6.5M10 3l3.5 3.5M4 11v4.5A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5V11" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
+    <div className="relative">
+      <button onClick={share} aria-label={`Share ${name}'s profile`} className="press flex h-11 w-11 items-center justify-center rounded-full bg-surface">
+        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden>
+          <path d="M10 13V3M10 3 6.5 6.5M10 3l3.5 3.5M4 11v4.5A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5V11" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      <div role="status" aria-live="polite" className="absolute top-full right-0 z-30 mt-2">
+        {note && <div className="w-max max-w-[260px] rounded-2xl bg-ink px-3.5 py-2 text-[13px] font-semibold text-bg shadow-lg">{note}</div>}
+      </div>
+    </div>
   );
 }
 
-function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+function ErrorState({ message, onRetry, retryable = true }: { message: string; onRetry: () => void; retryable?: boolean }) {
   return (
     <div className="pt-16">
-      <LoadError message={message} onRetry={onRetry} />
+      <LoadError message={message} onRetry={onRetry} retryable={retryable} />
     </div>
   );
 }

@@ -13,7 +13,7 @@ export interface SignInReason {
   sub: string;
 }
 
-export const DEFAULT_REASON: SignInReason = { title: "Keep your bettors on every device", sub: "Sign in so who you follow and your alerts are saved, on this phone and any other." };
+export const DEFAULT_REASON: SignInReason = { title: "Keep your bettors on every device", sub: "Sign in so who you follow is saved to your account, on any device." };
 
 const DRAFT = "cb_signin_email";
 const RESEND_SECONDS = 60;
@@ -213,7 +213,7 @@ export function SignInSheet({ open, reason, onClose, onSignedIn }: { open: boole
             </motion.div>
             <h2 className="title mt-5 text-[26px] leading-tight">Check your email</h2>
             <p className="mx-auto mt-2 max-w-[340px] text-[16px] text-ink-2">
-              We sent a sign-in link to <span className="font-semibold break-all text-ink">{email.trim()}</span>. Tap it on this phone and you&apos;re in.
+              We sent a sign-in link to <span className="font-semibold break-all text-ink">{email.trim()}</span>. Open it on this device and you&apos;re in.
             </p>
 
             <div className="mx-auto mt-6 max-w-[300px] text-left">

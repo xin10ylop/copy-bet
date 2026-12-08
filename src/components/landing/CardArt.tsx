@@ -1,13 +1,15 @@
 "use client";
 // Illustrations for the showcase cards. Built from HTML/SVG + motion (no videos),
 // and only animated while on screen.
-import { AnimatePresence, animate, motion, useInView } from "motion/react";
+import { motion, useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { Avatar } from "../ui/Avatar";
 import { SportIcon } from "../SportIcon";
 import { Mascot } from "../Mascot";
 import { formatOdds, formatPct, formatUsd } from "@/lib/filters";
+import { timeAgo } from "@/lib/time";
+import { useNow } from "@/lib/client/useNow";
 import { leagueLabel, sportLabel } from "@/lib/sports";
 import type { PhoneAlert, PhoneBettor, PhoneCompare } from "./HeroPhone";
 
@@ -25,16 +27,6 @@ function useLoop(ms: number, steps: number) {
   return { ref, inView, step };
 }
 
-function Count({ to, format, run }: { to: number; format: (n: number) => string; run: boolean }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!run || !ref.current) return;
-    const node = ref.current;
-    const c = animate(0, to, { duration: 1.4, ease: EASE, onUpdate: (v) => (node.textContent = format(v)) });
-    return () => c.stop();
-  }, [run, to, format]);
-  return <span ref={ref}>{format(0)}</span>;
-}
 
 /** Blue card: a slab of the leaderboard rising into the card. */
 export function ArtLeaderboard({ bettors }: { bettors: PhoneBettor[] }) {
@@ -56,7 +48,7 @@ export function ArtLeaderboard({ bettors }: { bettors: PhoneBettor[] }) {
               </span>
             </span>
             <span className="text-[15px] font-semibold text-[#067a4a]">
-              <Count to={b.roi} format={(n) => formatPct(n)} run={inView} />
+              {formatPct(b.roi)}
             </span>
           </motion.div>
         ))}
@@ -68,7 +60,7 @@ export function ArtLeaderboard({ bettors }: { bettors: PhoneBettor[] }) {
 /** Lime card: one sport vs everything else. */
 export function ArtSplit({ compare, name }: { compare: PhoneCompare | null; name: string }) {
   const { ref, inView } = useLoop(9999, 1);
-  const c = compare ?? { sport: "basketball", sportRoi: 0, otherRoi: 0, sportBets: 0 };
+  const c = compare ?? { sport: "basketball", sportRoi: 0, otherRoi: 0, sportBets: 0, otherBets: 0 };
   return (
     <div ref={ref} className="absolute inset-0 flex flex-col justify-end p-6">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={inView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, ease: EASE }} className="flex items-center gap-2">
@@ -78,9 +70,9 @@ export function ArtSplit({ compare, name }: { compare: PhoneCompare | null; name
         <span className="truncate text-[13px] font-medium opacity-60">{name}</span>
       </motion.div>
       <div className="display num mt-2 text-[72px] leading-none text-[#0a7f4c]">
-        <Count to={c.sportRoi} format={(n) => formatPct(n)} run={inView} />
+        {formatPct(c.sportRoi)}
       </div>
-      <div className="mt-1 text-[14px] font-medium opacity-70">ROI on {c.sportBets} settled bets</div>
+      <div className="mt-1 text-[14px] font-medium opacity-70">ROI on {c.sportBets.toLocaleString("en-US")} settled bets · last 30 days</div>
       <motion.div initial={{ rotate: 0, opacity: 0, x: 30 }} animate={inView ? { rotate: 6, opacity: 1, x: 0 } : {}} transition={{ delay: 0.9, type: "spring", stiffness: 200, damping: 16 }} className="absolute top-8 right-5 rounded-2xl bg-white px-3.5 py-2.5 text-right shadow-[0_14px_30px_-12px_rgba(16,23,58,.4)]">
         <div className="text-[11px] font-medium text-[#5f6788]">Everything else</div>
         <div className={clsx("text-[22px] font-semibold", c.otherRoi >= 0 ? "text-[#10173a]" : "text-[#c22a46]")}>{formatPct(c.otherRoi)}</div>
@@ -111,31 +103,41 @@ export function ArtFollow() {
   );
 }
 
-/** Peach card: their bets dropping in as notifications. */
+/** Peach card: their new bet landing at the top of your Portfolio. */
 export function ArtAlerts({ alert, name, sport }: { alert: PhoneAlert | null; name: string; sport: string }) {
-  const { ref, step } = useLoop(1800, 3);
-  const a = alert ?? { league: "nba", title: "Lakers vs Celtics", outcome: "Lakers", market: "Moneyline", price: 0.47, usd: 2500 };
-  const items = [
-    { t: `${leagueLabel(a.league)} · ${a.market} · ${a.title}`, p: `${a.outcome} @ ${formatOdds(a.price)} · ${formatUsd(a.usd)}` },
-    { t: "Your filter matched", p: `${sportLabel(sport)} · big bet` },
-    { t: "Placed seconds ago", p: "Your move" },
+  const { ref, inView } = useLoop(9999, 1);
+  const now = useNow();
+  if (!alert) return <div ref={ref} />;
+  const rows = [
+    { who: name, pick: `${alert.outcome} @ ${formatOdds(alert.price)}`, sub: `${leagueLabel(alert.league)} · ${alert.market} · ${alert.title}`, usd: formatUsd(alert.usd), when: now ? timeAgo(alert.placedAt, now) : "" },
   ];
   return (
     <div ref={ref} className="absolute inset-0 overflow-hidden px-4 pt-4">
-      <AnimatePresence initial={false}>
-        {items.slice(0, step + 1).map((it, i) => (
-          <motion.div key={it.t} layout initial={{ opacity: 0, y: -30, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 260, damping: 24 }} className="mb-2 rounded-[20px] bg-white/90 p-3 shadow-[0_12px_30px_-14px_rgba(16,23,58,.35)] backdrop-blur" style={{ zIndex: 10 - i }}>
-            <div className="flex items-center gap-2 text-[11.5px] text-[#545c80]">
-              <Mascot size={18} />
-              <span className="font-semibold text-[#10173a]">CopyBet</span>
-              <span className="ml-auto">now</span>
-            </div>
-            <div className="mt-1 text-[13.5px] leading-snug font-semibold text-[#10173a]">{i === 0 ? `New bet from ${name}` : it.t}</div>
-            <div className="text-[12.5px] text-[#545c80]">{i === 0 ? it.t : it.p}</div>
-            {i === 0 && <div className="mt-0.5 text-[13px] font-semibold text-[#10173a]">{it.p}</div>}
-          </motion.div>
-        ))}
-      </AnimatePresence>
+      <div className="mb-2 flex items-center justify-between px-1 text-[12px] font-semibold text-[#545c80]">
+        <span>YOUR PORTFOLIO</span>
+        <span className="flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[#10173a]">
+          <SportIcon sport={sport} size={12} /> {sportLabel(sport)} only
+        </span>
+      </div>
+      {rows.map((r) => (
+        <motion.div key={r.pick} initial={{ opacity: 0, y: -30, scale: 0.95 }} animate={inView ? { opacity: 1, y: 0, scale: 1 } : {}} transition={{ type: "spring", stiffness: 260, damping: 24, delay: 0.2 }} className="rounded-[20px] bg-white p-3 shadow-[0_12px_30px_-14px_rgba(16,23,58,.35)]">
+          <div className="flex items-center gap-2 text-[11.5px] text-[#545c80]">
+            <Mascot size={18} />
+            <span className="truncate font-semibold text-[#10173a]">{r.who}</span>
+            <span className="ml-auto shrink-0">{r.when}</span>
+          </div>
+          <div className="mt-1.5 flex items-center gap-2">
+            <span className="rounded-full bg-[#dbf6e9] px-2 py-0.5 text-[10.5px] font-bold text-[#056b41]">BET</span>
+            <span className="min-w-0 truncate text-[13.5px] font-semibold text-[#10173a]">{r.pick}</span>
+            <span className="ml-auto shrink-0 text-[13px] font-semibold text-[#10173a]">{r.usd}</span>
+          </div>
+          <div className="mt-1 truncate text-[12px] text-[#545c80]">{r.sub}</div>
+        </motion.div>
+      ))}
+      <div className="mt-2 space-y-2 opacity-60">
+        <div className="h-[74px] rounded-[20px] bg-white/70" />
+        <div className="h-[74px] rounded-[20px] bg-white/50" />
+      </div>
     </div>
   );
 }
@@ -201,14 +203,15 @@ export function ArtMarkets() {
 /** Lavender card: a bet slip at "your bookmaker". */
 export function ArtSlip({ alert }: { alert: PhoneAlert | null }) {
   const { ref, step } = useLoop(1400, 4);
-  const a = alert ?? { league: "nba", title: "Lakers vs Celtics", outcome: "Lakers", market: "Moneyline", price: 0.47, usd: 2500 };
+  const now = useNow();
+  const a = alert ?? { league: "nba", title: "Lakers vs Celtics", outcome: "Lakers", market: "Moneyline", price: 0.47, usd: 2500, placedAt: "" };
   const odds = Number(formatOdds(a.price)) || 2;
   return (
     <div ref={ref} className="absolute inset-0 flex items-end justify-center p-5">
       <motion.div initial={{ y: 30, rotate: -3 }} animate={{ y: 0, rotate: -3 }} className="w-full rounded-[22px] bg-white p-4 text-[#10173a] shadow-[0_20px_40px_-18px_rgba(16,23,58,.45)]">
         <div className="flex items-center justify-between text-[12px] font-semibold text-[#5f6788]">
           <span>THEIR PICK</span>
-          <span>Just now</span>
+          <span>{now && a.placedAt ? timeAgo(a.placedAt, now) : ""}</span>
         </div>
         <div className="mt-2 flex items-baseline gap-1.5 text-[15px] font-semibold">
           <span className="min-w-0 truncate">{a.outcome}</span>
@@ -239,21 +242,23 @@ export function ArtSlip({ alert }: { alert: PhoneAlert | null }) {
   );
 }
 
-/** Lime card: a ring that fills in seconds. */
+/** Lime card: phone alerts, honestly marked as coming soon. */
 export function ArtSpeed() {
-  const { ref, step } = useLoop(1000, 4);
-  const pct = [0.15, 0.5, 0.85, 1][step];
-  const C = 2 * Math.PI * 70;
+  const { ref, inView } = useLoop(9999, 1);
   return (
-    <div ref={ref} className="absolute inset-0 flex items-center justify-center">
-      <svg width="190" height="190" viewBox="0 0 170 170" className="-rotate-90">
-        <circle cx="85" cy="85" r="70" fill="none" stroke="rgba(16,23,58,.12)" strokeWidth="14" />
-        <motion.circle cx="85" cy="85" r="70" fill="none" stroke="#1652f0" strokeWidth="14" strokeLinecap="round" strokeDasharray={C} animate={{ strokeDashoffset: C * (1 - pct) }} transition={{ duration: 0.9, ease: EASE }} />
-      </svg>
-      <div className="absolute text-center">
-        <div className="display text-[48px] leading-none">{step + 1}s</div>
-        <div className="mt-1 text-[12.5px] font-medium opacity-60">their bet → your phone</div>
-      </div>
+    <div ref={ref} className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-[#10173a]">
+      <motion.div initial={{ y: 20, opacity: 0 }} animate={inView ? { y: 0, opacity: 1 } : {}} transition={{ duration: 0.6, ease: EASE }} className="w-full max-w-[260px] rounded-[20px] bg-white/80 p-3 opacity-80 shadow-[0_12px_30px_-14px_rgba(16,23,58,.35)]">
+        <div className="flex items-center gap-2 text-[11.5px] text-[#545c80]">
+          <Mascot size={18} />
+          <span className="font-semibold text-[#10173a]">CopyBet</span>
+        </div>
+        <div className="mt-1.5 h-2.5 w-3/4 rounded-full bg-[#10173a]/15" />
+        <div className="mt-1.5 h-2.5 w-1/2 rounded-full bg-[#10173a]/10" />
+      </motion.div>
+      <motion.span initial={{ scale: 0.6, rotate: -8, opacity: 0 }} animate={inView ? { scale: 1, rotate: -4, opacity: 1 } : {}} transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.4 }} className="rounded-full bg-[#10173a] px-4 py-2 text-[15px] font-bold text-white">
+        Coming soon
+      </motion.span>
+      <div className="text-center text-[13px] font-medium text-[#10173a]/80">Until then, every bet shows up in your Portfolio.</div>
     </div>
   );
 }
