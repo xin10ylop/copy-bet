@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Feel, MotionPrefs } from "@/components/Feel";
+import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
   title: "CopyBet: bet like the best",
@@ -33,6 +34,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <Feel />
         <MotionPrefs>{children}</MotionPrefs>
+        {/* Vercel Web Analytics: page views by country, page, referrer and device. No cookies. */}
+        <Analytics />
       </body>
     </html>
   );
