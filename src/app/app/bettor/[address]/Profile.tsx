@@ -45,7 +45,7 @@ export function Profile({ address }: { address: string }) {
       else p.set(k, v);
     }
     // same page, new view: update the URL in place (no trip to the server, nothing reloads)
-    history.replaceState(history.state, "", `/app/bettor/${address}${p.toString() ? `?${p}` : ""}`);
+    history.replaceState(null, "", `/app/bettor/${address}${p.toString() ? `?${p}` : ""}`);
   };
 
   if (!valid) return <ErrorState message="This link doesn't contain a valid bettor ID, so there's no record to show. Find a bettor in Discover or Search instead." retryable={false} onRetry={reload} />;

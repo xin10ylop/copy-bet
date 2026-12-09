@@ -48,7 +48,7 @@ export function Discover() {
   // Same page, new view: update the URL in place (no trip to the server, nothing reloads).
   const apply = useCallback((f: BettorFilter) => {
     const q = filterToParams(f).toString();
-    history.replaceState(history.state, "", `/app${q ? `?${q}` : ""}`);
+    history.replaceState(null, "", `/app${q ? `?${q}` : ""}`);
   }, []);
 
   useEffect(() => {
