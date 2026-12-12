@@ -68,7 +68,7 @@ export default async function Landing() {
                   <ButtonLink href="/app" variant="lime" size="lg" className="w-full sm:w-auto">
                     Start free
                   </ButtonLink>
-                  <ButtonLink href="/app?sort=profit" variant="light" size="lg" className="w-full sm:w-auto">
+                  <ButtonLink href="/app/discover?sort=profit" variant="light" size="lg" className="w-full sm:w-auto">
                     See today&apos;s top bettors
                   </ButtonLink>
                 </div>

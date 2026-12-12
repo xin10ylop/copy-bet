@@ -202,6 +202,33 @@ export async function gammaEvents(slugs: string[], concurrency = 4): Promise<Gam
   return out;
 }
 
+/** Any Gamma endpoint, e.g. gamma("/sports") — paced and retried like every other call. */
+export function gamma<T>(pathAndQuery: string): Promise<T> {
+  return getJson<T>(`${GAMMA}${pathAndQuery}`);
+}
+
+export interface Holder {
+  proxy_wallet: string;
+  token_id: string;
+  amount: number;
+  outcome_index: number;
+  name?: string;
+  pseudonym?: string;
+  profile_image?: string;
+}
+
+/** The biggest holders of each outcome of these markets (up to `limit` per outcome). */
+export async function holders(conditionIds: string[], limit = 50): Promise<Holder[]> {
+  if (!conditionIds.length) return [];
+  const page = await getJson<Page<{ token_id: string; holders: Holder[] }>>(`${DATA}/holders?${qs({ condition: conditionIds.join(","), limit })}`);
+  return (page.data ?? []).flatMap((t) => t.holders ?? []);
+}
+
+/** One user's positions in these markets only (cheap, unlike reading their whole history). */
+export function positionsIn(user: string, conditionIds: string[]): Promise<Position[]> {
+  return paginate<Position>("/positions", { user, condition: conditionIds.join(","), limit: 100 }, 200);
+}
+
 /** Polymarket generates names like "0xabc…-1759935795465" for users without a username. */
 export function displayName(name: string | undefined | null, pseudonym: string | undefined | null, address: string): string {
   if (name && !/^0x[0-9a-f]{40}/i.test(name)) return name;

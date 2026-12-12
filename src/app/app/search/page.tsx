@@ -12,6 +12,10 @@ import { type BettorFilter, describeFilter, emptyFilter, filterToParams, paramsT
 import { sportLabel } from "@/lib/sports";
 import { ErrorNote } from "@/components/ui/ErrorNote";
 import { Avatar } from "@/components/ui/Avatar";
+import { useApi } from "@/lib/client/api";
+import { useNow } from "@/lib/client/useNow";
+import { type GamesResponse } from "@/lib/games";
+import { LeagueLogo, TeamLogo, dayLabel, isLive, kickoff } from "@/components/app/games/parts";
 
 type Hit = { address: string; name: string; profileImage: string | null; tracked: boolean; flagged: boolean };
 
@@ -54,17 +58,25 @@ export default function SearchPage() {
     return () => (clearTimeout(t), ctrl.abort());
   }, [nameQuery]);
   const shown = nameQuery && hits?.q === nameQuery ? hits.results : null;
-  const go = (x: BettorFilter) => router.push(`/app?${filterToParams(x)}`);
+  // Games in the next two days whose team or league matches what they typed.
+  const { data: gamesData } = useApi<GamesResponse>("/api/games", 60_000);
+  const now = useNow(60_000);
+  const needle = nameQuery.toLowerCase();
+  const games = needle
+    ? (gamesData?.games ?? []).filter((g) => [g.teams[0].name, g.teams[0].short, g.teams[1].name, g.teams[1].short, g.leagueName].some((t) => t.toLowerCase().includes(needle))).slice(0, 6)
+    : [];
+  const go = (x: BettorFilter) => router.push(`/app/discover?${filterToParams(x)}`);
 
   const lookup = (e: React.FormEvent) => {
     e.preventDefault();
     const m = wallet.match(/0x[0-9a-fA-F]{40}/);
     if (m) return router.push(`/app/bettor/${m[0].toLowerCase()}`);
+    if (games.length) return router.push(`/app/game/${games[0].slug}`);
     if (shown?.length) return router.push(`/app/bettor/${shown[0].address}`);
     setLookupError(
       query.length >= 2
-        ? `No Polymarket bettor matches "${query}". Check the spelling, or paste their Polymarket profile link instead.`
-        : "Type a bettor's name, or paste their Polymarket profile link.",
+        ? `No game or Polymarket bettor matches "${query}". Check the spelling, or paste a bettor's Polymarket profile link instead.`
+        : "Type a team, a bettor's name, or paste their Polymarket profile link.",
     );
   };
 
@@ -98,7 +110,14 @@ export default function SearchPage() {
 
   return (
     <div>
-      <h1 className="display pt-6 text-[40px] sm:text-[48px]">Search</h1>
+      <header className="pt-2">
+        <button onClick={() => (history.length > 1 ? router.back() : router.push("/app"))} aria-label="Back" className="press flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+      </header>
+      <h1 className="display mt-6 text-[40px] sm:text-[48px]">Search</h1>
 
       <form onSubmit={lookup} className="mt-5 flex items-center gap-2 rounded-full bg-surface p-1.5 pl-5 ring-2 ring-transparent transition-shadow duration-200 focus-within:ring-brand-ink">
         <svg width="18" height="18" viewBox="0 0 24 24" className="shrink-0 text-ink-3" aria-hidden>
@@ -107,8 +126,8 @@ export default function SearchPage() {
         <input
           value={wallet}
           onChange={(e) => (setWallet(e.target.value), setLookupError(null))}
-          placeholder="Bettor name or Polymarket link"
-          aria-label="Bettor name, ID or Polymarket profile link"
+          placeholder="Team, bettor or Polymarket link"
+          aria-label="Team, bettor name, or Polymarket profile link"
           type="search"
           autoCapitalize="none"
           autoCorrect="off"
@@ -124,8 +143,32 @@ export default function SearchPage() {
         )}
       </form>
       <ErrorNote error={lookupError} className="mt-2" />
-      {shown && (
+      {games.length > 0 && (
         <div className="mt-2 overflow-hidden rounded-[22px] bg-surface" aria-live="polite">
+          <div className="px-4 pt-3 pb-1 text-[13px] font-semibold text-ink-3">Games</div>
+          {games.map((g) => (
+            <Link key={g.slug} href={`/app/game/${g.slug}`} className="press flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
+              <span className="flex shrink-0 -space-x-1.5">
+                <TeamLogo team={g.teams[0]} size={28} />
+                <TeamLogo team={g.teams[1]} size={28} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[16px] font-semibold">
+                  {g.teams[0].short} vs {g.teams[1].short}
+                </div>
+                <div className="flex items-center gap-1.5 truncate text-[13px] text-ink-3">
+                  <LeagueLogo src={g.leagueLogo} size={12} />
+                  {isLive(g, now) ? "Live now" : now !== null ? `${dayLabel(g.startTime, now)} · ${kickoff(g.startTime)}` : kickoff(g.startTime)}
+                  {g.topCount > 0 && ` · ${g.topCount} top ${g.topCount === 1 ? "bettor" : "bettors"}`}
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+      {shown && (shown.length > 0 || games.length === 0) && (
+        <div className="mt-2 overflow-hidden rounded-[22px] bg-surface" aria-live="polite">
+          {games.length > 0 && <div className="px-4 pt-3 pb-1 text-[13px] font-semibold text-ink-3">Bettors</div>}
           {shown.length ? (
             shown.map((h) => (
               <Link key={h.address} href={`/app/bettor/${h.address}`} className="press flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
@@ -137,7 +180,7 @@ export default function SearchPage() {
               </Link>
             ))
           ) : (
-            <div className="px-5 py-4 text-[15px] text-ink-3">No Polymarket bettor named &ldquo;{nameQuery}&rdquo;. Try another spelling, or paste their profile link.</div>
+            <div className="px-5 py-4 text-[15px] text-ink-3">No game or Polymarket bettor matches &ldquo;{nameQuery}&rdquo;. Try another spelling, or paste a profile link.</div>
           )}
         </div>
       )}
@@ -148,7 +191,7 @@ export default function SearchPage() {
           <div className="space-y-2">
             {me.searches.filter((s) => !removed.includes(s.id)).map((s) => (
               <div key={s.id} className="flex items-center gap-2 rounded-[22px] bg-surface p-2 pl-5">
-                <Link href={`/app?${s.query}`} className="min-w-0 flex-1 py-2">
+                <Link href={`/app/discover?${s.query}`} className="min-w-0 flex-1 py-2">
                   <div className="truncate text-[16px] font-semibold">{s.name}</div>
                   <div className="truncate text-[13px] text-ink-3">{describeFilter(paramsToFilter(new URLSearchParams(s.query)), sportLabel, { includeTimeframe: true }).join(" · ")}</div>
                 </Link>

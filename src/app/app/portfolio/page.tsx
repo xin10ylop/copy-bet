@@ -84,7 +84,7 @@ export default function PortfolioPage() {
           </div>
           <h2 className="title mt-5 text-[24px]">Your first bettor goes here</h2>
           <p className="mx-auto mt-2 max-w-[320px] text-[16px] text-ink-2">Pick someone with a record you trust. Every bet they place will show up here, live. Phone alerts are coming soon.</p>
-          <ButtonLink href="/app" size="lg" className="mt-6">
+          <ButtonLink href="/app/discover" size="lg" className="mt-6">
             Find bettors
           </ButtonLink>
         </div>

@@ -70,7 +70,7 @@ export function Profile({ address }: { address: string }) {
     <div className="pb-24">
       {/* Top bar */}
       <div className="flex items-center justify-between pt-2">
-        <button onClick={() => (history.length > 1 ? router.back() : router.push(`/app?${key}`))} aria-label="Back" className="press flex h-11 w-11 items-center justify-center rounded-full bg-surface">
+        <button onClick={() => (history.length > 1 ? router.back() : router.push(`/app/discover?${key}`))} aria-label="Back" className="press flex h-11 w-11 items-center justify-center rounded-full bg-surface">
           <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>
             <path d="M12 4 6 10l6 6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </svg>

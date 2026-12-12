@@ -72,7 +72,7 @@ export default function AccountPage() {
             ) : (
               <>
                 <p className="text-[15px] text-ink-2">We&apos;re finishing phone alerts. Until they&apos;re ready, every new bet from the bettors you follow shows up in your Portfolio as they place it.</p>
-                <ButtonLink href={me?.follows.length ? "/app/portfolio" : "/app"} variant="soft" className="mt-4 w-full">
+                <ButtonLink href={me?.follows.length ? "/app/portfolio" : "/app/discover"} variant="soft" className="mt-4 w-full">
                   {me?.follows.length ? "Open Portfolio" : "Find a bettor to follow"}
                 </ButtonLink>
               </>
@@ -93,7 +93,7 @@ export default function AccountPage() {
         <Toggle on={hidden} />
       </button>
 
-      <Link href="/app?intro=1" className="press mt-3 flex w-full items-center gap-4 rounded-[28px] bg-surface p-5 text-left">
+      <Link href="/app/discover?intro=1" className="press mt-3 flex w-full items-center gap-4 rounded-[28px] bg-surface p-5 text-left">
         <span className="flex-1">
           <span className="block text-[17px] font-semibold">Replay the intro</span>
           <span className="text-[14px] text-ink-3">The quick tour and plan you saw on your first visit</span>

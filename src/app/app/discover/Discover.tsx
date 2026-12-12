@@ -16,6 +16,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Button } from "@/components/ui/Button";
 import { SportIcon } from "@/components/SportIcon";
 import { LogoMark } from "@/components/Logo";
+import { SearchButton } from "@/components/app/SearchButton";
 import { useMe } from "@/components/app/MeProvider";
 import { SPORTS, sportLabel, type SportKey } from "@/lib/sports";
 import { type BettorFilter, SORTS, TIMEFRAMES, activeRuleCount, describeFilter, emptyFilter, filterToParams, paramsToFilter } from "@/lib/filters";
@@ -48,7 +49,7 @@ export function Discover() {
   // Same page, new view: update the URL in place (no trip to the server, nothing reloads).
   const apply = useCallback((f: BettorFilter) => {
     const q = filterToParams(f).toString();
-    history.replaceState(null, "", `/app${q ? `?${q}` : ""}`);
+    history.replaceState(null, "", `/app/discover${q ? `?${q}` : ""}`);
   }, []);
 
   useEffect(() => {
@@ -134,12 +135,15 @@ export function Discover() {
         <Link href="/" aria-label="CopyBet home" className="press flex h-11 min-w-11 items-center">
           <LogoMark size={36} follow />
         </Link>
-        {me && me.follows.length > 0 && (
-          <Link href="/app/portfolio" className="press flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-[14px] font-semibold text-ink">
-            <span className="h-2 w-2 rounded-full bg-win" />
-            Following {me.follows.length}
-          </Link>
-        )}
+        <div className="flex items-center gap-2">
+          {me && me.follows.length > 0 && (
+            <Link href="/app/portfolio" className="press flex h-10 items-center gap-2 rounded-full bg-surface px-4 text-[14px] font-semibold text-ink">
+              <span className="h-2 w-2 rounded-full bg-win" />
+              Following {me.follows.length}
+            </Link>
+          )}
+          <SearchButton />
+        </div>
       </header>
 
       <motion.h1 key={title} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="display mt-6 text-[40px] sm:text-[48px]">
