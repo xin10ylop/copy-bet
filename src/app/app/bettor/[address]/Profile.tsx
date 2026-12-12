@@ -108,6 +108,11 @@ export function Profile({ address }: { address: string }) {
 
       <div aria-busy={pending} className={clsx("transition-opacity duration-200", pending && "opacity-60")}>
       {/* Your filter vs everything */}
+      {narrowed && data.filtered.bets === data.everything.bets && data.everything.bets > 0 && (
+        <div className="mt-3 rounded-2xl bg-surface-2 px-4 py-3 text-[14px] text-ink-2">
+          Every bet they placed {filter.timeframe === "7d" ? "in the last 7 days " : filter.timeframe === "30d" ? "in the last 30 days " : ""}matches your filter, so both columns are the same.
+        </div>
+      )}
       {narrowed ? (
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.05 }} className="mt-3 overflow-hidden rounded-[28px] bg-surface">
           <div className="grid grid-cols-[1fr_1fr] text-[13px] font-semibold">
@@ -207,7 +212,9 @@ function Mini({ label, value, tone }: { label: string; value: React.ReactNode; t
 }
 
 function CompareRow({ label, a, b, fmt, colored, neutral, last, money = label === "Profit" }: { label: string; a: number; b: number; fmt: (n: number) => string; colored?: boolean; neutral?: boolean; last?: boolean; money?: boolean }) {
-  const better = neutral ? null : a > b ? "a" : b > a ? "b" : null;
+  // Compare what's shown, not raw floats: the same bets summed in a different order can differ by a hair.
+  const same = fmt(a) === fmt(b);
+  const better = neutral || same ? null : a > b ? "a" : b > a ? "b" : null;
   const tone = (n: number) => (colored ? (n >= 0 ? "text-win" : "text-loss") : "text-ink");
   return (
     <div className={clsx("grid grid-cols-2", !last && "border-b border-line")}>
