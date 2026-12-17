@@ -3,7 +3,7 @@
 
 import { db } from "./db";
 import * as pm from "../polymarket";
-import { classifySlug, classifyTags, classifyWithMeta, loadLeagueCodes } from "../sports";
+import { COVERED_SPORTS, classifySlug, classifyTags, classifyWithMeta, loadLeagueCodes } from "../sports";
 import { LEAD_EDGES, leadBucket, timingFor } from "../filters";
 
 const MIN_STAKE = 1; // USD — ignore dust
@@ -20,9 +20,10 @@ function isOver(m: { isGame: boolean; startTime: Date | null } | undefined, endD
   return Number.isFinite(end) && end < Date.now() - 3 * 86400_000;
 }
 /** Latest settled bets stored per bettor: this many overall, plus this many per sport, so a bettor opened
- *  from a hockey game still shows hockey results when their last 30 bets were all football. */
+ *  from a hockey game still shows hockey results when their last 30 bets were all football. Sports with
+ *  game pages keep more, so filtering a bettor's results by league or team has something to show. */
 const RECENT_BETS_KEPT = 30;
-const RECENT_PER_SPORT = 15;
+const recentPerSport = (sport: string) => (COVERED_SPORTS.has(sport) ? 30 : 15);
 /** Largest open positions stored per bettor (the profile shows up to 60). */
 const OPEN_KEPT = 100;
 /** ...plus the largest this many in each sport, so a sport-specific profile isn't missing its bets. */
@@ -224,7 +225,7 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
   const recent = newest.filter((b, i) => {
     const n = perSport.get(b.sport) ?? 0;
     perSport.set(b.sport, n + 1);
-    return i < RECENT_BETS_KEPT || n < RECENT_PER_SPORT;
+    return i < RECENT_BETS_KEPT || n < recentPerSport(b.sport);
   });
 
   const allPositions = openSrc.map(({ p, cls }) => {

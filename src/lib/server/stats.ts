@@ -4,6 +4,7 @@
 import { db } from "./db";
 import { medianFromHist, DEFAULT_MIN_BETS, MIN_WINS, type BettorFilter, type BettorStats, type SportSlice, type TimingKey, timeframeSince } from "../filters";
 import { displayName } from "../polymarket";
+import { leagueName, loadLeagueCodes } from "../sports";
 import { dropHedges, liveOpenWhere, withBook } from "./bets";
 
 /** Minimum total stake (USD) in the selected bets for a bettor to be ranked. */
@@ -226,6 +227,7 @@ export async function bettorProfile(address: string, f: BettorFilter) {
     db.openPosition.findMany({ where: { bettorId: address, ...liveOpenWhere(), ...(f.sports.length ? { sport: { in: f.sports } } : {}) }, orderBy: { cost: "desc" }, take: 80 }),
     recentBets(address, f.sports),
     db.follow.count({ where: { bettorId: address } }),
+    loadLeagueCodes(), // league names for the results filter
   ]);
   return {
     bettor: {
@@ -249,6 +251,8 @@ export async function bettorProfile(address: string, f: BettorFilter) {
       id: r.id,
       sport: r.sport,
       league: r.league,
+      // Older markets and season-long bets carry no league code, only the sport.
+      leagueName: r.league === r.sport ? "Other" : leagueName(r.league),
       title: r.title,
       outcome: r.outcome,
       cost: r.cost,

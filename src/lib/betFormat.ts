@@ -356,3 +356,42 @@ function translate(titleRaw: string, outcomeRaw: string, eventTitle?: string | n
 export function betLine(b: BookBet) {
   return `${b.selection} · ${b.market}`;
 }
+
+/** The two sides of a match name ("Arsenal vs Hull" -> ["Arsenal", "Hull"]); null for futures. */
+export const matchTeams = (event: string) => sides(event);
+
+/**
+ * A bet as one phrase anyone understands, without needing the market name next to it:
+ *   Over 2.5 · Total goals            -> Over 2.5 goals
+ *   Under 0.5 · 1st half total goals  -> Under 0.5 goals, 1st half
+ *   Yes · Both teams to score         -> Both teams to score: Yes
+ *   Arsenal · 1X2                     -> Arsenal to win
+ *   Arsenal or Draw · Double chance   -> Arsenal or draw
+ * `market` is what still needs saying ("Spread", "To qualify"); null when the phrase covers it.
+ */
+export function plainBet({ selection, market }: Pick<BookBet, "selection" | "market">, sport?: string): { pick: string; market: string | null } {
+  const ou = selection.match(/^(?:(.+) )?(Over|Under) (\d+(?:\.\d+)?)$/);
+  let m: RegExpMatchArray | null;
+  if (ou) {
+    const [, who, dir, n] = ou;
+    const line = `${who ? `${who} ${dir.toLowerCase()}` : dir} ${n}`;
+    // "Total goals", "1st half total goals", "Set 1 total games", "Team total"
+    if ((m = market.match(/^(?:(.+?) )?total (goals|points|runs|games|sets|maps|rounds|corners|cards|kills)$/i))) return { pick: `${line} ${m[2].toLowerCase()}${m[1] ? `, ${m[1].replace(/^[A-Z]/, (c) => c.toLowerCase())}` : ""}`, market: null };
+    if ((m = market.match(/^(?:(.+?) )?team total$/i))) {
+      const unit = totalMarket(sport).match(/^Total (\w+)$/)?.[1];
+      if (unit) return { pick: `${line} ${unit}${m[1] ? `, ${m[1]}` : ""}`, market: null };
+    }
+    if (who && (m = market.match(/^Player (.+)$/))) return { pick: `${line} ${m[1]}`, market: null };
+    return { pick: line, market };
+  }
+  if (/^(Yes|No)$/.test(selection)) return { pick: `${market}: ${selection}`, market: null };
+  if (/^(1X2|Moneyline|Match winner|Fight winner)$/.test(market)) {
+    if (/^(Draw|Tie)$/.test(selection)) return { pick: selection, market: null };
+    if ((m = selection.match(/^Not (.+)$/))) return { pick: `${m[1]} not to win`, market: null };
+    return { pick: `${selection} to win`, market: null };
+  }
+  if (market === "Result") return { pick: selection, market: null };
+  if (market === "Correct score" && /^\d+-\d+$/.test(selection)) return { pick: `Correct score ${selection}`, market: null };
+  if (market === "Double chance") return { pick: selection.replace(/ or Draw$/, " or draw"), market: null };
+  return { pick: selection, market };
+}

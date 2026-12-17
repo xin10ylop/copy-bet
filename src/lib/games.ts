@@ -1,4 +1,5 @@
 // Games tab: shared types (used by the server and the app).
+import type { MoneyLine } from "./money";
 
 export type Side = "a" | "b" | "draw";
 
@@ -66,18 +67,10 @@ export interface GameBettor {
   bets: GameBet[];
 }
 
-/** One outcome of one market, with how many top bettors are on it. */
-export interface GameLine {
-  market: string;
-  selection: string;
-  side: Side | null;
-  bettors: number;
-  stake: number;
-}
-
 export interface GameDetail extends GameSummary {
   bettors: GameBettor[];
-  lines: GameLine[];
+  /** The side with the most money in each market, biggest market first. */
+  money: MoneyLine[];
   updatedAt: string;
 }
 

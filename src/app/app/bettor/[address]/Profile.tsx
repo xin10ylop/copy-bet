@@ -11,7 +11,9 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Ticker } from "@/components/ui/Ticker";
 import { SportIcon } from "@/components/SportIcon";
 import { type BettorStats, type TimingKey, TIMEFRAMES, filterToParams, formatOdds, formatPct, formatUsd, paramsToFilter } from "@/lib/filters";
-import { leagueLabel, sportLabel } from "@/lib/sports";
+import { sportLabel } from "@/lib/sports";
+import { matchTeams, plainBet } from "@/lib/betFormat";
+import { haptic } from "@/lib/client/feel";
 import type { BettorProfile } from "@/lib/server/stats";
 
 type Data = BettorProfile;
@@ -113,10 +115,11 @@ export function Profile({ address }: { address: string }) {
               setScope("filter");
               setParams({ s: sport });
             }} />
-          <PositionsBlock positions={positions} sport={sportName} total={Math.max(data.bettor.openCount ?? 0, data.positions.length)} />
-          <RecentBlock recent={recent} settled={data.filtered.bets} sport={sportName} />
         </motion.div>
       </AnimatePresence>
+      {/* Outside the switch above, so changing the headline figures doesn't reset a filter or close the open bets. */}
+      <RecentBlock key={filter.sports.join()} recent={recent} settled={data.filtered.bets} sport={sportName} />
+      <PositionsBlock positions={positions} sport={sportName} total={Math.max(data.bettor.openCount ?? 0, data.positions.length)} />
 
       </div>
 
@@ -200,79 +203,204 @@ function SportsBlock({ s, activeSports, onPick }: { s: BettorStats; activeSports
 }
 
 
+/** Open bets: closed until tapped, so the page leads with their record and results. */
 function PositionsBlock({ positions, sport, total }: { positions: Data["positions"]; sport: string | null; total: number }) {
+  const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
   const list = all ? positions : positions.slice(0, 6);
   const what = sport ? `${sport.toLowerCase()} ` : "";
+  if (!positions.length) return <section className="mt-8"><EmptyCard text={`No open ${what}bets right now.`} /></section>;
   return (
-    <Block title={sport ? `Open ${what}bets` : "Open bets"} hint={sport ? (positions.length >= 60 ? "Largest 60" : `${positions.length}`) : `${total} open`}>
-      {positions.length === 0 ? (
-        <EmptyCard text={`No open ${what}bets right now.`} />
-      ) : (
-        <div className="overflow-hidden rounded-[22px] bg-surface">
-          {list.map((p, i) => (
-            <div key={p.id} className={clsx("flex items-center gap-3 p-4", i > 0 && "border-t border-line")}>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface-2">
-                <SportIcon sport={p.sport} size={20} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-baseline gap-1.5 text-[15px] font-semibold">
-                  <span className="min-w-0 truncate">{p.bet.selection}</span>
-                  <span className="num shrink-0 text-ink-3">@ {formatOdds(p.avgPrice)}</span>
-                </span>
-                <span className="block truncate text-[13px] text-ink-3">
-                  {p.bet.market} · {p.bet.event || leagueLabel(p.league)}{p.gameStartAt ? ` · ${gameTime(p.gameStartAt)}` : ""}
-                </span>
-              </span>
-              {/* Like a bet slip: what they staked and what it returns if it wins. No live profit:
-                  that moves with the market price, which a sportsbook bettor can't trade on. */}
-              <span className="shrink-0 text-right">
-                <span className="num money block text-[15px] font-semibold">{formatUsd(p.cost)}</span>
-                <span className="num money block text-[12px] text-ink-3">returns {formatUsd(p.size)}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-      {positions.length > 6 && (
-        <button onClick={() => setAll(!all)} className="mt-2 min-h-11 w-full py-3 text-[14px] font-semibold text-brand-ink">
-          {all ? "Show less" : `Show all ${positions.length}`}
+    <section className="mt-8 overflow-hidden rounded-[22px] bg-surface">
+      <h2>
+        <button onClick={() => (haptic(), setOpen(!open))} aria-expanded={open} aria-controls="open-bets" className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left active:bg-surface-2">
+          <span className="title flex-1 text-[18px]">{sport ? `Open ${what}bets` : "Open bets"}</span>
+          <span className="num text-[14px] text-ink-3">{sport ? (positions.length >= 60 ? "Largest 60" : positions.length) : total}</span>
+          <Chevron className={clsx("text-ink-3 transition-transform duration-200", open && "rotate-180")} />
         </button>
-      )}
-    </Block>
+      </h2>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div id="open-bets" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
+            <ul>
+              {list.map((p) => (
+                <BetRow
+                  key={p.id}
+                  bet={p.bet}
+                  sport={p.sport}
+                  foot={p.gameStartAt ? gameTime(p.gameStartAt) : null}
+                  // Like a bet slip: stake, odds and what it returns if it wins. No live profit:
+                  // that moves with the market price, which a sportsbook bettor can't trade on.
+                  right={
+                    <>
+                      <span className="block text-[15px] font-semibold">
+                        <span className="money">{formatUsd(p.cost)}</span> <span className="font-medium text-ink-3">@ {formatOdds(p.avgPrice)}</span>
+                      </span>
+                      <span className="block text-[13px] text-ink-3">
+                        returns <span className="money">{formatUsd(p.size)}</span>
+                      </span>
+                    </>
+                  }
+                />
+              ))}
+            </ul>
+            {positions.length > 6 && <MoreButton all={all} n={positions.length} onClick={() => setAll(!all)} />}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}
+
+/** One bet, readable in full: what they bet on, the match, then the small print. Text wraps, never cut off. */
+function BetRow({ bet, sport, lead, foot, right }: { bet: Data["recent"][number]["bet"]; sport: string; lead?: React.ReactNode; foot?: React.ReactNode; right: React.ReactNode }) {
+  const { pick, market } = plainBet(bet, sport);
+  return (
+    <li className="flex items-start gap-3 border-t border-line px-4 py-3 first:border-t-0">
+      {lead}
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        <div className="text-[15px] leading-snug font-semibold">{pick}</div>
+        <div className="mt-0.5 text-[13px] leading-snug text-ink-2">{[market, bet.event].filter(Boolean).join(" · ")}</div>
+        {foot && <div className="mt-0.5 text-[13px] leading-snug text-ink-3">{foot}</div>}
+      </div>
+      <div className="num shrink-0 text-right">{right}</div>
+    </li>
   );
 }
 
 function RecentBlock({ recent, settled, sport }: { recent: Data["recent"]; settled: number; sport: string | null }) {
+  const [league, setLeague] = useState("");
+  const [team, setTeam] = useState("");
+  const [all, setAll] = useState(false);
+  const rows = useMemo(() => recent.map((r) => ({ ...r, teams: (matchTeams(r.bet.event) ?? []) as string[] })), [recent]);
+  const inLeague = rows.filter((r) => !league || r.leagueName === league);
+  const leagues = countBy(rows.map((r) => r.leagueName)).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  const teams = countBy(inLeague.flatMap((r) => r.teams)).sort((a, b) => a.name.localeCompare(b.name));
+  // Season-long bets ("to win the league") have no match, so a league can come without teams.
+  const anyTeams = rows.some((r) => r.teams.length);
+  // A refresh can drop the last bet of the chosen league or team: fall back to everything rather than an empty list.
+  const shown = inLeague.filter((r) => !team || r.teams.includes(team));
+  const list = shown.length ? shown : rows;
+  const won = list.filter((r) => r.pnl > 0).length;
+  const net = list.reduce((t, r) => t + r.pnl, 0);
   const what = sport ? `${sport.toLowerCase()} ` : "";
+  const title = sport ? `Recent ${what}results` : "Recent results";
+  const players = rows.length > 0 && rows.every((r) => r.sport === "tennis" || r.sport === "combat");
   if (!recent.length)
     return (
-      <Block title={sport ? `Recent ${what}results` : "Recent results"}>
+      <Block title={title}>
         <EmptyCard text={settled > 0 ? `Their latest settled ${what}bets are still being read from Polymarket. They'll show here after their next update.` : `No settled ${what}bets to show.`} />
       </Block>
     );
   return (
-    <Block title={sport ? `Recent ${what}results` : "Recent results"}>
+    <Block title={title}>
+      {(leagues.length > 1 || anyTeams) && (
+        <div className="mb-2 flex gap-2">
+          {leagues.length > 1 && (
+            <PickOne
+              label="League or cup"
+              none="All leagues"
+              value={league}
+              options={leagues}
+              onChange={(v) => {
+                setLeague(v);
+                // keep the team only if it played in the new league
+                if (team && v && !rows.some((r) => r.leagueName === v && r.teams.includes(team))) setTeam("");
+              }}
+            />
+          )}
+          {anyTeams && <PickOne disabled={!teams.length} label={players ? "Player" : "Team"} none={players ? "All players" : "All teams"} value={team} options={teams} onChange={setTeam} />}
+        </div>
+      )}
+      <p aria-live="polite" className="num mb-2 px-1 text-[13px] text-ink-3">
+        {league || team ? "" : "Last "}
+        {list.length} {list.length === 1 ? "bet" : "bets"} · {won} won ·{" "}
+        <span className={clsx("font-semibold", net >= 0 ? "text-win" : "text-loss")}>
+          <Signed n={net} />
+        </span>
+      </p>
       <div className="overflow-hidden rounded-[22px] bg-surface">
-        {recent.slice(0, 12).map((r, i) => (
-          <div key={r.id} className={clsx("flex items-center gap-3 p-4", i > 0 && "border-t border-line")}>
-            <span className={clsx("flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-bold", r.pnl > 0 ? "bg-win-soft text-win" : "bg-loss-soft text-loss")}>{r.pnl > 0 ? "W" : "L"}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-semibold">{r.bet.selection}</span>
-              <span className="block truncate text-[13px] text-ink-3">
-                {r.bet.market} · {r.bet.event || leagueLabel(r.league)} · <span className="money">{formatUsd(r.cost)}</span> staked
-              </span>
-            </span>
-            <span className={clsx("num text-[15px] font-semibold", r.pnl >= 0 ? "text-win" : "text-loss")}>
-              {r.pnl >= 0 ? "+" : ""}
-              <span className="money">{formatUsd(r.pnl)}</span>
-            </span>
-          </div>
-        ))}
+        <ul>
+          {(all ? list : list.slice(0, 6)).map((r) => (
+            <BetRow
+              key={r.id}
+              bet={r.bet}
+              sport={r.sport}
+              lead={
+                // Money back (a cancelled game, say) is neither won nor lost.
+                <span role="img" aria-label={isEven(r.pnl) ? "Money back" : r.pnl > 0 ? "Won" : "Lost"} className={clsx("flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold", isEven(r.pnl) ? "bg-surface-2 text-ink-3" : r.pnl > 0 ? "bg-win-soft text-win" : "bg-loss-soft text-loss")}>
+                  {isEven(r.pnl) ? "–" : r.pnl > 0 ? "W" : "L"}
+                </span>
+              }
+              foot={[r.teams.length && r.leagueName !== "Other" ? r.leagueName : null, shortDate(r.settledAt)].filter(Boolean).join(" · ")}
+              right={
+                <>
+                  <span className={clsx("block text-[15px] font-semibold", Math.abs(r.pnl) < 0.5 ? "text-ink-3" : r.pnl > 0 ? "text-win" : "text-loss")}>
+                    <Signed n={r.pnl} />
+                  </span>
+                  <span className="block text-[13px] text-ink-3">
+                    <span className="money">{formatUsd(r.cost)}</span> bet
+                  </span>
+                </>
+              }
+            />
+          ))}
+        </ul>
+        {list.length > 6 && <MoreButton all={all} n={list.length} onClick={() => setAll(!all)} />}
       </div>
     </Block>
   );
 }
+
+/** Filter pill over the phone's own picker: nothing to learn, and long lists scroll natively. */
+function PickOne({ label, none, value, options, onChange, disabled }: { disabled?: boolean; label: string; none: string; value: string; options: { name: string; n: number }[]; onChange: (v: string) => void }) {
+  return (
+    <span className={clsx("relative flex min-w-0 flex-1 items-center rounded-full transition-colors", disabled && "opacity-50", value ? "bg-ink text-bg" : "bg-surface text-ink")}>
+      <select aria-label={label} disabled={disabled} value={value} onChange={(e) => (haptic(), onChange(e.target.value))} className="h-11 w-full min-w-0 cursor-pointer appearance-none truncate rounded-full bg-transparent pr-9 pl-4 text-[16px] font-semibold">
+        <option value="" className="bg-surface text-ink">{none}</option>
+        {options.map((o) => (
+          <option key={o.name} value={o.name} className="bg-surface text-ink">
+            {o.name} ({o.n})
+          </option>
+        ))}
+      </select>
+      <Chevron className="pointer-events-none absolute right-3.5" />
+    </span>
+  );
+}
+
+function MoreButton({ all, n, onClick }: { all: boolean; n: number; onClick: () => void }) {
+  return (
+    <button onClick={() => (haptic(), onClick())} aria-expanded={all} className="min-h-11 w-full border-t border-line py-3 text-[14px] font-semibold text-brand-ink active:bg-surface-2">
+      {all ? "Show less" : `Show all ${n}`}
+    </button>
+  );
+}
+
+function Chevron({ className }: { className?: string }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className={clsx("shrink-0", className)} aria-hidden>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+/** "+$450", "-$80", or a plain "$0" when it rounds to nothing. */
+const Signed = ({ n }: { n: number }) => (
+  <>
+    {n >= 0.5 ? "+" : ""}
+    <span className="money">{formatUsd(Math.abs(n) < 0.5 ? 0 : n)}</span>
+  </>
+);
+const isEven = (pnl: number) => Math.abs(pnl) < 0.005;
+
+function countBy(names: string[]) {
+  const m = new Map<string, number>();
+  for (const x of names) m.set(x, (m.get(x) ?? 0) + 1);
+  return [...m].map(([name, n]) => ({ name, n }));
+}
+
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 function gameTime(iso: string) {
   const d = new Date(iso);

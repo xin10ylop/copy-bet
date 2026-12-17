@@ -14,10 +14,11 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsSaved, toggleSaved } from "@/lib/client/saved";
-import { BookmarkIcon, LeagueLogo, LiveDot, SplitBar, TeamLogo, countdown, dayLabel, isLive, kickoff, pct } from "@/components/app/games/parts";
-import { type GameBettor, type GameDetail, type GameRecord, type GameTeam, type Side, sideName } from "@/lib/games";
+import { BookmarkIcon, LeagueLogo, LiveDot, TeamLogo, countdown, dayLabel, isLive, kickoff } from "@/components/app/games/parts";
+import { type GameBettor, type GameDetail, type GameRecord, type GameTeam, type Side } from "@/lib/games";
 import { formatPct, formatUsd } from "@/lib/filters";
 import { sportLabel } from "@/lib/sports";
+import { plainBet } from "@/lib/betFormat";
 
 /** Team colours are often near-white or neon: mix them toward ink so white text always reads on them. */
 const deep = (c: string | null, fallback: string) => `color-mix(in oklab, ${c ?? fallback} 62%, #10173a)`;
@@ -67,11 +68,10 @@ export function GameView({ slug }: { slug: string }) {
   return (
     <div className="pt-2">
       <Hero g={g} live={live} now={now} onBack={back} />
-      <SmartMoney g={g} />
-      <Odds g={g} />
+      {g.bettors.length > 0 ? <Money g={g} /> : <NoBettors sport={g.sport} />}
       {g.bettors.length > 0 && <WhoIsOn g={g} sport={sport} />}
       <p className="mt-8 px-2 text-center text-[13px] text-ink-3">
-        Bets are read from Polymarket and update every minute. Top bettors are everyone on Polymarket&apos;s sports leaderboards (the top 1,000 by profit all time, this month or this week). Records are their settled {sport.toLowerCase()} bets only. Past results don&apos;t promise future ones. This isn&apos;t betting advice.
+        Bets are read from Polymarket and update every minute. Percentages are the share of the money on that bet, against the other side of the same bet. Top bettors are everyone on Polymarket&apos;s sports leaderboards (the top 1,000 by profit all time, this month or this week). Records are their settled {sport.toLowerCase()} bets only. Past results don&apos;t promise future ones. This isn&apos;t betting advice.
       </p>
     </div>
   );
@@ -191,88 +191,67 @@ function HeroTeam({ team, odds }: { team: GameTeam; odds: number | null }) {
 
 const sideColor = (g: GameDetail, s: Side) => (s === "draw" ? "var(--surface-3)" : (g.teams[s === "a" ? 0 : 1].color ?? (s === "a" ? "var(--brand)" : "var(--ink)")));
 
-function SmartMoney({ g }: { g: GameDetail }) {
-  const n = g.bettors.length;
-  if (n === 0)
-    return (
-      <section className="mt-3 rounded-[28px] bg-surface p-6 text-center">
-        <span className="rounded-full bg-lime px-3 py-1 text-[13px] font-bold text-on-lime">Top bettors</span>
-        <h2 className="title mt-4 text-[22px]">No top bettors on this game yet</h2>
-        <p className="mx-auto mt-2 max-w-[340px] text-[16px] text-ink-2">Most of them bet closer to the start, so check back later.</p>
-        <ButtonLink href={`/app?sp=${g.sport}`} variant="soft" className="mt-5">
-          See other games
-        </ButtonLink>
-      </section>
-    );
-  const sides = (["a", "draw", "b"] as const).filter((s) => g.split[s] > 0);
-  const total = g.bettors.reduce((t, b) => t + b.stake, 0);
-  const onSide = (s: Side) => g.bettors.filter((b) => b.side === s);
-  const staked = (s: Side) => onSide(s).reduce((t, b) => t + b.bets.filter((x) => x.side === s).reduce((u, x) => u + (x.stake ?? x.value ?? 0), 0), 0);
-  const other = n - sides.reduce((t, s) => t + g.split[s], 0);
-  const leader = sides.slice().sort((x, y) => g.split[y] - g.split[x])[0];
-  const clear = leader && sides.length > 0 && sides.every((s) => s === leader || g.split[s] < g.split[leader]);
+function NoBettors({ sport }: { sport: string }) {
   return (
-    <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05 }} className="mt-3 rounded-[28px] bg-surface p-5">
-      <span className="rounded-full bg-lime px-3 py-1 text-[13px] font-bold text-on-lime">Top bettors</span>
-      <h2 className="title mt-4 text-[24px] leading-tight">
-        <span className="num">{n}</span> top {n === 1 ? "bettor is" : "bettors are"} on this game
-      </h2>
-      <p className="mt-1 text-[16px] text-ink-2">
-        <span className="money num font-semibold text-ink">{formatUsd(total)}</span> on it in total
-        {clear && sides.length > 1 && (
-          <>
-            . To win, most back <span className="font-semibold text-ink">{leader === "draw" ? "a draw" : sideName(g, leader)}</span>
-          </>
-        )}
-        .
-      </p>
-      {sides.length > 0 && (
-        <>
-          <SplitBar g={g} className="mt-4 h-3" />
-          <ul className="mt-4 space-y-2.5">
-            {sides.map((s) => (
-              <li key={s} className="flex items-center justify-between gap-3 text-[15px]">
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: sideColor(g, s) }} />
-                  <span className="truncate font-semibold text-ink">{s === "draw" ? "Draw" : `${sideName(g, s)} to win`}</span>
-                </span>
-                <span className="num shrink-0 text-ink-2">
-                  {g.split[s]} {g.split[s] === 1 ? "bettor" : "bettors"}
-                  {staked(s) > 0 && <span className="money"> · {formatUsd(staked(s))}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {other > 0 && (
-        <p className="mt-3 text-[14px] text-ink-3">
-          {other} more {other === 1 ? "is" : "are"} on other bets only (totals, spreads, props) or on both teams.
-        </p>
-      )}
-    </motion.section>
+    <section className="mt-3 rounded-[28px] bg-surface p-6 text-center">
+      <h2 className="title text-[22px]">No top bettors on this game yet</h2>
+      <p className="mx-auto mt-2 max-w-[340px] text-[16px] text-ink-2">Most of them bet closer to the start, so check back later.</p>
+      <ButtonLink href={`/app?sp=${sport}`} variant="soft" className="mt-5">
+        See other games
+      </ButtonLink>
+    </section>
   );
 }
 
-function Odds({ g }: { g: GameDetail }) {
-  const cells = [
-    { label: g.teams[0].short, p: g.odds.a },
-    ...(g.odds.draw !== null ? [{ label: "Draw", p: g.odds.draw }] : []),
-    { label: g.teams[1].short, p: g.odds.b },
-  ];
-  if (cells.every((c) => c.p === null)) return null;
+/**
+ * Where the top bettors' money is: one line per market, the side with the most money on it.
+ * Money sets the order and the percentage; the number of people sits next to it, so neither a crowd
+ * of $1 bets nor one big bettor can pass for a consensus (see lib/money).
+ */
+function Money({ g }: { g: GameDetail }) {
+  const [all, setAll] = useState(false);
+  const n = g.bettors.length;
+  const total = g.bettors.reduce((t, b) => t + b.stake, 0);
+  const lines = all ? g.money : g.money.slice(0, 3);
   return (
-    <section className="mt-3 rounded-[28px] bg-surface p-5">
-      <h2 className="text-[15px] font-semibold text-ink-2">Odds to win</h2>
-      <div className={clsx("mt-3 grid gap-2", cells.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
-        {cells.map((c) => (
-          <div key={c.label} className="rounded-[18px] bg-surface-2 px-3 py-3 text-center">
-            <div className="truncate text-[13px] font-medium text-ink-3">{c.label}</div>
-            <div className="num title mt-0.5 text-[22px] text-ink">{c.p === null ? "–" : decimal(c.p)}</div>
-            <div className="num text-[12px] text-ink-3">{c.p === null ? "" : `${chance(c.p)} chance`}</div>
-          </div>
-        ))}
+    <section className="mt-3 rounded-[24px] bg-surface p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="title text-[17px]">Where the money is</h2>
+        <span className="num shrink-0 text-[13px] text-ink-3">
+          <span className="money">{formatUsd(total)}</span> · {n} top {n === 1 ? "bettor" : "bettors"}
+        </span>
       </div>
+      <ul className="mt-3 space-y-3.5">
+        {lines.map((l) => {
+          const bet = plainBet(l, g.sport);
+          const share = Math.round(l.share * 100);
+          return (
+            <li key={`${l.market}|${l.selection}`}>
+              <div className="flex items-baseline justify-between gap-3 text-[15px] font-semibold">
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {bet.pick}
+                  {bet.market && <span className="text-[13px] font-medium text-ink-3"> {bet.market.toLowerCase()}</span>}
+                </span>
+                <span className="num shrink-0">{share}%</span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+                <div className={clsx("h-full rounded-full", l.mostlyOne || l.bettors === 1 ? "bg-ink-3" : "bg-brand")} style={{ width: `${share}%` }} />
+              </div>
+              <div className="num mt-1 flex justify-between gap-3 text-[13px] text-ink-3">
+                <span>
+                  <span className="money">{formatUsd(l.stake)}</span> · {l.mostlyOne ? `mostly 1 of ${l.bettors} bettors` : `${l.bettors} ${l.bettors === 1 ? "bettor" : "bettors"}`}
+                </span>
+                <span className="shrink-0">{l.against || "nobody"} the other way</span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {g.money.length > 3 && (
+        <button onClick={() => (haptic(), setAll(!all))} aria-expanded={all} className="press -mb-2 mt-1 min-h-11 w-full text-[14px] font-semibold text-brand-ink">
+          {all ? "Show less" : `${g.money.length - 3} more ${g.money.length === 4 ? "bet" : "bets"}`}
+        </button>
+      )}
     </section>
   );
 }
@@ -284,7 +263,6 @@ function decimal(p: number) {
   if (o >= 1000) return "1000+";
   return o >= 100 ? String(Math.round(o)) : o >= 10 ? o.toFixed(1) : o.toFixed(2);
 }
-const chance = (p: number) => (p > 0 && p < 0.005 ? "<1%" : p < 1 && p > 0.995 ? ">99%" : pct(p));
 
 const money = (b: { stake: number | null; value: number | null }) => b.stake ?? b.value ?? 0;
 
@@ -511,23 +489,26 @@ function BettorRow({ g, b, sport, period }: { g: GameDetail; b: GameBettor; spor
         </Link>
       </div>
       <ul className="mt-3 space-y-1.5">
-        {bets.map((x, i) => (
-          <li key={i} className="flex items-center gap-2.5 rounded-[16px] bg-surface-2 px-3 py-2">
-            {x.side && x.side !== "draw" ? (
-              <TeamLogo team={g.teams[x.side === "a" ? 0 : 1]} size={18} />
-            ) : (
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: x.side ? sideColor(g, x.side) : "var(--ink-3)" }} />
-            )}
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[14px] font-semibold text-ink">{x.selection}</div>
-              <div className="truncate text-[12px] text-ink-3">{x.market}</div>
-            </div>
-            <div className="num shrink-0 text-right text-[13px] text-ink-2">
-              <span className="money font-semibold text-ink">{formatUsd(money(x))}</span>
-              {x.stake !== null && x.price !== null ? ` @ ${decimal(x.price)}` : x.stake === null ? " now" : ""}
-            </div>
-          </li>
-        ))}
+        {bets.map((x, i) => {
+          const bet = plainBet(x, g.sport);
+          return (
+            <li key={i} className="flex items-center gap-2.5 rounded-[16px] bg-surface-2 px-3 py-2">
+              {x.side && x.side !== "draw" ? (
+                <TeamLogo team={g.teams[x.side === "a" ? 0 : 1]} size={18} />
+              ) : (
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: x.side ? sideColor(g, x.side) : "var(--ink-3)" }} />
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="text-[14px] leading-snug font-semibold text-ink [overflow-wrap:anywhere]">{bet.pick}</div>
+                {bet.market && <div className="text-[12px] text-ink-3">{bet.market}</div>}
+              </div>
+              <div className="num shrink-0 text-right text-[13px] text-ink-2">
+                <span className="money font-semibold text-ink">{formatUsd(money(x))}</span>
+                {x.stake !== null && x.price !== null ? ` @ ${decimal(x.price)}` : x.stake === null ? " now" : ""}
+              </div>
+            </li>
+          );
+        })}
       </ul>
       {b.bets.length > 3 && (
         <button onClick={() => (haptic(), setAll(!all))} className="press mt-1.5 h-9 w-full rounded-full text-[14px] font-semibold text-brand-ink">

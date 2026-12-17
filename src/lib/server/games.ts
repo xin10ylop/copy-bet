@@ -8,10 +8,11 @@
 
 import { db } from "./db";
 import { gamma, holders, positionsIn, displayName } from "../polymarket";
-import { classifySlug, isWomensLeague, leagueName, loadLeagueCodes, SPORTS, sportLabel } from "../sports";
+import { COVERED_SPORTS, classifySlug, isWomensLeague, leagueName, loadLeagueCodes, SPORTS, sportLabel } from "../sports";
 import { toBookmakerBet } from "../betFormat";
 import { liveOpenWhere } from "./bets";
-import type { GameBet, GameBettor, GameDetail, GameLeague, GameLine, GameSummary, GameTeam, GamesResponse, Side } from "../games";
+import { moneyLines, type Stake } from "../money";
+import type { GameBet, GameBettor, GameDetail, GameLeague, GameSummary, GameTeam, GamesResponse, Side } from "../games";
 
 /** Games starting within this window are listed. */
 const AHEAD_MS = 48 * 3600_000;
@@ -134,15 +135,12 @@ const arr = (s?: string) => {
 };
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
-/** Sports covered for now. */
-const COVERED = new Set(["soccer", "basketball", "hockey", "tennis"]);
-
 function build(e: GammaGame, siblings: GammaGame[], logos: Map<string, string | null>, now: number): Built | null {
   if (!GAME_SLUG.test(e.slug) || !e.startTime || (e.teams?.length ?? 0) !== 2) return null;
   const league = e.slug.split("-")[0];
   const sport = classifySlug(e.slug)?.sport ?? "other";
   // Men's games in the covered sports only.
-  if (!COVERED.has(sport) || isWomensLeague(league) || /\bwomen\b|\(w\)/i.test(`${e.title} ${e.teams!.map((t) => t.name).join(" ")}`)) return null;
+  if (!COVERED_SPORTS.has(sport) || isWomensLeague(league) || /\bwomen\b|\(w\)/i.test(`${e.title} ${e.teams!.map((t) => t.name).join(" ")}`)) return null;
   const teams = [teamOf(league, e.teams![0]), teamOf(league, e.teams![1])] as [GameTeam, GameTeam];
   const start = Date.parse(e.startTime);
   const sideOf = (who: string): Side | null => {
@@ -496,7 +494,7 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
 
   tally(g, byWallet);
   const recs = await records([...byWallet.keys()], g.summary.sport);
-  const lines = new Map<string, GameLine & { who: Set<string> }>();
+  const stakes: Stake[] = [];
   const bettors: GameBettor[] = [];
   for (const [address, hs] of byWallet) {
     const list = [...hs.values()].filter((h) => real(g, h));
@@ -509,15 +507,13 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
         return { market: t.market, selection: t.selection, side: t.side, stake: h.cost, value, price: h.cost !== null && h.shares > 0 ? Math.min(1, h.cost / h.shares) : null };
       })
       .sort((x, y) => (y.stake ?? y.value ?? 0) - (x.stake ?? x.value ?? 0));
-    for (const b of bets) {
-      const key = `${b.market}|${b.selection}`;
-      const line = lines.get(key) ?? { market: b.market, selection: b.selection, side: b.side, bettors: 0, stake: 0, who: new Set<string>() };
-      if (!line.who.has(address)) {
-        line.who.add(address);
-        line.bettors++;
-      }
-      line.stake += b.stake ?? b.value ?? 0;
-      lines.set(key, line);
+    for (const h of list) {
+      const t = g.tokens.get(h.token)!;
+      // "Not 2-1" at long-odds-on prices isn't a bet anyone follows, and it would drown the real ones.
+      if (t.market === "Correct score" && t.selection.startsWith("Not ")) continue;
+      // Football's result is one Yes/No market per team plus the draw: compare them as one market.
+      const group = t.moneyline ? (t.side ? "result" : "double chance") : t.market === "Correct score" ? "correct score" : t.conditionId;
+      stakes.push({ wallet: address, conditionId: t.conditionId, token: h.token, group, market: t.market, selection: t.selection, price: t.price, usd: h.cost ?? valueOf(g, h) ?? 0 });
     }
     bettors.push({
       address,
@@ -539,7 +535,7 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
   return {
     ...g.summary,
     bettors,
-    lines: [...lines.values()].map((l) => ({ market: l.market, selection: l.selection, side: l.side, bettors: l.bettors, stake: l.stake })).sort((x, y) => y.bettors - x.bettors || y.stake - x.stake),
+    money: moneyLines(stakes),
     updatedAt: new Date(now).toISOString(),
   };
 }

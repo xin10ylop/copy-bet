@@ -27,6 +27,7 @@ On demand, against the live site: `npm run audit -- --sample 40` writes `audit-r
 - **Stake** = what was paid incl. entry fees (exact cost fields, not the 4-decimal average price). A total loss is exactly −100 %.
 - **Profit** = settled result (sold or resolved). **ROI** = profit ÷ stake. **Win** = a bet with profit > 0.
 - **Open bets** show stake, odds (1 ÷ price paid) and what they return if they win — never a live market value.
+- **Where the money is** (game page) = for each market, the side with the most of the tracked bettors' money, as a share of the money on that market. Listed only when 3+ different bettors are on the market; bettors holding both sides are left out; a side that is 60 %+ one bettor's money says "mostly 1 of N" (`src/lib/money.ts`).
 - **Timeframes** count bets by the day they settled. **Timing** = minutes between first entry and kick-off.
 - **Ranked** = at least 10 settled bets and $1,000 staked in the selected filter, not a market maker; all-time rankings skip accounts whose history is too long to read in full.
 

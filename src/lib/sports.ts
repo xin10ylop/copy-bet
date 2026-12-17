@@ -47,6 +47,9 @@ export const SPORTS: Sport[] = [
 
 export const SPORT_BY_KEY: Record<string, Sport> = Object.fromEntries(SPORTS.map((s) => [s.key, s]));
 
+/** Sports the Games tab covers for now. */
+export const COVERED_SPORTS = new Set<string>(["soccer", "basketball", "hockey", "tennis"]);
+
 export function sportLabel(key: string): string {
   return SPORT_BY_KEY[key]?.label ?? "Other";
 }
