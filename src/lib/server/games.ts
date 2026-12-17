@@ -12,6 +12,7 @@ import { classifySlug, COVERED_SPORTS, isWomensLeague, leagueName, loadLeagueCod
 import { toBookmakerBet } from "../betFormat";
 import { liveOpenWhere } from "./bets";
 import type { GameBet, GameBettor, GameDetail, GameLeague, GameLine, GameSummary, GameTeam, GamesResponse, Side } from "../games";
+import { SURE_PRICE } from "../games";
 
 /** Games starting within this window are listed. */
 const AHEAD_MS = 48 * 3600_000;
@@ -26,7 +27,7 @@ const GAME_PREFIX = /^[a-z0-9]+-[a-z0-9]+-[a-z0-9]+-\d{4}-\d{2}-\d{2}/;
 /** Extra events Polymarket opens next to a game for more markets ("<game>-more-markets", …). */
 const SIBLINGS = ["more-markets", "halftime-result", "exact-score", "first-to-score", "player-props", "total-corners", "first-td-scorer"];
 /** Holdings worth less than this are dust, not bets. */
-const MIN_USD = 1;
+const MIN_USD = 5;
 /** Polymarket accepts at most this many markets per holders/positions request. */
 const PER_REQUEST = 20;
 /** Positions lookups per game page, for exact stakes of bets we haven't indexed yet. */
@@ -283,7 +284,8 @@ const valueOf = (g: Built, h: Holding) => {
   return p === null || p === undefined ? null : p * h.shares;
 };
 /** Real bets only: dust (a few cents left after selling) doesn't count. */
-const real = (g: Built, h: Holding) => (h.cost ?? valueOf(g, h) ?? h.shares) >= MIN_USD;
+/** A bet that counts: at least MIN_USD, and not bought at 97¢+ (collecting on a near-certain result). */
+const real = (g: Built, h: Holding) => (h.cost ?? valueOf(g, h) ?? h.shares) >= MIN_USD && !(h.cost !== null && h.shares > 0 && h.cost / h.shares >= SURE_PRICE);
 
 /** Side each wallet backs to win, if it's one side only. */
 function sideOfWallet(g: Built, hs: Holding[]): Side | null {
@@ -526,8 +528,6 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
       .sort((x, y) => (y.stake ?? y.value ?? 0) - (x.stake ?? x.value ?? 0));
     // One line per outcome; outcomes of the same yes/no question share a group (Over 2.5 / Under 2.5).
     for (const h of list) {
-      // Bought at 99¢ or more: collecting on an outcome that's as good as settled, not a prediction.
-      if (h.cost !== null && h.shares > 0 && h.cost / h.shares >= 0.99) continue;
       const t = g.tokens.get(h.token)!;
       const line = lines.get(h.token) ?? { market: t.market, selection: t.selection, side: t.side, group: t.conditionId, price: t.price, taken: null, bettors: 0, stake: 0, share: 0, who: new Set<string>(), cost: 0, shares: 0 };
       if (!line.who.has(address)) {

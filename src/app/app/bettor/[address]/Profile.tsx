@@ -10,7 +10,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Segmented } from "@/components/ui/Segmented";
 import { SportIcon } from "@/components/SportIcon";
 import { type BettorStats, type TimingKey, TIMEFRAMES, filterToParams, formatOdds, formatPct, formatUsd, paramsToFilter } from "@/lib/filters";
-import { leagueLabel, sportLabel } from "@/lib/sports";
+import { COVERED_SPORTS, leagueLabel, sportLabel } from "@/lib/sports";
 import { haptic } from "@/lib/client/feel";
 import { useNow } from "@/lib/client/useNow";
 import type { BettorProfile } from "@/lib/server/stats";
@@ -162,7 +162,9 @@ function Block({ title, hint, children }: { title: string; hint?: React.ReactNod
   );
 }
 
-function SportsBlock({ s, activeSports, onPick }: { s: BettorStats; activeSports: string[]; onPick: (sport: string) => void }) {
+function SportsBlock({ s: all, activeSports, onPick }: { s: BettorStats; activeSports: string[]; onPick: (sport: string) => void }) {
+  // Only the sports the app covers: the others have no games or results to open.
+  const s = { ...all, sports: all.sports.filter((x) => COVERED_SPORTS.has(x.sport)) };
   if (!s.sports.length) return <Block title="Sports they bet on"><EmptyCard text="No settled bets in this period." /></Block>;
   const maxAbs = Math.max(...s.sports.map((x) => Math.abs(x.roi)), 1);
   return (

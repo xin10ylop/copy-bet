@@ -4,6 +4,7 @@
 import { db } from "./db";
 import * as pm from "../polymarket";
 import { classifySlug, classifyTags, classifyWithMeta, COVERED_SPORTS, loadLeagueCodes } from "../sports";
+import { SURE_PRICE } from "../games";
 import { LEAD_EDGES, leadBucket, timingFor } from "../filters";
 
 const MIN_STAKE = 1; // USD — ignore dust
@@ -141,6 +142,7 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
   const openSrc = open
     .filter((p) => p.current_size > 0 && (liveSides.get(p.condition_id)?.size ?? 1) === 1)
     .filter((p) => !isOver(meta.get(p.event_slug), p.end_date))
+    .filter((p) => !(p.avg_price >= SURE_PRICE)) // collecting on a near-certain result, not a pick
     .map((p) => ({ p, cls: classify(p) }))
     .filter((x) => x.cls !== null);
   const nowS = Math.floor(Date.now() / 1000);
@@ -176,9 +178,14 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
         leadMinutes: m?.isGame ? lead : null,
         timing: timingFor(lead, !!m?.isGame),
         icon: p.icon || null,
+        price: p.avg_price,
       };
     })
     .filter((b) => Number.isFinite(b.cost) && Number.isFinite(b.pnl));
+  // A bet bought at 97¢+ is collecting on a result that's as good as settled: left out of records entirely.
+  // Markets where both sides were held (a split) are kept: one side's price says nothing there.
+  const sidesHeld = new Map<string, number>();
+  for (const b of settledRows) sidesHeld.set(b.conditionId, (sidesHeld.get(b.conditionId) ?? 0) + 1);
   // One bet per market: rows for the same market (re-entries, or both sides held, e.g. after a "split")
   // are combined. Polymarket books a split's cost on one side only, so per-side figures would be meaningless.
   const settledMap = new Map<string, (typeof settledRows)[number] & { sideCost: number }>();
@@ -195,7 +202,9 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
     if (b.entryAt < prev.entryAt) Object.assign(prev, { entryAt: b.entryAt, leadMinutes: b.leadMinutes, timing: b.timing });
     if (b.settledTs > prev.settledTs) Object.assign(prev, { settledAt: b.settledAt, settledTs: b.settledTs });
   }
-  const settled = [...settledMap.values()].filter((b) => b.cost >= MIN_STAKE).map(({ conditionId: _c, sideCost: _s, ...b }) => b);
+  const settled = [...settledMap.values()]
+    .filter((b) => b.cost >= MIN_STAKE && !(sidesHeld.get(b.conditionId) === 1 && b.price >= SURE_PRICE))
+    .map(({ conditionId: _c, sideCost: _s, price: _p, ...b }) => b);
 
   // Stats are stored as daily totals (merged per month once older than DAILY_DAYS); only the latest bets are kept individually.
   const today = Math.floor(nowS / 86400);

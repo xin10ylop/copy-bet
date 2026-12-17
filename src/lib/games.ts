@@ -67,6 +67,12 @@ export interface GameBettor {
 }
 
 /** One outcome of one market, with how many top bettors are on it. */
+/**
+ * Bets bought at this price or higher (odds 1.03 or shorter) aren't counted anywhere: buying an outcome at
+ * 97¢+ collects on a result that's as good as settled. It isn't a prediction, and it would inflate win rates.
+ */
+export const SURE_PRICE = 0.97;
+
 /** One outcome the top bettors hold on this game, e.g. "Under 2.5" in "Total goals". */
 export interface GameLine {
   market: string;

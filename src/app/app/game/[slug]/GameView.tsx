@@ -240,24 +240,16 @@ function SmartMoney({ g, live }: { g: GameDetail; live: boolean }) {
               <div className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 text-[16px] leading-snug font-semibold text-ink [overflow-wrap:anywhere]">
                   {l.selection}
-                  {l.taken !== null && <span className="num ml-1.5 font-medium text-ink-3">@ {decimal(l.taken)}</span>}
+                  {l.price !== null && <span className="num ml-1.5 font-medium text-ink-3">@ {decimal(l.price)}</span>}
                 </span>
                 <span className="money num shrink-0 text-[16px] font-semibold text-ink">{formatUsd(l.stake)}</span>
               </div>
-              <div className="mt-0.5 text-[13px] leading-snug text-ink-3 [overflow-wrap:anywhere]">
-                <span className="font-semibold text-brand-ink">{Math.round(l.share * 100)}%</span> of the money
-                {other ? (
-                  <>
-                    {" "}
-                    vs {Math.round(other.share * 100)}% on {other.selection}
-                  </>
-                ) : (
-                  " · nobody on the other side"
-                )}
+              <div className="mt-0.5 text-[13px] text-ink-2">
+                <span className="font-semibold text-brand-ink">{Math.round(l.share * 100)}%</span> of the money · {l.bettors} {l.bettors === 1 ? "bettor" : "bettors"}
               </div>
-              <div className="text-[12px] text-ink-3">
+              <div className="text-[12px] leading-snug text-ink-3 [overflow-wrap:anywhere]">
                 {l.selection.startsWith(l.market) ? "" : `${l.market} · `}
-                {l.bettors} {l.bettors === 1 ? "bettor" : "bettors"}
+                {other ? `vs ${Math.round(other.share * 100)}% (${other.bettors} ${other.bettors === 1 ? "bettor" : "bettors"}) on ${other.selection}` : "nobody on the other side"}
               </div>
             </div>
           </li>
@@ -271,7 +263,7 @@ function SmartMoney({ g, live }: { g: GameDetail; live: boolean }) {
         )}
       </ul>
       <p className="mt-2 px-1 text-[12px] text-ink-3">
-        Each row is one market and its two sides, split by top bettors&apos; dollars (so a few tiny bets can&apos;t tip it). Odds are the average they took. Buys at 99¢+ (collecting on a result that&apos;s as good as settled) aren&apos;t counted.
+        Each row is one market and its two sides, split by top bettors&apos; dollars (so a few tiny bets can&apos;t tip it). Odds are the market&apos;s odds right now. Bets at odds of 1.03 or shorter (collecting on a result that&apos;s as good as settled) and bets under $5 aren&apos;t counted.
         {hidden > 0 && ` ${hidden} ${hidden === 1 ? "market that's" : "markets that are"} already decided ${hidden === 1 ? "is" : "are"} hidden.`}
       </p>
     </motion.section>
@@ -346,6 +338,9 @@ interface Filters {
 }
 const NO_FILTERS: Filters = { side: "any", roi: null, winRate: null, profit: null, bets: null };
 
+/** Settled bets needed before ROI or win rate ranks someone (same bar as the leaderboards). */
+const MIN_RATIO_BETS = 30;
+
 const winRate = (r: GameRecord) => (r.bets ? (100 * r.wins) / r.bets : 0);
 
 function WhoIsOn({ g, sport }: { g: GameDetail; sport: string }) {
@@ -373,7 +368,9 @@ function WhoIsOn({ g, sport }: { g: GameDetail; sport: string }) {
       if (!r) return -Infinity;
       return sort === "profit" ? r.profit : sort === "roi" ? r.roi : sort === "winRate" ? winRate(r) : r.bets;
     };
-    return out.sort((x, y) => key(y) - key(x) || y.stake - x.stake);
+    // ROI and win rate mean little on a handful of bets: under MIN_RATIO_BETS settled bets ranks after everyone else.
+    const enough = (b: GameBettor) => (sort === "roi" || sort === "winRate" ? ((rec(b)?.bets ?? 0) >= MIN_RATIO_BETS ? 1 : 0) : 1);
+    return out.sort((x, y) => enough(y) - enough(x) || key(y) - key(x) || y.stake - x.stake);
   }, [g.bettors, period, sort, filters, needsRecord]);
 
   const sides: { key: SideFilter; label: string }[] = [
@@ -456,6 +453,7 @@ function WhoIsOn({ g, sport }: { g: GameDetail; sport: string }) {
 
       <p className="mt-3 px-1 text-[13px] text-ink-3">
         {list.length === g.bettors.length ? `All ${g.bettors.length}` : `${list.length} of ${g.bettors.length}`} top bettors on this game
+        {(sort === "roi" || sort === "winRate") && ` · under ${MIN_RATIO_BETS} settled bets listed last`}
       </p>
 
       {list.length === 0 ? (
@@ -490,7 +488,7 @@ function BettorRow({ g, b, sport, period }: { g: GameDetail; b: GameBettor; spor
   return (
     <li className="rounded-[24px] bg-surface p-4">
       <div className="flex items-center gap-3">
-        <Link href={`/app/bettor/${b.address}?s=${g.sport}`} className="press flex min-w-0 flex-1 items-center gap-3">
+        <Link href={`/app/bettor/${b.address}?s=${g.sport}${period === "30d" ? "" : `&tf=${period}`}`} className="press flex min-w-0 flex-1 items-center gap-3">
           <Avatar address={b.address} src={b.profileImage} name={b.name} size={44} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-[16px] font-semibold text-ink">{b.name}</div>
