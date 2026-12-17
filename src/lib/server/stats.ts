@@ -3,6 +3,7 @@
 
 import { db } from "./db";
 import { medianFromHist, DEFAULT_MIN_BETS, MIN_WINS, type BettorFilter, type BettorStats, type SportSlice, type TimingKey, timeframeSince } from "../filters";
+import { leagueName, loadLeagueCodes } from "../sports";
 import { displayName } from "../polymarket";
 import { dropHedges, liveOpenWhere, withBook } from "./bets";
 
@@ -216,7 +217,7 @@ function recentBets(address: string, sports: string[]) {
 }
 
 export async function bettorProfile(address: string, f: BettorFilter) {
-  const bettor = await db.bettor.findUnique({ where: { address } });
+  const [bettor] = await Promise.all([db.bettor.findUnique({ where: { address } }), loadLeagueCodes()]);
   if (!bettor) return null;
   const narrowed = f.sports.length > 0 || f.timing.length > 0;
   const [filtered, everything, positions, recent, followers] = await Promise.all([
@@ -249,6 +250,7 @@ export async function bettorProfile(address: string, f: BettorFilter) {
       id: r.id,
       sport: r.sport,
       league: r.league,
+      leagueName: leagueName(r.league),
       title: r.title,
       outcome: r.outcome,
       cost: r.cost,

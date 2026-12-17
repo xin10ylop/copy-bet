@@ -8,7 +8,6 @@ import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
 import { Avatar } from "@/components/ui/Avatar";
 import { Segmented } from "@/components/ui/Segmented";
-import { Ticker } from "@/components/ui/Ticker";
 import { SportIcon } from "@/components/SportIcon";
 import { type BettorStats, type TimingKey, TIMEFRAMES, filterToParams, formatOdds, formatPct, formatUsd, paramsToFilter } from "@/lib/filters";
 import { leagueLabel, sportLabel } from "@/lib/sports";
@@ -128,23 +127,24 @@ export function Profile({ address }: { address: string }) {
 
 function HeroStats({ s }: { s: BettorStats }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mt-3 rounded-[28px] bg-surface p-5">
-      <div className="text-[14px] font-semibold text-ink-3">Return on investment</div>
-      <Ticker value={s.roi} format={(n) => formatPct(n)} className={clsx("display num mt-1 block text-[56px]", s.roi >= 0 ? "text-win" : "text-loss")} />
-      <div className="mt-4 grid grid-cols-3 gap-2">
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="mt-3">
+      <div className="grid grid-cols-4 gap-1.5">
+        <Mini label="ROI" value={formatPct(s.roi)} tone={s.roi >= 0 ? "win" : "loss"} />
         <Mini label="Profit" value={<span className="money">{formatUsd(s.profit)}</span>} tone={s.profit >= 0 ? "win" : "loss"} />
-        <Mini label="Win rate" value={`${s.winRate.toFixed(0)}%`} />
+        <Mini label="Won" value={`${s.winRate.toFixed(0)}%`} />
         <Mini label="Bets" value={s.bets.toLocaleString("en-US")} />
       </div>
-      <div className="mt-3 text-[13px] text-ink-3"><span className="money">{formatUsd(s.staked)}</span> staked on settled bets</div>
+      <div className="mt-1.5 px-1 text-[12px] text-ink-3">
+        <span className="money">{formatUsd(s.staked)}</span> staked on settled bets
+      </div>
     </motion.div>
   );
 }
 
 function Mini({ label, value, tone }: { label: string; value: React.ReactNode; tone?: "win" | "loss" }) {
   return (
-    <div className="rounded-2xl bg-surface-2 px-3 py-3">
-      <div className={clsx("num text-[18px] font-semibold", tone === "win" && "text-win", tone === "loss" && "text-loss")}>{value}</div>
+    <div className="min-w-0 rounded-2xl bg-surface px-2.5 py-2.5">
+      <div className={clsx("num truncate text-[17px] font-semibold", tone === "win" && "text-win", tone === "loss" && "text-loss")}>{value}</div>
       <div className="text-[12px] font-medium text-ink-3">{label}</div>
     </div>
   );
@@ -208,6 +208,8 @@ function PositionsBlock({ positions, sport, total }: { positions: Data["position
   const what = sport ? `${sport.toLowerCase()} ` : "";
   const list = all ? positions : positions.slice(0, 8);
   const staked = positions.reduce((t, p) => t + p.cost, 0);
+  // Up to 60 are loaded; past that there are more than we list.
+  const shownCount = sport ? (positions.length >= 60 ? "60+" : String(positions.length)) : String(total);
   const now = useNow(60_000);
   const next = now === null ? undefined : positions.map((p) => p.gameStartAt).filter((t): t is string => !!t && Date.parse(t) > now - 4 * 3600_000).sort()[0];
   if (!positions.length)
@@ -223,7 +225,8 @@ function PositionsBlock({ positions, sport, total }: { positions: Data["position
         <span className="min-w-0 flex-1">
           <span className="title block text-[18px]">{sport ? `Open ${what}bets` : "Open bets"}</span>
           <span className="mt-0.5 block text-[14px] text-ink-3">
-            {sport ? positions.length : total} {(sport ? positions.length : total) === 1 ? "bet" : "bets"} · <span className="money">{formatUsd(staked)}</span> staked{next ? ` · next ${gameTime(next).toLowerCase()}` : ""}
+            {shownCount} {shownCount === "1" ? "bet" : "bets"} · <span className="money">{formatUsd(staked)}</span> staked
+            {next ? (gameTime(next) === "Live now" ? " · one live now" : ` · next ${gameTime(next)}`) : ""}
           </span>
         </span>
         <span className="shrink-0 text-[14px] font-semibold text-brand-ink">{open ? "Hide" : "Show"}</span>
@@ -235,14 +238,13 @@ function PositionsBlock({ positions, sport, total }: { positions: Data["position
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
             {list.map((p) => (
-              <div key={p.id} className="flex items-start gap-3 border-t border-line p-4">
+              <div key={p.id} className="flex items-start gap-3 border-t border-line px-4 py-3">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] leading-snug font-semibold [overflow-wrap:anywhere]">
+                  <span className="block text-[15px] leading-snug font-semibold [overflow-wrap:anywhere]">
                     {p.bet.selection} <span className="num font-medium text-ink-3">@ {formatOdds(p.avgPrice)}</span>
                   </span>
-                  <span className="mt-0.5 block text-[14px] leading-snug text-ink-2 [overflow-wrap:anywhere]">{p.bet.event || leagueLabel(p.league)}</span>
-                  <span className="mt-0.5 block text-[13px] text-ink-3">
-                    {p.bet.market}
+                  <span className="mt-0.5 block text-[13px] leading-snug text-ink-3 [overflow-wrap:anywhere]">
+                    {p.bet.event || leagueLabel(p.league)} · {p.bet.market}
                     {p.gameStartAt ? ` · ${gameTime(p.gameStartAt)}` : ""}
                   </span>
                 </span>
@@ -287,6 +289,7 @@ function RecentBlock({ recent, settled, sport }: { recent: Data["recent"]; settl
   const [team, setTeam] = useState<string | null>(null);
   const [count, setCount] = useState(10);
   const leagues = useMemo(() => tally(recent.map((r) => r.league)), [recent]);
+  const nameOf = useMemo(() => new Map(recent.map((r) => [r.league, r.leagueName])), [recent]);
   const inLeague = useMemo(() => (league ? recent.filter((r) => r.league === league) : recent), [recent, league]);
   const teams = useMemo(() => tally(inLeague.flatMap((r) => teamsOf(r.bet.event))).slice(0, 15), [inLeague]);
   const shown = useMemo(() => (team ? inLeague.filter((r) => teamsOf(r.bet.event).includes(team)) : inLeague), [inLeague, team]);
@@ -316,7 +319,7 @@ function RecentBlock({ recent, settled, sport }: { recent: Data["recent"]; settl
           </FilterChip>
           {leagues.map(([code, n]) => (
             <FilterChip key={code} on={league === code} onClick={() => pick(() => (setLeague(league === code ? null : code), setTeam(null)))}>
-              {leagueLabel(code)} <span className={clsx("num", league === code ? "text-bg/70" : "text-ink-3")}>{n}</span>
+              {nameOf.get(code) ?? leagueLabel(code)} <span className={clsx("num", league === code ? "text-bg/70" : "text-ink-3")}>{n}</span>
             </FilterChip>
           ))}
         </div>
@@ -347,15 +350,14 @@ function RecentBlock({ recent, settled, sport }: { recent: Data["recent"]; settl
 
       <div className="mt-2 overflow-hidden rounded-[22px] bg-surface">
         {shown.slice(0, count).map((r, i) => (
-          <div key={r.id} className={clsx("flex items-start gap-3 p-4", i > 0 && "border-t border-line")}>
+          <div key={r.id} className={clsx("flex items-start gap-3 px-4 py-3", i > 0 && "border-t border-line")}>
             <span className={clsx("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold", r.pnl > 0 ? "bg-win-soft text-win" : "bg-loss-soft text-loss")} aria-label={r.pnl > 0 ? "Won" : "Lost"}>
               {r.pnl > 0 ? "W" : "L"}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[16px] leading-snug font-semibold [overflow-wrap:anywhere]">{r.bet.selection}</span>
-              <span className="mt-0.5 block text-[14px] leading-snug text-ink-2 [overflow-wrap:anywhere]">{r.bet.event || leagueLabel(r.league)}</span>
-              <span className="mt-0.5 block text-[13px] text-ink-3">
-                {r.bet.market} · {leagueLabel(r.league)} · {shortDate(r.settledAt)}
+              <span className="block text-[15px] leading-snug font-semibold [overflow-wrap:anywhere]">{r.bet.selection}</span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-ink-3 [overflow-wrap:anywhere]">
+                {r.bet.event || r.leagueName} · {r.bet.market} · {shortDate(r.settledAt)}
               </span>
             </span>
             <span className="shrink-0 text-right">

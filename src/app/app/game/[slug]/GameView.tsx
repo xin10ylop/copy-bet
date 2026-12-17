@@ -222,23 +222,32 @@ function SmartMoney({ g }: { g: GameDetail }) {
       </div>
       <ul className="mt-2 overflow-hidden rounded-[24px] bg-surface">
         {list.map((l, i) => (
-          <li key={`${l.group}:${l.selection}`} className={clsx("px-4 py-3", i > 0 && "border-t border-line")}>
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0 text-[16px] leading-snug font-semibold text-ink [overflow-wrap:anywhere]">
-                {l.selection}
-                {l.price !== null && <span className="num ml-1.5 font-medium text-ink-3">@ {decimal(l.price)}</span>}
-              </span>
-              <span className="money num shrink-0 text-[16px] font-semibold text-ink">{formatUsd(l.stake)}</span>
+          <li key={`${l.group}:${l.selection}`} className={clsx("relative", i > 0 && "border-t border-line")}>
+            {/* The row fills like a poll bar: how much of the money on this market is on this side. */}
+            <motion.span
+              aria-hidden
+              initial={{ width: 0 }}
+              animate={{ width: `${Math.round(l.share * 100)}%` }}
+              transition={{ duration: 0.6, delay: 0.1 + i * 0.05, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute inset-y-0 left-0 bg-brand-soft/70"
+            />
+            <div className="relative px-4 py-2.5">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 text-[16px] leading-snug font-semibold text-ink [overflow-wrap:anywhere]">
+                  {l.selection}
+                  {l.price !== null && <span className="num ml-1.5 font-medium text-ink-3">@ {decimal(l.price)}</span>}
+                </span>
+                <span className="money num shrink-0 text-[16px] font-semibold text-ink">{formatUsd(l.stake)}</span>
+              </div>
+              <div className="mt-0.5 flex items-baseline justify-between gap-3 text-[13px] text-ink-3">
+                <span className="min-w-0 truncate">
+                  {l.market} · {l.bettors} {l.bettors === 1 ? "bettor" : "bettors"}
+                </span>
+                <span className="num shrink-0">
+                  <span className="font-semibold text-brand-ink">{Math.round(l.share * 100)}%</span> of the money
+                </span>
+              </div>
             </div>
-            <div className="mt-1.5 flex items-center gap-3">
-              <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-                <motion.span initial={{ width: 0 }} animate={{ width: `${Math.round(l.share * 100)}%` }} transition={{ duration: 0.6, delay: 0.1 + i * 0.05, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-y-0 left-0 rounded-full bg-brand" />
-              </span>
-              <span className="num shrink-0 text-[13px] text-ink-2">
-                <span className="font-semibold text-ink">{Math.round(l.share * 100)}%</span> of the money · {l.bettors} {l.bettors === 1 ? "bettor" : "bettors"}
-              </span>
-            </div>
-            <div className="mt-0.5 text-[12px] text-ink-3">{l.market}</div>
           </li>
         ))}
         {picks.length > 4 && (
