@@ -3,7 +3,7 @@
 
 import { db } from "./db";
 import { medianFromHist, DEFAULT_MIN_BETS, MIN_WINS, type BettorFilter, type BettorStats, type SportSlice, type TimingKey, timeframeSince } from "../filters";
-import { leagueName, loadLeagueCodes } from "../sports";
+import { isWomensLeague, leagueName, loadLeagueCodes } from "../sports";
 import { displayName } from "../polymarket";
 import { dropHedges, liveOpenWhere, withBook } from "./bets";
 
@@ -245,8 +245,9 @@ export async function bettorProfile(address: string, f: BettorFilter) {
     everything: everything ?? filtered,
     narrowed,
     // Open bets: stake, odds and potential return only. Live profit follows the market price, which isn't a sportsbook figure.
-    positions: (await withBook(dropHedges(positions).slice(0, 60))).map(({ pnl: _pnl, currentValue: _cv, ...p }) => ({ ...p, entryAt: p.entryAt.toISOString(), gameStartAt: p.gameStartAt?.toISOString() ?? null })),
-    recent: (await withBook(recent.map((r) => ({ ...r, outcomeIndex: Number(r.id.split(":")[2]) })))).map((r) => ({
+    // Women's competitions are left out of the app, so their bets are left out of these lists too.
+    positions: (await withBook(dropHedges(positions.filter((p) => !isWomensLeague(p.league))).slice(0, 60))).map(({ pnl: _pnl, currentValue: _cv, ...p }) => ({ ...p, entryAt: p.entryAt.toISOString(), gameStartAt: p.gameStartAt?.toISOString() ?? null })),
+    recent: (await withBook(recent.filter((r) => !isWomensLeague(r.league)).map((r) => ({ ...r, outcomeIndex: Number(r.id.split(":")[2]) })))).map((r) => ({
       id: r.id,
       sport: r.sport,
       league: r.league,
