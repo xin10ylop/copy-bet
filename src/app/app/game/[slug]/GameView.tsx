@@ -365,7 +365,7 @@ function BettorRow({ g, b, sport, following, onFollow }: { g: GameDetail; b: Gam
           <Avatar address={b.address} src={b.profileImage} name={b.name} size={44} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-[16px] font-semibold text-ink">{b.name}</div>
-            <div className="truncate text-[13px] text-ink-3">
+            <div className="text-[13px] leading-snug text-ink-3">
               {r ? (
                 <>
                   <span className={clsx("money font-semibold", r.profit >= 0 ? "text-win" : "text-loss")}>{formatUsd(r.profit)}</span> in {sport.toLowerCase()} · {formatPct(r.roi)} ROI · {r.bets} {r.bets === 1 ? "bet" : "bets"}
