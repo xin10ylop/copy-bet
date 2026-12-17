@@ -176,7 +176,8 @@ function build(e: GammaGame, siblings: GammaGame[], logos: Map<string, string | 
         const price = Number.isFinite(prices[i]) ? prices[i] : null;
         const label = toBookmakerBet(m.question || ev.title, o, e.title, sport, i);
         let side: Side | null = null;
-        let selection = label.selection;
+        // A bare "Yes"/"No" means nothing on its own: say what it's a yes to.
+        let selection = /^(yes|no)$/i.test(label.selection) ? `${label.market}: ${label.selection}` : label.selection;
         if (isML) {
           // Three-way football: one Yes/No market per team and one for the draw. "No" on one is a double chance.
           side = threeWay ? (i === 0 ? mlSide : null) : sideOf(o);
@@ -382,11 +383,16 @@ const detailCache = new Map<string, { at: number; data: GameDetail | null }>();
 const detailInflight = new Map<string, Promise<GameDetail | null>>();
 
 /** Each outcome's share of the top bettors' money on its question (by dollars, so many tiny bets can't tip it). Biggest money first. */
-function shareOfMoney(lines: (GameLine & { who?: Set<string> })[]): GameLine[] {
+function shareOfMoney(lines: (GameLine & { who: Set<string>; cost: number; shares: number })[]): GameLine[] {
   const total = new Map<string, number>();
   for (const l of lines) total.set(l.group, (total.get(l.group) ?? 0) + l.stake);
   return lines
-    .map(({ who: _who, ...l }) => ({ ...l, share: total.get(l.group) ? l.stake / total.get(l.group)! : 0 }))
+    .map(({ who: _who, cost, shares, ...l }) => ({
+      ...l,
+      // The average price they paid, weighted by money (odds = 1 ÷ this): what they actually got, not today's price.
+      taken: shares > 0 ? Math.min(1, cost / shares) : null,
+      share: total.get(l.group) ? l.stake / total.get(l.group)! : 0,
+    }))
     .sort((x, y) => y.stake - x.stake);
 }
 
@@ -505,7 +511,7 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
 
   tally(g, byWallet);
   const recs = await records([...byWallet.keys()], g.summary.sport);
-  const lines = new Map<string, GameLine & { who: Set<string> }>();
+  const lines = new Map<string, GameLine & { who: Set<string>; cost: number; shares: number }>();
   const bettors: GameBettor[] = [];
   for (const [address, hs] of byWallet) {
     const list = [...hs.values()].filter((h) => real(g, h));
@@ -521,12 +527,16 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
     // One line per outcome; outcomes of the same yes/no question share a group (Over 2.5 / Under 2.5).
     for (const h of list) {
       const t = g.tokens.get(h.token)!;
-      const line = lines.get(h.token) ?? { market: t.market, selection: t.selection, side: t.side, group: t.conditionId, price: t.price, bettors: 0, stake: 0, share: 0, who: new Set<string>() };
+      const line = lines.get(h.token) ?? { market: t.market, selection: t.selection, side: t.side, group: t.conditionId, price: t.price, taken: null, bettors: 0, stake: 0, share: 0, who: new Set<string>(), cost: 0, shares: 0 };
       if (!line.who.has(address)) {
         line.who.add(address);
         line.bettors++;
       }
       line.stake += h.cost ?? valueOf(g, h) ?? 0;
+      if (h.cost !== null && h.shares > 0) {
+        line.cost += h.cost;
+        line.shares += h.shares;
+      }
       lines.set(h.token, line);
     }
     bettors.push({

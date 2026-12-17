@@ -74,8 +74,10 @@ export interface GameLine {
   side: Side | null;
   /** The yes/no question it belongs to; outcomes in one group are each other's opposite. */
   group: string;
-  /** Current price 0–1 (odds = 1 ÷ price). */
+  /** Current price 0–1 (odds = 1 ÷ price). Near 0 or 1 in a live game means it's already decided. */
   price: number | null;
+  /** Average price the top bettors paid, weighted by money; null when no stake is known. */
+  taken: number | null;
   bettors: number;
   /** Top bettors' money on it, USD. */
   stake: number;

@@ -67,7 +67,7 @@ export function GameView({ slug }: { slug: string }) {
   return (
     <div className="pt-2">
       <Hero g={g} live={live} now={now} onBack={back} />
-      <SmartMoney g={g} />
+      <SmartMoney g={g} live={live} />
       {g.bettors.length > 0 && <WhoIsOn g={g} sport={sport} />}
       <p className="mt-8 px-2 text-center text-[13px] text-ink-3">
         Bets are read from Polymarket and update every minute. Top bettors are everyone on Polymarket&apos;s sports leaderboards (the top 1,000 by profit all time, this month or this week). Records are their settled {sport.toLowerCase()} bets only. Past results don&apos;t promise future ones. This isn&apos;t betting advice.
@@ -190,7 +190,7 @@ function HeroTeam({ team, odds }: { team: GameTeam; odds: number | null }) {
 
 const sideColor = (g: GameDetail, s: Side) => (s === "draw" ? "var(--surface-3)" : (g.teams[s === "a" ? 0 : 1].color ?? (s === "a" ? "var(--brand)" : "var(--ink)")));
 
-function SmartMoney({ g }: { g: GameDetail }) {
+function SmartMoney({ g, live }: { g: GameDetail; live: boolean }) {
   const [all, setAll] = useState(false);
   const n = g.bettors.length;
   if (n === 0)
@@ -204,13 +204,17 @@ function SmartMoney({ g }: { g: GameDetail }) {
       </section>
     );
   const total = g.bettors.reduce((t, b) => t + b.stake, 0);
-  // The side most of the money is on, one per question (Over 2.5 or Under 2.5, not both), biggest money first.
-  const best = new Map<string, GameLine>();
-  for (const l of g.lines) {
-    const cur = best.get(l.group);
-    if (!cur || l.stake > cur.stake) best.set(l.group, l);
-  }
-  const picks = [...best.values()].filter((l) => l.stake >= 1).sort((x, y) => y.stake - x.stake);
+  // Each question has two sides (Over 2.5 / Under 2.5). Show the side most of the money is on, against the other.
+  const groups = new Map<string, GameLine[]>();
+  for (const l of g.lines) groups.set(l.group, [...(groups.get(l.group) ?? []), l]);
+  // In a live game, a market priced at 99¢+ (or 1¢-) is already decided: nothing left to learn from it.
+  const decided = (ls: GameLine[]) => live && ls.some((l) => l.price !== null && (l.price >= 0.99 || l.price <= 0.01));
+  const rows = [...groups.values()]
+    .map((ls) => ls.slice().sort((x, y) => y.stake - x.stake))
+    .filter((ls) => ls[0].stake >= 1);
+  const open = rows.filter((ls) => !decided(ls));
+  const hidden = rows.length - open.length;
+  const picks = open.map((ls) => ({ lead: ls[0], other: ls[1] ?? null, money: ls.reduce((t, l) => t + l.stake, 0) })).sort((x, y) => y.money - x.money);
   const list = all ? picks.slice(0, 15) : picks.slice(0, 4);
   return (
     <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05 }} className="mt-3">
@@ -221,9 +225,10 @@ function SmartMoney({ g }: { g: GameDetail }) {
         </span>
       </div>
       <ul className="mt-2 overflow-hidden rounded-[24px] bg-surface">
-        {list.map((l, i) => (
-          <li key={`${l.group}:${l.selection}`} className={clsx("relative", i > 0 && "border-t border-line")}>
-            {/* The row fills like a poll bar: how much of the money on this market is on this side. */}
+        {list.length === 0 && <li className="px-4 py-4 text-[15px] text-ink-2">Every market they&apos;re on is already decided.</li>}
+        {list.map(({ lead: l, other }, i) => (
+          <li key={l.group} className={clsx("relative", i > 0 && "border-t border-line")}>
+            {/* The row fills like a poll bar: how much of the money on this question is on this side. */}
             <motion.span
               aria-hidden
               initial={{ width: 0 }}
@@ -235,17 +240,24 @@ function SmartMoney({ g }: { g: GameDetail }) {
               <div className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 text-[16px] leading-snug font-semibold text-ink [overflow-wrap:anywhere]">
                   {l.selection}
-                  {l.price !== null && <span className="num ml-1.5 font-medium text-ink-3">@ {decimal(l.price)}</span>}
+                  {l.taken !== null && <span className="num ml-1.5 font-medium text-ink-3">@ {decimal(l.taken)}</span>}
                 </span>
                 <span className="money num shrink-0 text-[16px] font-semibold text-ink">{formatUsd(l.stake)}</span>
               </div>
-              <div className="mt-0.5 flex items-baseline justify-between gap-3 text-[13px] text-ink-3">
-                <span className="min-w-0 truncate">
-                  {l.market} · {l.bettors} {l.bettors === 1 ? "bettor" : "bettors"}
-                </span>
-                <span className="num shrink-0">
-                  <span className="font-semibold text-brand-ink">{Math.round(l.share * 100)}%</span> of the money
-                </span>
+              <div className="mt-0.5 text-[13px] leading-snug text-ink-3 [overflow-wrap:anywhere]">
+                <span className="font-semibold text-brand-ink">{Math.round(l.share * 100)}%</span> of the money
+                {other ? (
+                  <>
+                    {" "}
+                    vs {Math.round(other.share * 100)}% on {other.selection}
+                  </>
+                ) : (
+                  " · nobody on the other side"
+                )}
+              </div>
+              <div className="text-[12px] text-ink-3">
+                {l.selection.startsWith(l.market) ? "" : `${l.market} · `}
+                {l.bettors} {l.bettors === 1 ? "bettor" : "bettors"}
               </div>
             </div>
           </li>
@@ -258,7 +270,10 @@ function SmartMoney({ g }: { g: GameDetail }) {
           </li>
         )}
       </ul>
-      <p className="mt-2 px-1 text-[12px] text-ink-3">% is the share of top bettors&apos; dollars on that market, so a few tiny bets can&apos;t tip it.</p>
+      <p className="mt-2 px-1 text-[12px] text-ink-3">
+        Each row is one market and its two sides, split by top bettors&apos; dollars (so a few tiny bets can&apos;t tip it). Odds are the average they took.
+        {hidden > 0 && ` ${hidden} ${hidden === 1 ? "market that's" : "markets that are"} already decided ${hidden === 1 ? "is" : "are"} hidden.`}
+      </p>
     </motion.section>
   );
 }
