@@ -23,9 +23,10 @@ const RECENT_BETS_KEPT = 30;
 /** Largest open positions stored per bettor (the profile shows up to 60). */
 const OPEN_KEPT = 100;
 /** Position history read per bettor. Pages are 1,000 rows; very active accounts have more.
- *  Kept at 20k: a few 30k+ trading accounts held in memory at once crashed the refresh job (out of memory). */
-const MAX_CLOSED = 20_000;
-const MAX_OPEN = 10_000;
+ *  Kept at 10k: a few 20k+ trading accounts held in memory at once crashed the refresh job (out of memory).
+ *  Accounts that big are trading bots, which are left out of rankings anyway; 10k rows is plenty to spot them. */
+const MAX_CLOSED = 10_000;
+const MAX_OPEN = 5_000;
 /** Daily rows are kept for this many days (7d / 30d windows); older ones are merged per month. */
 const DAILY_DAYS = 35;
 
