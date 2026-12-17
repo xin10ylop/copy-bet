@@ -83,7 +83,7 @@ export function Saved() {
         <SearchButton />
       </header>
       <h1 className="display mt-6 text-[40px] sm:text-[48px]">Saved</h1>
-      <p className="mt-2 max-w-[440px] text-[16px] text-ink-2">Games you saved, with how many top bettors are on each right now. They stay on this phone and clear a few days after the game.</p>
+      <p className="mt-2 max-w-[440px] text-[16px] text-ink-2">Games you saved, with how many top bettors are on each right now. They&apos;re kept on this device and clear a few days after the game.</p>
 
       {!ready ? null : saved.length === 0 ? (
         <div className="mt-6 rounded-[28px] bg-surface p-8 text-center">
@@ -113,11 +113,11 @@ export function Saved() {
               <AnimatePresence initial={false}>
                 {s.rows.map((r, i) => (
                   <motion.li key={r.item.game.slug} layout exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className={clsx("flex items-stretch", i > 0 && "border-t border-line", r.ended && "opacity-70")}>
-                    <GameRow g={r.g} live={r.live} ended={r.ended} />
+                    <GameRow g={r.g} live={r.live} ended={r.ended} compact />
                     <button
                       onClick={() => unsave(r.item)}
                       aria-label={`Remove ${r.g.teams[0].short} vs ${r.g.teams[1].short} from Saved`}
-                      className="press flex w-12 shrink-0 items-center justify-center text-brand active:bg-surface-2"
+                      className="press flex w-12 shrink-0 items-center justify-center pr-1 text-brand active:bg-surface-2"
                     >
                       <BookmarkIcon on size={20} />
                     </button>

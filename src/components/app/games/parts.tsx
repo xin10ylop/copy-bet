@@ -101,10 +101,10 @@ export function BookmarkIcon({ on, size = 20, className }: { on: boolean; size?:
 export const warmGame = (slug: string) => () => prefetch(`/api/games/${slug}`, 45_000);
 
 /** One game in a list: kick-off (or Live / Ended), both teams, how many top bettors are on it. */
-export function GameRow({ g, live, ended, saved }: { g: GameSummary; live: boolean; ended?: boolean; saved?: boolean }) {
+export function GameRow({ g, live, ended, saved, compact }: { g: GameSummary; live: boolean; ended?: boolean; saved?: boolean; compact?: boolean }) {
   return (
-    <Link href={`/app/game/${g.slug}`} onPointerDown={warmGame(g.slug)} onMouseEnter={warmGame(g.slug)} className="press flex min-w-0 flex-1 items-center gap-4 px-4 py-3.5 active:bg-surface-2">
-      <div className="flex w-[68px] shrink-0 flex-col items-start gap-1">
+    <Link href={`/app/game/${g.slug}`} onPointerDown={warmGame(g.slug)} onMouseEnter={warmGame(g.slug)} className={clsx("press flex min-w-0 flex-1 items-center py-3.5 active:bg-surface-2", compact ? "gap-3 pr-1 pl-4" : "gap-4 px-4")}>
+      <div className={clsx("flex shrink-0 flex-col items-start gap-1", compact ? "w-[60px]" : "w-[68px]")}>
         {ended ? (
           <span className="text-[13px] font-semibold text-ink-3">Ended</span>
         ) : live ? (
@@ -134,7 +134,15 @@ export function GameRow({ g, live, ended, saved }: { g: GameSummary; live: boole
           </div>
         ))}
       </div>
-      {g.topCount > 0 ? (
+      {compact ? (
+        <span className={clsx("flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-[13px] font-semibold", g.topCount > 0 ? "bg-brand-soft text-brand-ink" : "bg-surface-2 text-ink-3")}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 10a7 7 0 0 1 14 0m1-10a3 3 0 1 0 0-6m5 16a6 6 0 0 0-4-5.6" />
+          </svg>
+          <span className="num">{g.topCount}</span>
+          <span className="sr-only">top {g.topCount === 1 ? "bettor" : "bettors"}</span>
+        </span>
+      ) : g.topCount > 0 ? (
         <span className="shrink-0 rounded-full bg-brand-soft px-3 py-1.5 text-[13px] font-semibold text-brand-ink">
           <span className="num">{g.topCount}</span> top {g.topCount === 1 ? "bettor" : "bettors"}
         </span>
