@@ -25,7 +25,7 @@ export function LoadError({ message, onRetry, compact = false, retryable = true 
         <div className="title text-[22px]">No bettor here</div>
         <p className="mx-auto mt-2 max-w-[360px] text-[15px] text-ink-2">{message}</p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <ButtonLink href="/app/discover">Go to Discover</ButtonLink>
+          <ButtonLink href="/app">See today&apos;s games</ButtonLink>
           <ButtonLink href="/app/search" variant="soft">
             Search
           </ButtonLink>

@@ -242,7 +242,7 @@ export function LeagueMarquee({
           // the second copy only makes the loop seamless: keep it out of Tab order and screen readers
           <a
             key={i}
-            href={`/app/discover?s=${sport}`}
+            href={`/app?sp=${sport}`}
             aria-hidden={i >= list.length || undefined}
             tabIndex={i >= list.length ? -1 : undefined}
             className="press flex items-center gap-2.5 rounded-full bg-white py-2 pr-5 pl-2 text-[15px] font-semibold whitespace-nowrap sm:gap-3 sm:py-2.5 sm:pr-6 sm:pl-2.5 sm:text-[20px] shadow-[0_2px_12px_rgba(16,23,58,.05)] hover:bg-brand-soft sm:text-[20px]"

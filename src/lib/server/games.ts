@@ -1,27 +1,36 @@
-// Games tab: upcoming games in the main leagues, and which of our top bettors have money on each.
+// Games tab: every live and upcoming game on Polymarket, in every sport, and which top bettors have money on it.
 //
-// "Top bettor" = the same bar as a ranked bettor in Discover, in the game's sport, all time:
-// 30+ settled bets, 5+ wins, $1,000+ staked, in profit, not a market maker.
-// Who's on a game comes from two places, merged: the open bets we already index for tracked bettors,
-// and Polymarket's list of the biggest holders of each moneyline outcome (which also catches bets
-// placed since a bettor was last indexed).
+// "Top bettor" = anyone on Polymarket's sports leaderboards we track (the top 1,000 by profit all time,
+// this month or this week; see indexer.trackedBettors). Nobody is filtered out on top of that.
+// Who's on a game comes from two places, merged: the open bets we already index for tracked bettors, and
+// Polymarket's list of the biggest holders of every outcome of every market of the game (which also
+// catches bets placed since a bettor was last indexed).
 
 import { db } from "./db";
 import { gamma, holders, positionsIn, displayName } from "../polymarket";
-import { classifySlug, loadLeagueCodes } from "../sports";
+import { classifySlug, leagueName, loadLeagueCodes, SPORTS, sportLabel } from "../sports";
 import { toBookmakerBet } from "../betFormat";
-import { DEFAULT_MIN_BETS, MIN_WINS } from "../filters";
-import { MIN_STAKED } from "./stats";
 import { liveOpenWhere } from "./bets";
-import { GAME_LEAGUES, type GameBettor, type GameDetail, type GameSummary, type GameTeam, type GamesResponse, type Side } from "../games";
+import type { GameBet, GameBettor, GameDetail, GameLeague, GameLine, GameSummary, GameTeam, GamesResponse, Side } from "../games";
 
 /** Games starting within this window are listed. */
 const AHEAD_MS = 48 * 3600_000;
 /** A game that started less than this long ago (and hasn't ended) is shown as live. */
 const LIVE_MS = 3.5 * 3600_000;
-const LIST_TTL_MS = 90_000;
+const LIST_TTL_MS = 3 * 60_000;
 const DETAIL_TTL_MS = 60_000;
+/** Polymarket's tag on every single-game event, in every sport. */
+const GAMES_TAG = "100639";
 const GAME_SLUG = /^[a-z0-9]+-[a-z0-9]+-[a-z0-9]+-\d{4}-\d{2}-\d{2}$/;
+const GAME_PREFIX = /^[a-z0-9]+-[a-z0-9]+-[a-z0-9]+-\d{4}-\d{2}-\d{2}/;
+/** Extra events Polymarket opens next to a game for more markets ("<game>-more-markets", …). */
+const SIBLINGS = ["more-markets", "halftime-result", "exact-score", "first-to-score", "player-props", "total-corners", "first-td-scorer"];
+/** Holdings worth less than this are dust, not bets. */
+const MIN_USD = 1;
+/** Polymarket accepts at most this many markets per holders/positions request. */
+const PER_REQUEST = 20;
+/** Positions lookups per game page, for exact stakes of bets we haven't indexed yet. */
+const MAX_LOOKUPS = 60;
 
 interface GammaTeam {
   name: string;
@@ -40,6 +49,7 @@ interface GammaMarket {
   sportsMarketType?: string | null;
 }
 interface GammaGame {
+  id: string;
   slug: string;
   title: string;
   startTime?: string | null;
@@ -51,40 +61,55 @@ interface GammaGame {
 
 /** What a token (one outcome of one market) means for this game. */
 interface TokenInfo {
-  side: Side | null;
-  label: string;
   conditionId: string;
+  market: string;
+  selection: string;
+  /** Set for "team X (or the draw) to win". */
+  side: Side | null;
+  /** Current price, 0–1. */
+  price: number | null;
+  moneyline: boolean;
 }
 
 interface Built {
   summary: GameSummary;
   title: string;
+  eventSlugs: string[];
   tokens: Map<string, TokenInfo>;
+  /** Moneyline markets (one call to Polymarket's holders covers a game in the list). */
+  moneyline: string[];
   conditions: string[];
-  /** Win label for each side, e.g. "Atlético to win". */
-  sideLabel: Partial<Record<Side, string>>;
 }
 
 interface Holding {
   token: string;
   shares: number;
+  /** USD paid for the shares still held; null until we know it. */
   cost: number | null;
-  info: TokenInfo;
 }
 
-// ---------- league metadata (series ids and logos) ----------
+// ---------- league metadata (logos) and the tracked bettors ----------
 
-let leagueMeta: { at: number; byCode: Map<string, { series: string; image: string | null }> } | null = null;
+let leagueMeta: { at: number; logo: Map<string, string | null> } | null = null;
 
-async function leagues() {
-  if (leagueMeta && Date.now() - leagueMeta.at < 6 * 3600_000) return leagueMeta.byCode;
-  const rows = await gamma<{ sport: string; series?: string; image?: string }[]>("/sports");
-  const byCode = new Map(rows.filter((r) => r.series).map((r) => [r.sport.toLowerCase(), { series: String(r.series), image: r.image || null }]));
-  leagueMeta = { at: Date.now(), byCode };
-  return byCode;
+async function leagueLogos() {
+  if (leagueMeta && Date.now() - leagueMeta.at < 6 * 3600_000) return leagueMeta.logo;
+  const rows = await gamma<{ sport: string; image?: string }[]>("/sports");
+  leagueMeta = { at: Date.now(), logo: new Map(rows.map((r) => [r.sport.toLowerCase(), r.image || null])) };
+  return leagueMeta.logo;
 }
 
-// ---------- building a game from a Gamma event ----------
+let trackedCache: { at: number; set: Set<string> } | null = null;
+
+/** Everyone we track (Polymarket's sports leaderboards). */
+async function tracked(): Promise<Set<string>> {
+  if (trackedCache && Date.now() - trackedCache.at < 10 * 60_000) return trackedCache.set;
+  const rows = await db.bettor.findMany({ select: { address: true } });
+  trackedCache = { at: Date.now(), set: new Set(rows.map((r) => r.address)) };
+  return trackedCache.set;
+}
+
+// ---------- building a game from Gamma events ----------
 
 // Polymarket's US-league logos are plain abbreviation tiles; ESPN has the real ones under nearly the same codes.
 const ESPN_LEAGUES = new Set(["nba", "nfl", "nhl"]);
@@ -106,7 +131,7 @@ const arr = (s?: string) => {
 };
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
-function build(e: GammaGame, leagueName: string, leagueLogo: string | null, now: number): Built | null {
+function build(e: GammaGame, siblings: GammaGame[], logos: Map<string, string | null>, now: number): Built | null {
   if (!GAME_SLUG.test(e.slug) || !e.startTime || (e.teams?.length ?? 0) !== 2) return null;
   const league = e.slug.split("-")[0];
   const sport = classifySlug(e.slug)?.sport ?? "other";
@@ -122,50 +147,52 @@ function build(e: GammaGame, leagueName: string, leagueLogo: string | null, now:
     }
     return /\bdraw\b/.test(w) ? "draw" : null;
   };
+  const winLabel = (s: Side) => (s === "draw" ? "Draw" : `${teams[s === "a" ? 0 : 1].short} to win`);
 
   const tokens = new Map<string, TokenInfo>();
   const conditions: string[] = [];
+  const moneyline: string[] = [];
   const odds: GameSummary["odds"] = { a: null, b: null, draw: null };
-  const sideLabel: Built["sideLabel"] = {};
-  const winLabel = (s: Side) => (s === "draw" ? "Draw" : `${teams[s === "a" ? 0 : 1].short} to win`);
-  for (const m of e.markets ?? []) {
-    if (m.sportsMarketType !== "moneyline") continue;
-    const outcomes = arr(m.outcomes);
-    const prices = arr(m.outcomePrices).map(Number);
-    const ids = arr(m.clobTokenIds);
-    if (outcomes.length !== 2 || ids.length !== 2) continue;
-    conditions.push(m.conditionId);
-    if (norm(outcomes[0]) === "yes") {
-      // three-way football: one Yes/No market per team and one for the draw
-      const side = sideOf(m.groupItemTitle || m.question || "");
-      if (!side) continue;
-      odds[side] = Number.isFinite(prices[0]) ? prices[0] : null;
-      sideLabel[side] = winLabel(side);
-      tokens.set(ids[0], { side, label: winLabel(side), conditionId: m.conditionId });
-      // "No" on one team is a double chance on the other team or the draw
-      tokens.set(ids[1], { side: null, label: side === "draw" ? "Either team to win" : `${teams[side === "a" ? 1 : 0].short} or draw`, conditionId: m.conditionId });
-    } else {
-      // two-way: the outcomes are the teams
+  for (const ev of [e, ...siblings]) {
+    for (const m of ev.markets ?? []) {
+      const outcomes = arr(m.outcomes);
+      const prices = arr(m.outcomePrices).map(Number);
+      const ids = arr(m.clobTokenIds);
+      if (!m.conditionId || outcomes.length !== ids.length || !ids.length) continue;
+      conditions.push(m.conditionId);
+      const isML = ev === e && m.sportsMarketType === "moneyline" && outcomes.length === 2;
+      if (isML) moneyline.push(m.conditionId);
+      const threeWay = isML && norm(outcomes[0]) === "yes";
+      const mlSide = threeWay ? sideOf(m.groupItemTitle || m.question || "") : null;
       outcomes.forEach((o, i) => {
-        const side = sideOf(o);
-        if (!side) return;
-        odds[side] = Number.isFinite(prices[i]) ? prices[i] : null;
-        sideLabel[side] = winLabel(side);
-        tokens.set(ids[i], { side, label: winLabel(side), conditionId: m.conditionId });
+        const price = Number.isFinite(prices[i]) ? prices[i] : null;
+        const label = toBookmakerBet(m.question || ev.title, o, e.title, sport, i);
+        let side: Side | null = null;
+        let selection = label.selection;
+        if (isML) {
+          // Three-way football: one Yes/No market per team and one for the draw. "No" on one is a double chance.
+          side = threeWay ? (i === 0 ? mlSide : null) : sideOf(o);
+          if (side) {
+            selection = winLabel(side);
+            if (odds[side] === null) odds[side] = price;
+          } else if (threeWay && mlSide) selection = mlSide === "draw" ? "Either team to win" : `${teams[mlSide === "a" ? 1 : 0].short} or draw`;
+        }
+        tokens.set(ids[i], { conditionId: m.conditionId, market: isML ? (side || !threeWay ? "Result" : "Double chance") : label.market, selection, side, price, moneyline: isML });
       });
     }
   }
 
   return {
     title: e.title,
+    eventSlugs: [e.slug, ...siblings.map((s) => s.slug)],
     tokens,
-    conditions,
-    sideLabel,
+    moneyline,
+    conditions: [...new Set(conditions)],
     summary: {
       slug: e.slug,
       league,
-      leagueName,
-      leagueLogo,
+      leagueName: leagueName(league),
+      leagueLogo: logos.get(league) ?? null,
       sport,
       startTime: new Date(start).toISOString(),
       live: start <= now,
@@ -177,213 +204,311 @@ function build(e: GammaGame, leagueName: string, leagueLogo: string | null, now:
   };
 }
 
-// ---------- who's on it ----------
+/** Each game's holdings by wallet: a map game slug → wallet → token → holding. */
+type Book = Map<string, Map<string, Map<string, Holding>>>;
 
-interface TopStats {
-  name: string;
-  profileImage: string | null;
-  profit: number;
-  roi: number;
-  bets: number;
+function addHolding(book: Book, slug: string, wallet: string, h: Holding, fresh: boolean) {
+  const byWallet = book.get(slug)!;
+  const mine = byWallet.get(wallet) ?? new Map<string, Holding>();
+  const prev = mine.get(h.token);
+  if (!prev) mine.set(h.token, h);
+  else if (fresh) {
+    // Holders lists are live; our indexed copy has the exact cost. Keep both: live shares, cost scaled to them.
+    const cost = prev.cost !== null && prev.shares > 0 ? (prev.cost * h.shares) / prev.shares : h.cost;
+    mine.set(h.token, { token: h.token, shares: h.shares, cost });
+  } else if (prev.cost === null) mine.set(h.token, { ...prev, cost: h.shares > 0 ? (h.cost! * prev.shares) / h.shares : null });
+  byWallet.set(wallet, mine);
 }
 
-/** Of these wallets, the ones that rank as top bettors in this sport, with their record in it. */
-async function topBettors(wallets: string[], sport: string): Promise<Map<string, TopStats>> {
-  if (!wallets.length) return new Map();
-  const rows = await db.$queryRawUnsafe<Record<string, unknown>[]>(
-    `SELECT b."address", b."name", b."pseudonym", b."profileImage",
-       SUM(d."bets")::int AS "bets", SUM(d."wins")::int AS "wins",
-       SUM(d."staked")::float8 AS "staked", SUM(d."profit")::float8 AS "profit"
-     FROM "Bettor" b JOIN "DailyStat" d ON d."bettorId" = b."address"
-     WHERE b."address" = ANY($1::text[]) AND b."isMarketMaker" = false AND b."historyTruncated" = false AND d."sport" = $2
-     GROUP BY b."address"
-     HAVING SUM(d."bets") >= $3 AND SUM(d."wins") >= $4 AND SUM(d."staked") >= $5 AND SUM(d."profit") > 0`,
-    wallets,
-    sport,
-    DEFAULT_MIN_BETS,
-    MIN_WINS,
-    MIN_STAKED,
-  );
-  return new Map(
-    rows.map((r) => {
-      const staked = Number(r.staked);
-      const profit = Number(r.profit);
-      const address = String(r.address);
-      return [address, { name: displayName(r.name as string, r.pseudonym as string, address), profileImage: (r.profileImage as string) || null, profit, roi: staked ? (100 * profit) / staked : 0, bets: Number(r.bets) }];
-    }),
-  );
-}
+/** Who's on these games: our indexed open bets plus Polymarket's top holders of the given markets. */
+async function collect(games: Built[], conditionsOf: (g: Built) => string[]): Promise<Book> {
+  const book: Book = new Map(games.map((g) => [g.summary.slug, new Map()]));
+  const who = await tracked();
 
-/** Every wallet's holdings on each game: our indexed open bets plus Polymarket's top holders. */
-async function holdingsFor(games: Built[]): Promise<Map<string, Map<string, Holding[]>>> {
-  const out = new Map<string, Map<string, Holding[]>>(games.map((g) => [g.summary.slug, new Map()]));
-  const add = (slug: string, wallet: string, h: Holding) => {
-    const byWallet = out.get(slug)!;
-    const list = byWallet.get(wallet) ?? [];
-    if (!list.some((x) => x.token === h.token)) list.push(h);
-    byWallet.set(wallet, list);
-  };
-
-  const bySlug = new Map(games.map((g) => [g.summary.slug, g]));
+  // 1. Indexed open bets (exact cost; up to a few hours old).
+  const gameOfEvent = new Map<string, Built>();
+  for (const g of games) for (const s of g.eventSlugs) gameOfEvent.set(s, g);
   const rows = await db.openPosition.findMany({
-    where: { eventSlug: { in: [...bySlug.keys()] }, ...liveOpenWhere() },
-    select: { id: true, bettorId: true, eventSlug: true, title: true, outcome: true, outcomeIndex: true, cost: true, size: true, sport: true },
+    where: { eventSlug: { in: [...gameOfEvent.keys()] }, ...liveOpenWhere() },
+    select: { id: true, bettorId: true, eventSlug: true, size: true, cost: true },
   });
   for (const r of rows) {
-    const g = bySlug.get(r.eventSlug)!;
+    const g = gameOfEvent.get(r.eventSlug)!;
     const token = r.id.slice(r.id.indexOf(":") + 1);
-    const info = g.tokens.get(token) ?? { side: null, label: toBookmakerBet(r.title, r.outcome, g.title, r.sport, r.outcomeIndex).selection, conditionId: "" };
-    add(r.eventSlug, r.bettorId, { token, shares: r.size, cost: r.cost, info });
+    if (!g.tokens.has(token)) continue;
+    addHolding(book, g.summary.slug, r.bettorId, { token, shares: r.size, cost: r.cost }, false);
   }
 
-  // Polymarket's holder lists, a few games at a time.
-  const queue = games.filter((g) => g.conditions.length);
+  // 2. Polymarket's live holder lists, 20 markets per request.
+  const gameOfToken = new Map<string, Built>();
+  for (const g of games) for (const t of g.tokens.keys()) gameOfToken.set(t, g);
+  const chunks: string[][] = [];
+  let chunk: string[] = [];
+  for (const g of games)
+    for (const c of conditionsOf(g)) {
+      chunk.push(c);
+      if (chunk.length === PER_REQUEST) {
+        chunks.push(chunk);
+        chunk = [];
+      }
+    }
+  if (chunk.length) chunks.push(chunk);
   await Promise.all(
-    Array.from({ length: 4 }, async () => {
-      for (let g = queue.shift(); g; g = queue.shift()) {
-        const list = await holders(g.conditions, 50).catch(() => []);
+    Array.from({ length: 6 }, async () => {
+      for (let c = chunks.shift(); c; c = chunks.shift()) {
+        const list = await holders(c, 50).catch(() => []);
         for (const h of list) {
-          const info = g.tokens.get(h.token_id);
-          if (info && h.amount > 0) add(g.summary.slug, h.proxy_wallet.toLowerCase(), { token: h.token_id, shares: h.amount, cost: null, info });
+          const wallet = h.proxy_wallet.toLowerCase();
+          if (!who.has(wallet) || !(h.amount > 0)) continue;
+          const g = gameOfToken.get(h.token_id);
+          if (g) addHolding(book, g.summary.slug, wallet, { token: h.token_id, shares: h.amount, cost: null }, true);
         }
       }
     }),
   );
-  return out;
+  return book;
 }
 
-interface Pick {
-  address: string;
-  stats: TopStats;
-  side: Side | null;
-  label: string;
-  holdings: Holding[];
+const valueOf = (g: Built, h: Holding) => {
+  const p = g.tokens.get(h.token)?.price;
+  return p === null || p === undefined ? null : p * h.shares;
+};
+/** Real bets only: dust (a few cents left after selling) doesn't count. */
+const real = (g: Built, h: Holding) => (h.cost ?? valueOf(g, h) ?? h.shares) >= MIN_USD;
+
+/** Side each wallet backs to win, if it's one side only. */
+function sideOfWallet(g: Built, hs: Holding[]): Side | null {
+  const sides = new Set(hs.map((h) => g.tokens.get(h.token)?.side).filter((s): s is Side => !!s));
+  return sides.size === 1 ? [...sides][0] : null;
 }
 
-/** Each top bettor's pick on a game. Someone holding both teams is hedged: that's no pick, so they're left out. */
-function picksOn(g: Built, byWallet: Map<string, Holding[]>, top: Map<string, TopStats>): Pick[] {
-  const picks: Pick[] = [];
-  for (const [address, hs] of byWallet) {
-    const stats = top.get(address);
-    if (!stats) continue;
-    const sides = new Set(hs.map((h) => h.info.side).filter((s): s is Side => s !== null));
-    if (sides.size > 1) continue;
-    const side = sides.size ? [...sides][0] : null;
-    const mine = side ? hs.filter((h) => h.info.side === side) : hs;
-    const biggest = [...mine].sort((x, y) => (y.cost ?? y.shares) - (x.cost ?? x.shares))[0];
-    picks.push({ address, stats, side, label: side ? (g.sideLabel[side] ?? biggest.info.label) : biggest.info.label, holdings: mine });
+function tally(g: Built, byWallet: Map<string, Map<string, Holding>>) {
+  g.summary.topCount = 0;
+  g.summary.split = { a: 0, b: 0, draw: 0 };
+  for (const hs of byWallet.values()) {
+    const list = [...hs.values()].filter((h) => real(g, h));
+    if (!list.length) continue;
+    g.summary.topCount++;
+    const side = sideOfWallet(g, list);
+    if (side) g.summary.split[side]++;
   }
-  return picks.sort((x, y) => y.stats.profit - x.stats.profit);
 }
 
-async function assess(games: Built[]): Promise<Map<string, Pick[]>> {
-  const holdings = await holdingsFor(games);
-  const sports = [...new Set(games.map((g) => g.summary.sport))];
-  const top = new Map<string, Map<string, TopStats>>();
-  await Promise.all(
-    sports.map(async (sport) => {
-      const wallets = new Set<string>();
-      for (const g of games) if (g.summary.sport === sport) for (const w of holdings.get(g.summary.slug)!.keys()) wallets.add(w);
-      top.set(sport, await topBettors([...wallets], sport));
-    }),
-  );
-  const out = new Map<string, Pick[]>();
-  for (const g of games) {
-    const picks = picksOn(g, holdings.get(g.summary.slug)!, top.get(g.summary.sport)!);
-    g.summary.topCount = picks.length;
-    g.summary.split = { a: 0, b: 0, draw: 0 };
-    for (const p of picks) if (p.side) g.summary.split[p.side]++;
-    out.set(g.summary.slug, picks);
-  }
-  return out;
+// ---------- the list ----------
+
+interface ListCache {
+  at: number;
+  data: GamesResponse;
+  /** Extra events of each game (more markets, half-time result…). */
+  siblings: Map<string, string[]>;
 }
+let listCache: ListCache | null = null;
+let listInflight: Promise<ListCache> | null = null;
 
-// ---------- public ----------
-
-let listCache: { at: number; data: GamesResponse } | null = null;
-let listInflight: Promise<GamesResponse> | null = null;
-
-export function getGames(): Promise<GamesResponse> {
-  if (listCache && Date.now() - listCache.at < LIST_TTL_MS) return Promise.resolve(listCache.data);
-  listInflight ??= loadGames()
-    .then((data) => {
-      listCache = { at: Date.now(), data };
-      return data;
-    })
+function loadList(): Promise<ListCache> {
+  if (listCache && Date.now() - listCache.at < LIST_TTL_MS) return Promise.resolve(listCache);
+  listInflight ??= buildList()
+    .then((c) => (listCache = c))
     .finally(() => (listInflight = null));
   return listInflight;
 }
 
-async function loadGames(): Promise<GamesResponse> {
+export async function getGames(): Promise<GamesResponse> {
+  return (await loadList()).data;
+}
+
+async function buildList(): Promise<ListCache> {
   const now = Date.now();
   await loadLeagueCodes();
-  const meta = await leagues();
-  const since = new Date(now - LIVE_MS).toISOString();
-  const lists = await Promise.all(
-    GAME_LEAGUES.map(async (l) => {
-      const m = meta.get(l.code);
-      if (!m) return [];
-      const events = await gamma<GammaGame[]>(`/events?series_id=${m.series}&active=true&closed=false&limit=100&end_date_min=${encodeURIComponent(since)}`).catch(() => []);
-      return events
-        .filter((e) => !e.closed && !e.ended && e.slug.startsWith(`${l.code}-`))
-        .map((e) => build(e, l.name, m.image, now))
-        .filter((g): g is Built => !!g && Date.parse(g.summary.startTime) > now - LIVE_MS && Date.parse(g.summary.startTime) < now + AHEAD_MS);
-    }),
-  );
-  const games = lists.flat().sort((a, b) => a.summary.startTime.localeCompare(b.summary.startTime));
-  await assess(games);
+  const logos = await leagueLogos();
+  const from = encodeURIComponent(new Date(now - LIVE_MS).toISOString());
+  const to = encodeURIComponent(new Date(now + AHEAD_MS).toISOString());
+  const events: GammaGame[] = [];
+  for (let offset = 0; offset < 5000; offset += 100) {
+    const page = await gamma<GammaGame[]>(`/events?tag_id=${GAMES_TAG}&active=true&closed=false&limit=100&offset=${offset}&end_date_min=${from}&end_date_max=${to}`);
+    events.push(...page);
+    if (page.length < 100) break;
+  }
+
+  const siblingsOf = new Map<string, GammaGame[]>();
+  for (const e of events) {
+    if (GAME_SLUG.test(e.slug)) continue;
+    const base = e.slug.match(GAME_PREFIX)?.[0];
+    if (base) siblingsOf.set(base, [...(siblingsOf.get(base) ?? []), e]);
+  }
+  const games = events
+    .filter((e) => GAME_SLUG.test(e.slug) && !e.closed && !e.ended)
+    .map((e) => build(e, siblingsOf.get(e.slug) ?? [], logos, now))
+    .filter((g): g is Built => !!g && Date.parse(g.summary.startTime) > now - LIVE_MS && Date.parse(g.summary.startTime) < now + AHEAD_MS)
+    .sort((a, b) => a.summary.startTime.localeCompare(b.summary.startTime));
+
+  // Counts on the list: indexed bets on every market, plus live holders of the result markets.
+  const book = await collect(games, (g) => g.moneyline);
+  for (const g of games) tally(g, book.get(g.summary.slug)!);
+
+  const order = new Map<string, number>(SPORTS.map((s, i) => [s.key, i]));
+  const count = <K>(key: (g: Built) => K) => games.reduce((m, g) => m.set(key(g), (m.get(key(g)) ?? 0) + 1), new Map<K, number>());
+  const bySport = count((g) => g.summary.sport);
+  const byLeague = count((g) => g.summary.league);
+  const leagues: GameLeague[] = [...byLeague.entries()]
+    .map(([code, n]) => {
+      const g = games.find((x) => x.summary.league === code)!.summary;
+      return { code, name: g.leagueName, logo: g.leagueLogo, sport: g.sport, count: n };
+    })
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   return {
-    leagues: GAME_LEAGUES.map((l) => ({ ...l, logo: meta.get(l.code)?.image ?? null, count: games.filter((g) => g.summary.league === l.code).length })).filter((l) => l.count > 0),
-    games: games.map((g) => g.summary),
-    updatedAt: new Date(now).toISOString(),
+    at: now,
+    siblings: new Map(games.map((g) => [g.summary.slug, g.eventSlugs.slice(1)])),
+    data: {
+      sports: [...bySport.entries()].map(([key, n]) => ({ key, label: sportLabel(key), count: n })).sort((a, b) => (order.get(a.key) ?? 99) - (order.get(b.key) ?? 99)),
+      leagues,
+      games: games.map((g) => g.summary),
+      updatedAt: new Date(now).toISOString(),
+    },
   };
 }
 
+// ---------- one game ----------
+
 const detailCache = new Map<string, { at: number; data: GameDetail | null }>();
+const detailInflight = new Map<string, Promise<GameDetail | null>>();
 
 export async function getGame(slug: string): Promise<GameDetail | null> {
   const hit = detailCache.get(slug);
   if (hit && Date.now() - hit.at < DETAIL_TTL_MS) return hit.data;
-  const data = await loadGame(slug);
+  let p = detailInflight.get(slug);
+  if (!p) {
+    p = loadGame(slug).finally(() => detailInflight.delete(slug));
+    detailInflight.set(slug, p);
+  }
+  const data = await p;
   detailCache.set(slug, { at: Date.now(), data });
   if (detailCache.size > 300) detailCache.delete(detailCache.keys().next().value!);
   return data;
+}
+
+interface Record_ {
+  name: string;
+  profileImage: string | null;
+  bets: number;
+  wins: number;
+  staked: number;
+  profit: number;
+}
+
+/** Name, picture and settled record in this sport for each wallet. */
+async function records(wallets: string[], sport: string): Promise<Map<string, Record_>> {
+  if (!wallets.length) return new Map();
+  const rows = await db.$queryRawUnsafe<Record<string, unknown>[]>(
+    `SELECT b."address", b."name", b."pseudonym", b."profileImage",
+       COALESCE(SUM(d."bets"), 0)::int AS "bets", COALESCE(SUM(d."wins"), 0)::int AS "wins",
+       COALESCE(SUM(d."staked"), 0)::float8 AS "staked", COALESCE(SUM(d."profit"), 0)::float8 AS "profit"
+     FROM "Bettor" b LEFT JOIN "DailyStat" d ON d."bettorId" = b."address" AND d."sport" = $2
+     WHERE b."address" = ANY($1::text[])
+     GROUP BY b."address"`,
+    wallets,
+    sport,
+  );
+  return new Map(
+    rows.map((r) => {
+      const address = String(r.address);
+      return [address, { name: displayName(r.name as string, r.pseudonym as string, address), profileImage: (r.profileImage as string) || null, bets: Number(r.bets), wins: Number(r.wins), staked: Number(r.staked), profit: Number(r.profit) }];
+    }),
+  );
 }
 
 async function loadGame(slug: string): Promise<GameDetail | null> {
   if (!GAME_SLUG.test(slug)) return null;
   const now = Date.now();
   await loadLeagueCodes();
-  const meta = await leagues();
-  const [e] = await gamma<GammaGame[]>(`/events?slug=${encodeURIComponent(slug)}`);
+  const logos = await leagueLogos();
+  const known = listCache?.siblings.get(slug);
+  const slugs = [slug, ...(known ?? SIBLINGS.map((s) => `${slug}-${s}`))];
+  const found = await gamma<GammaGame[]>(`/events?${slugs.map((s) => `slug=${encodeURIComponent(s)}`).join("&")}&limit=${slugs.length}`);
+  const e = found.find((x) => x.slug === slug);
   if (!e) return null;
-  const code = slug.split("-")[0];
-  const league = GAME_LEAGUES.find((l) => l.code === code);
-  const g = build(e, league?.name ?? code.toUpperCase(), meta.get(code)?.image ?? null, now);
+  const g = build(
+    e,
+    found.filter((x) => x.slug !== slug),
+    logos,
+    now,
+  );
   if (!g) return null;
   if (e.closed || e.ended) g.summary.live = false;
-  const picks = (await assess([g])).get(slug)!;
 
-  // What each of them staked. Our indexed bets have the exact cost; for the rest, ask Polymarket (just these markets).
-  const queue = picks.filter((p) => p.holdings.some((h) => h.cost === null));
+  // Every market of the game: who holds what.
+  const byWallet = (await collect([g], (x) => x.conditions)).get(slug)!;
+
+  // Exact stakes for bets we haven't indexed yet (biggest first): ask Polymarket for just those markets.
+  const lookups = [...byWallet.entries()]
+    .map(([wallet, hs]) => ({ wallet, missing: [...hs.values()].filter((h) => h.cost === null) }))
+    .filter((x) => x.missing.length)
+    .sort((x, y) => y.missing.reduce((s, h) => s + (valueOf(g, h) ?? 0), 0) - x.missing.reduce((s, h) => s + (valueOf(g, h) ?? 0), 0));
+  const jobs: { wallet: string; conditions: string[] }[] = [];
+  for (const l of lookups) {
+    const conds = [...new Set(l.missing.map((h) => g.tokens.get(h.token)!.conditionId))];
+    for (let i = 0; i < conds.length; i += PER_REQUEST) jobs.push({ wallet: l.wallet, conditions: conds.slice(i, i + PER_REQUEST) });
+  }
+  const queue = jobs.slice(0, MAX_LOOKUPS);
   await Promise.all(
-    Array.from({ length: 4 }, async () => {
-      for (let p = queue.shift(); p; p = queue.shift()) {
-        const pos = await positionsIn(p.address, g.conditions).catch(() => []);
-        for (const h of p.holdings) {
-          if (h.cost !== null) continue;
-          const match = pos.find((x) => x.token_id === h.token);
-          if (match) h.cost = (match.entry_cost_usdc ?? match.avg_price * match.current_size) + (match.entry_fees_usdc ?? 0);
+    Array.from({ length: 6 }, async () => {
+      for (let j = queue.shift(); j; j = queue.shift()) {
+        const pos = await positionsIn(j.wallet, j.conditions).catch(() => []);
+        const mine = byWallet.get(j.wallet)!;
+        for (const p of pos) {
+          const h = mine.get(p.token_id);
+          if (h && h.cost === null) h.cost = p.total_cost_usdc || p.entry_cost_usdc || p.avg_price * p.current_size;
         }
       }
     }),
   );
 
-  const bettors: GameBettor[] = picks.map((p) => {
-    const known = p.holdings.filter((h) => h.cost !== null);
-    const stake = known.length ? known.reduce((s, h) => s + h.cost!, 0) : null;
-    const shares = known.reduce((s, h) => s + h.shares, 0);
-    return { address: p.address, name: p.stats.name, profileImage: p.stats.profileImage, profit: p.stats.profit, roi: p.stats.roi, bets: p.stats.bets, side: p.side, pick: p.label, stake, price: stake && shares ? Math.min(1, stake / shares) : null };
-  });
-  return { ...g.summary, bettors, updatedAt: new Date(now).toISOString() };
+  tally(g, byWallet);
+  const recs = await records([...byWallet.keys()], g.summary.sport);
+  const lines = new Map<string, GameLine & { who: Set<string> }>();
+  const bettors: GameBettor[] = [];
+  for (const [address, hs] of byWallet) {
+    const list = [...hs.values()].filter((h) => real(g, h));
+    const r = recs.get(address);
+    if (!list.length || !r) continue;
+    const bets: GameBet[] = list
+      .map((h) => {
+        const t = g.tokens.get(h.token)!;
+        const value = valueOf(g, h);
+        return { market: t.market, selection: t.selection, side: t.side, stake: h.cost, value, price: h.cost !== null && h.shares > 0 ? Math.min(1, h.cost / h.shares) : null };
+      })
+      .sort((x, y) => (y.stake ?? y.value ?? 0) - (x.stake ?? x.value ?? 0));
+    for (const b of bets) {
+      const key = `${b.market}|${b.selection}`;
+      const line = lines.get(key) ?? { market: b.market, selection: b.selection, side: b.side, bettors: 0, stake: 0, who: new Set<string>() };
+      if (!line.who.has(address)) {
+        line.who.add(address);
+        line.bettors++;
+      }
+      line.stake += b.stake ?? b.value ?? 0;
+      lines.set(key, line);
+    }
+    bettors.push({
+      address,
+      name: r.name,
+      profileImage: r.profileImage,
+      record: r.bets > 0 ? { bets: r.bets, wins: r.wins, profit: r.profit, roi: r.staked ? (100 * r.profit) / r.staked : 0 } : null,
+      stake: bets.reduce((s, b) => s + (b.stake ?? b.value ?? 0), 0),
+      side: sideOfWallet(g, list),
+      bets,
+    });
+  }
+  // Most profitable in this sport first; people with no record in it yet go last, biggest stake first.
+  bettors.sort((x, y) => (y.record ? 1 : 0) - (x.record ? 1 : 0) || (y.record?.profit ?? 0) - (x.record?.profit ?? 0) || y.stake - x.stake);
+
+  // Keep the list's count in step with what this page shows.
+  const row = listCache?.data.games.find((x) => x.slug === slug);
+  if (row) Object.assign(row, { topCount: g.summary.topCount, split: g.summary.split });
+
+  return {
+    ...g.summary,
+    bettors,
+    lines: [...lines.values()].map((l) => ({ market: l.market, selection: l.selection, side: l.side, bettors: l.bettors, stake: l.stake })).sort((x, y) => y.bettors - x.bettors || y.stake - x.stake),
+    updatedAt: new Date(now).toISOString(),
+  };
 }

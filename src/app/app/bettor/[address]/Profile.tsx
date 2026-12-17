@@ -48,7 +48,7 @@ export function Profile({ address }: { address: string }) {
     history.replaceState(null, "", `/app/bettor/${address}${p.toString() ? `?${p}` : ""}`);
   };
 
-  if (!valid) return <ErrorState message="This link doesn't contain a valid bettor ID, so there's no record to show. Find a bettor in Discover or Search instead." retryable={false} onRetry={reload} />;
+  if (!valid) return <ErrorState message="This link doesn't contain a valid bettor ID, so there's no record to show. Open a game to see its bettors instead." retryable={false} onRetry={reload} />;
   if (error && !data) return <ErrorState message={error} retryable={retryable} onRetry={reload} />;
   if (!data)
     return (
@@ -70,7 +70,7 @@ export function Profile({ address }: { address: string }) {
     <div className="pb-24">
       {/* Top bar */}
       <div className="flex items-center justify-between pt-2">
-        <button onClick={() => (history.length > 1 ? router.back() : router.push(`/app/discover?${key}`))} aria-label="Back" className="press flex h-11 w-11 items-center justify-center rounded-full bg-surface">
+        <button onClick={() => (history.length > 1 ? router.back() : router.push("/app"))} aria-label="Back" className="press flex h-11 w-11 items-center justify-center rounded-full bg-surface">
           <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>
             <path d="M12 4 6 10l6 6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </svg>

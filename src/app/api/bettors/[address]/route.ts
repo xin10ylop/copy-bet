@@ -13,8 +13,8 @@ const STALE_MS = 30 * 60_000;
 const FIRST_INDEX_WAIT_MS = 25_000;
 const refreshing = new Set<string>();
 
-const NOT_A_BETTOR = "This link doesn't contain a valid bettor ID, so there's no record to show. Find a bettor in Discover or Search instead.";
-const NO_BETS = "This account hasn't placed any sports bets on Polymarket, so there's no record to show. Find a bettor in Discover or Search instead.";
+const NOT_A_BETTOR = "This link doesn't contain a valid bettor ID, so there's no record to show. Open a game to see its bettors instead.";
+const NO_BETS = "This account hasn't placed any sports bets on Polymarket, so there's no record to show. Open a game to see its bettors instead.";
 
 export async function GET(req: NextRequest, ctx: RouteContext<"/api/bettors/[address]">) {
   const { address: raw } = await ctx.params;

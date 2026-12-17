@@ -19,7 +19,7 @@ export interface ShowcaseCard {
  * 3. When the deck reaches the middle, it deals out into a row that scrolls (and snaps) sideways, with arrows.
  * `tone="brand"` washes the whole page blue while the section is on screen.
  */
-export function Showcase({ id, label, labelIcon, phrase, cards, tone = "light", href = "/app/discover" }: { id?: string; label: string; labelIcon: React.ReactNode; phrase: React.ReactNode; cards: ShowcaseCard[]; tone?: "light" | "brand"; href?: string }) {
+export function Showcase({ id, label, labelIcon, phrase, cards, tone = "light", href = "/app" }: { id?: string; label: string; labelIcon: React.ReactNode; phrase: React.ReactNode; cards: ShowcaseCard[]; tone?: "light" | "brand"; href?: string }) {
   const section = useRef<HTMLElement>(null);
   const pin = useRef<HTMLDivElement>(null);
   const { scrollYProgress: sectionP } = useScroll({ target: section, offset: ["start end", "end start"] });

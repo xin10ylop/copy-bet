@@ -17,6 +17,7 @@ import { type GameSummary, type GamesResponse, sideName } from "@/lib/games";
 
 export function Games() {
   const sp = useSearchParams();
+  const sport = sp.get("sp");
   const league = sp.get("lg");
   const { data, error, retryable, reload } = useApi<GamesResponse>("/api/games", 60_000);
   const now = useNow(30_000);
@@ -27,12 +28,16 @@ export function Games() {
     return () => clearInterval(t);
   }, [reload]);
 
-  const pick = (code: string | null) => {
+  const go = (nextSport: string | null, nextLeague: string | null) => {
     haptic();
-    history.replaceState(null, "", code ? `/app?lg=${code}` : "/app");
+    const q = new URLSearchParams();
+    if (nextSport) q.set("sp", nextSport);
+    if (nextLeague) q.set("lg", nextLeague);
+    history.replaceState(null, "", q.size ? `/app?${q}` : "/app");
   };
 
-  const games = useMemo(() => (data ? data.games.filter((g) => !league || g.league === league) : []), [data, league]);
+  const games = useMemo(() => (data ? data.games.filter((g) => (!sport || g.sport === sport) && (!league || g.league === league)) : []), [data, sport, league]);
+  const sportLeagues = useMemo(() => (data && sport ? data.leagues.filter((l) => l.sport === sport) : []), [data, sport]);
   const featured = useMemo(() => {
     const best = games.reduce<GameSummary | null>((b, g) => (!b || g.topCount > b.topCount ? g : b), null);
     return best && best.topCount >= 3 ? best : null;
@@ -50,7 +55,7 @@ export function Games() {
     }
     return out;
   }, [games, now]);
-  const leagueName = data?.leagues.find((l) => l.code === league)?.name;
+  const leagueName = data?.leagues.find((l) => l.code === league)?.name ?? data?.sports.find((x) => x.key === sport)?.label;
 
   return (
     <div>
@@ -64,19 +69,33 @@ export function Games() {
       </header>
 
       <h1 className="display mt-6 text-[40px] sm:text-[48px]">Games</h1>
-      <p className="mt-2 max-w-[440px] text-[16px] text-ink-2">Pick a game and see which top bettors have money on it, and on which side.</p>
+      <p className="mt-2 max-w-[440px] text-[16px] text-ink-2">Live and upcoming games in every sport. Open one to see every bet the top bettors hold on it.</p>
 
-      <div className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6" role="tablist" aria-label="Leagues">
-        <LeagueChip on={!league} onClick={() => pick(null)}>
-          All
+      <div className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6" role="tablist" aria-label="Sports">
+        <LeagueChip on={!sport} onClick={() => go(null, null)}>
+          All sports
         </LeagueChip>
-        {(data?.leagues ?? []).map((l) => (
-          <LeagueChip key={l.code} on={league === l.code} onClick={() => pick(l.code)}>
-            <LeagueLogo src={l.logo} size={20} />
-            {l.short}
+        {(data?.sports ?? []).map((x) => (
+          <LeagueChip key={x.key} on={sport === x.key} onClick={() => go(x.key, null)}>
+            {x.label}
+            <span className={clsx("num text-[13px] font-medium", sport === x.key ? "text-bg/70" : "text-ink-3")}>{x.count}</span>
           </LeagueChip>
         ))}
       </div>
+      {sportLeagues.length > 1 && (
+        <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6" role="tablist" aria-label="Leagues">
+          <LeagueChip small on={!league} onClick={() => go(sport, null)}>
+            All leagues
+          </LeagueChip>
+          {sportLeagues.map((l) => (
+            <LeagueChip small key={l.code} on={league === l.code} onClick={() => go(sport, l.code)}>
+              <LeagueLogo src={l.logo} size={18} />
+              {l.name}
+              <span className={clsx("num text-[12px] font-medium", league === l.code ? "text-bg/70" : "text-ink-3")}>{l.count}</span>
+            </LeagueChip>
+          ))}
+        </div>
+      )}
 
       {error && !data ? (
         <div className="mt-6">
@@ -90,17 +109,12 @@ export function Games() {
       ) : games.length === 0 ? (
         <div className="mt-6 rounded-[28px] bg-surface p-8 text-center">
           <div className="title text-[22px]">No {leagueName ?? ""} games in the next 2 days</div>
-          <p className="mx-auto mt-2 max-w-[320px] text-[16px] text-ink-2">Polymarket opens markets a day or two before kickoff. Try another league, or find bettors by sport.</p>
-          <div className="mt-6 flex flex-col items-center gap-2">
-            {league && (
-              <button onClick={() => pick(null)} className="press h-12 rounded-full bg-brand px-6 text-[15px] font-semibold text-white">
-                Show all leagues
-              </button>
-            )}
-            <Link href="/app/discover" className="press flex h-12 items-center rounded-full px-6 text-[15px] font-semibold text-brand-ink">
-              Go to Discover
-            </Link>
-          </div>
+          <p className="mx-auto mt-2 max-w-[320px] text-[16px] text-ink-2">Polymarket opens markets a day or two before the game. Try another sport or league.</p>
+          {(sport || league) && (
+            <button onClick={() => go(null, null)} className="press mt-6 h-12 rounded-full bg-brand px-6 text-[15px] font-semibold text-white">
+              Show all sports
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -122,7 +136,7 @@ export function Games() {
             </section>
           ))}
           <p className="mt-8 px-2 text-center text-[13px] text-ink-3">
-            Top bettors are the profitable ones on our leaderboard (at least 30 bets in that sport). Positions come from Polymarket and update through the day.
+            Top bettors are everyone on Polymarket&apos;s sports leaderboards: the top 1,000 by profit all time, this month or this week. Their bets are read from Polymarket and update through the day.
           </p>
         </>
       )}
@@ -130,9 +144,14 @@ export function Games() {
   );
 }
 
-function LeagueChip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+function LeagueChip({ on, onClick, small, children }: { on: boolean; onClick: () => void; small?: boolean; children: React.ReactNode }) {
   return (
-    <button role="tab" aria-selected={on} onClick={onClick} className={clsx("press flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[15px] font-semibold whitespace-nowrap", on ? "bg-ink text-bg" : "bg-surface text-ink")}>
+    <button
+      role="tab"
+      aria-selected={on}
+      onClick={onClick}
+      className={clsx("press flex shrink-0 items-center gap-2 rounded-full font-semibold whitespace-nowrap", small ? "h-9 px-3.5 text-[14px]" : "h-10 px-4 text-[15px]", on ? "bg-ink text-bg" : "bg-surface text-ink")}
+    >
       {children}
     </button>
   );

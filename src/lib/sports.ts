@@ -201,3 +201,8 @@ export const LEAGUE_LABELS: Record<string, string> = {
 export function leagueLabel(code: string): string {
   return LEAGUE_LABELS[code] ?? dynamicNames.get(code) ?? code.toUpperCase();
 }
+
+/** Display name for a league code: our label, else Polymarket's name (after loadLeagueCodes), else the code. */
+export function leagueName(code: string): string {
+  return LEAGUE_LABELS[code] ?? dynamicNames.get(code) ?? code.toUpperCase();
+}

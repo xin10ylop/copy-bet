@@ -1,28 +1,6 @@
-// Games tab: shared types and the leagues it covers (used by the server and the app).
+// Games tab: shared types (used by the server and the app).
 
 export type Side = "a" | "b" | "draw";
-
-export interface League {
-  /** Polymarket league code, e.g. "lal". */
-  code: string;
-  name: string;
-  short: string;
-}
-
-/** Leagues shown in the Games tab, in display order. Polymarket's series ids are read at runtime from gamma /sports. */
-export const GAME_LEAGUES: League[] = [
-  { code: "epl", name: "Premier League", short: "Premier" },
-  { code: "lal", name: "LaLiga", short: "LaLiga" },
-  { code: "ucl", name: "Champions League", short: "UCL" },
-  { code: "nba", name: "NBA", short: "NBA" },
-  { code: "sea", name: "Serie A", short: "Serie A" },
-  { code: "bun", name: "Bundesliga", short: "Bundesliga" },
-  { code: "fl1", name: "Ligue 1", short: "Ligue 1" },
-  { code: "uel", name: "Europa League", short: "UEL" },
-  { code: "nfl", name: "NFL", short: "NFL" },
-  { code: "nhl", name: "NHL", short: "NHL" },
-  { code: "mls", name: "MLS", short: "MLS" },
-];
 
 export interface GameTeam {
   name: string;
@@ -34,45 +12,84 @@ export interface GameTeam {
 
 export interface GameSummary {
   slug: string;
+  /** Polymarket league code, e.g. "nba". */
   league: string;
   leagueName: string;
   leagueLogo: string | null;
+  /** Sport key (lib/sports.ts), e.g. "basketball". */
   sport: string;
   startTime: string;
   live: boolean;
   teams: [GameTeam, GameTeam];
   /** Market odds (0–1) for each side; draw only for three-way markets. */
   odds: { a: number | null; b: number | null; draw: number | null };
-  /** Top bettors with money on this game right now. */
+  /** Top bettors with money on this game right now, on any market. */
   topCount: number;
-  /** How many of them back each side (moneyline). The rest are on other markets or both sides. */
+  /** How many of them back each side to win. The rest are only on other markets, or on both sides. */
   split: { a: number; b: number; draw: number };
+}
+
+/** One bet a bettor holds on the game. */
+export interface GameBet {
+  /** Market in plain words: "Moneyline", "Spread", "Total points", "Player points"… */
+  market: string;
+  /** What they're on: "Lakers to win", "Over 220.5", "LeBron James Over 25.5"… */
+  selection: string;
+  /** Set for bets on a team (or the draw) to win. */
+  side: Side | null;
+  /** USD paid for the shares still held (null when Polymarket didn't tell us). */
+  stake: number | null;
+  /** What the shares are worth at today's price. */
+  value: number | null;
+  /** Average price paid, 0–1. */
+  price: number | null;
 }
 
 export interface GameBettor {
   address: string;
   name: string;
   profileImage: string | null;
-  /** Their record in this sport: profit, ROI and bets, all time. */
-  profit: number;
-  roi: number;
-  bets: number;
+  /** Their settled record in this game's sport, all time. Null when they have no settled bets in it yet. */
+  record: { bets: number; wins: number; profit: number; roi: number } | null;
+  /** Total USD on this game: the stake where known, else today's value. */
+  stake: number;
+  /** Set when every win bet they hold is on one side. */
   side: Side | null;
-  /** What they're on, in plain words: "Atlético to win", "Draw", "Over 2.5". */
-  pick: string;
-  /** USD staked on this game (null when Polymarket didn't tell us). */
-  stake: number | null;
-  /** Average price paid for the pick, 0–1. */
-  price: number | null;
+  bets: GameBet[];
+}
+
+/** One outcome of one market, with how many top bettors are on it. */
+export interface GameLine {
+  market: string;
+  selection: string;
+  side: Side | null;
+  bettors: number;
+  stake: number;
 }
 
 export interface GameDetail extends GameSummary {
   bettors: GameBettor[];
+  lines: GameLine[];
   updatedAt: string;
 }
 
+export interface GameSport {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export interface GameLeague {
+  code: string;
+  name: string;
+  logo: string | null;
+  sport: string;
+  count: number;
+}
+
 export interface GamesResponse {
-  leagues: (League & { logo: string | null; count: number })[];
+  sports: GameSport[];
+  leagues: GameLeague[];
   games: GameSummary[];
   updatedAt: string;
 }

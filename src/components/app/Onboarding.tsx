@@ -165,7 +165,7 @@ export function Onboarding({ presetSport, onDone }: { presetSport: SportKey | nu
     return true;
   };
 
-  // Skip: leave now, keep whatever they've done (a follow stays), and show Discover as it is.
+  // Skip: leave now, keep whatever they've done (a follow stays), and show Games as it is.
   const skip = () => {
     try {
       localStorage.setItem("cb_onboarded", "1");

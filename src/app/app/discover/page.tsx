@@ -1,10 +1,8 @@
-import { Suspense } from "react";
-import { Discover } from "./Discover";
+import { redirect } from "next/navigation";
 
-export default function DiscoverPage() {
-  return (
-    <Suspense>
-      <Discover />
-    </Suspense>
-  );
+/** Discover was folded into Games. Old links keep their sport. */
+export default async function DiscoverPage({ searchParams }: PageProps<"/app/discover">) {
+  const sp = await searchParams;
+  const sport = typeof sp.s === "string" ? sp.s.split(",")[0] : null;
+  redirect(sport ? `/app?sp=${encodeURIComponent(sport)}` : "/app");
 }
