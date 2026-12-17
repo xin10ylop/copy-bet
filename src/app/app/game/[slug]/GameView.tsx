@@ -245,7 +245,7 @@ function SmartMoney({ g, live }: { g: GameDetail; live: boolean }) {
                 <span className="money num shrink-0 text-[16px] font-semibold text-ink">{formatUsd(l.stake)}</span>
               </div>
               <div className="mt-0.5 text-[13px] text-ink-2">
-                <span className="font-semibold text-brand-ink">{Math.round(l.share * 100)}%</span> of the money · {l.bettors} {l.bettors === 1 ? "bettor" : "bettors"}
+                <span className="font-semibold text-brand-ink">{Math.round(l.share * 100)}%</span> of this market&apos;s money · {l.bettors} {l.bettors === 1 ? "bettor" : "bettors"}
               </div>
               <div className="text-[12px] leading-snug text-ink-3 [overflow-wrap:anywhere]">
                 {l.selection.startsWith(l.market) ? "" : `${l.market} · `}
@@ -263,7 +263,7 @@ function SmartMoney({ g, live }: { g: GameDetail; live: boolean }) {
         )}
       </ul>
       <p className="mt-2 px-1 text-[12px] text-ink-3">
-        Each row is one market and its two sides, split by top bettors&apos; dollars (so a few tiny bets can&apos;t tip it). Odds are the market&apos;s odds right now. Bets at odds of 1.03 or shorter (collecting on a result that&apos;s as good as settled) and bets under $5 aren&apos;t counted.
+        Each row is its own market, split between its two sides by top bettors&apos; dollars (so a few tiny bets can&apos;t tip it): the two sides add up to 100%, rows don&apos;t, since one bettor can be on several markets. Odds are the market&apos;s odds right now. Bets at odds of 1.03 or shorter (collecting on a result that&apos;s as good as settled) and bets under $5 aren&apos;t counted.
         {hidden > 0 && ` ${hidden} ${hidden === 1 ? "market that's" : "markets that are"} already decided ${hidden === 1 ? "is" : "are"} hidden.`}
       </p>
     </motion.section>
