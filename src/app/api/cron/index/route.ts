@@ -25,8 +25,12 @@ export async function GET(req: Request) {
   const given = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? url.searchParams.get("key");
   if (!secret || given !== secret) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
+  // Hand over through the production domain: a deployment's own *.vercel.app URL sits behind Vercel's login,
+  // which answers the hand-over with a login page instead of starting the next run.
+  const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const origin = prod ? `https://${prod}` : url.origin;
   const call = async (params: Record<string, string | number>) => {
-    const next = new URL(url.pathname, url.origin);
+    const next = new URL(url.pathname, origin);
     for (const [k, v] of Object.entries(params)) next.searchParams.set(k, String(v));
     // The target answers immediately ({ started: true }); we only wait for that, and retry if it didn't start.
     for (let attempt = 1; attempt <= 4; attempt++) {
@@ -77,7 +81,7 @@ export async function GET(req: Request) {
         }
       }
       // 2. Then everyone on the tracked list, never-indexed and oldest first.
-      return indexLeaderboards({ shard, of, maxAgeMs: REFRESH_MS, deadline, log: (s) => console.log(tag, s) });
+      return indexLeaderboards({ shard, of, concurrency: 2, maxAgeMs: REFRESH_MS, deadline, log: (s) => console.log(tag, s) });
     })();
     let finished = false;
     void work.then(() => (finished = true), () => (finished = true));

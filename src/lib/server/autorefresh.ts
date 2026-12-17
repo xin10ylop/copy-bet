@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { db } from "./db";
+import { TOP_N } from "./indexer";
 
 /**
  * Keeps the data fresh even when scheduled crons don't fire: whenever the app is used and too many tracked
@@ -27,7 +28,8 @@ export function scheduleFreshnessCheck(origin: string) {
         db.bettor.count(),
         db.bettor.count({ where: { OR: [{ lastIndexedAt: null }, { lastIndexedAt: { lt: new Date(Date.now() - STALE_MS) } }] } }),
       ]);
-      if (total > 0 && stale / total < STALE_SHARE) return;
+      // A half-empty table (a new database, or a refresh that died part-way) also needs a run.
+      if (total >= TOP_N / 2 && stale / total < STALE_SHARE) return;
       await db.auditCheck.upsert({ where: { id: LOCK_ID }, create: { id: LOCK_ID, kind: "lock", subject: "refresh", ok: true, issues: [], at: new Date(0) }, update: {} });
       const claimed = await db.auditCheck.updateMany({ where: { id: LOCK_ID, at: { lt: new Date(Date.now() - MIN_GAP_MS) } }, data: { at: new Date() } });
       if (claimed.count !== 1) return; // another instance started one recently
