@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import clsx from "clsx";
 import { useApi } from "@/lib/client/api";
@@ -11,10 +11,12 @@ import { Avatar } from "@/components/ui/Avatar";
 import { LoadError } from "@/components/ui/LoadError";
 import { Delayed, SlowHint } from "@/components/ui/Delayed";
 import { ButtonLink } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { Segmented } from "@/components/ui/Segmented";
 import { FollowSheet } from "@/components/app/FollowSheet";
 import { useMe } from "@/components/app/MeProvider";
 import { LeagueLogo, LiveDot, SplitBar, TeamLogo, countdown, dayLabel, isLive, kickoff, pct } from "@/components/app/games/parts";
-import { type GameBettor, type GameDetail, type GameTeam, type Side, sideName } from "@/lib/games";
+import { type GameBettor, type GameDetail, type GameRecord, type GameTeam, type Side, sideName } from "@/lib/games";
 import { emptyFilter, formatPct, formatUsd } from "@/lib/filters";
 import { sportLabel, type SportKey } from "@/lib/sports";
 
@@ -68,7 +70,6 @@ export function GameView({ slug }: { slug: string }) {
       <Hero g={g} live={live} now={now} onBack={back} />
       <SmartMoney g={g} />
       <Odds g={g} />
-      {g.lines.length > 0 && <Lines g={g} />}
       {g.bettors.length > 0 && <WhoIsOn g={g} sport={sport} />}
       <p className="mt-8 px-2 text-center text-[13px] text-ink-3">
         Bets are read from Polymarket and update every minute. Top bettors are everyone on Polymarket&apos;s sports leaderboards (the top 1,000 by profit all time, this month or this week). Records are their settled {sport.toLowerCase()} bets only. Past results don&apos;t promise future ones. This isn&apos;t betting advice.
@@ -200,7 +201,7 @@ function SmartMoney({ g }: { g: GameDetail }) {
         <span className="num">{n}</span> top {n === 1 ? "bettor is" : "bettors are"} on this game
       </h2>
       <p className="mt-1 text-[16px] text-ink-2">
-        <span className="money num font-semibold text-ink">{formatUsd(total)}</span> on {g.lines.length} different {g.lines.length === 1 ? "bet" : "bets"}
+        <span className="money num font-semibold text-ink">{formatUsd(total)}</span> on it in total
         {clear && sides.length > 1 && (
           <>
             . To win, most back <span className="font-semibold text-ink">{leader === "draw" ? "a draw" : sideName(g, leader)}</span>
@@ -260,86 +261,204 @@ function Odds({ g }: { g: GameDetail }) {
 
 const money = (b: { stake: number | null; value: number | null }) => b.stake ?? b.value ?? 0;
 
-function Lines({ g }: { g: GameDetail }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? g.lines : g.lines.slice(0, 8);
-  return (
-    <section className="mt-7">
-      <h2 className="title px-1 text-[22px]">What they&apos;re betting on</h2>
-      <p className="mt-1 px-1 text-[14px] text-ink-3">Every bet the top bettors hold on this game, most popular first.</p>
-      <ul className="mt-3 overflow-hidden rounded-[24px] bg-surface">
-        {shown.map((l, i) => (
-          <li key={`${l.market}|${l.selection}`} className={clsx("flex items-center gap-3 px-4 py-3", i > 0 && "border-t border-line")}>
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: l.side ? sideColor(g, l.side) : "var(--ink-3)" }} />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[15px] font-semibold text-ink">{l.selection}</div>
-              <div className="truncate text-[13px] text-ink-3">{l.market}</div>
-            </div>
-            <div className="shrink-0 text-right">
-              <div className="num text-[15px] font-semibold text-ink">
-                {l.bettors} {l.bettors === 1 ? "bettor" : "bettors"}
-              </div>
-              <div className="money num text-[13px] text-ink-3">{formatUsd(l.stake)}</div>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {g.lines.length > 8 && (
-        <button onClick={() => (haptic(), setAll(!all))} className="press mt-2 h-11 w-full rounded-full text-[15px] font-semibold text-brand-ink">
-          {all ? "Show fewer" : `Show all ${g.lines.length} bets`}
-        </button>
-      )}
-    </section>
-  );
-}
+type Period = "7d" | "30d" | "all";
+type Sort = "profit" | "roi" | "winRate" | "bets" | "stake";
+type SideFilter = "any" | Side;
 
-type Sort = "record" | "stake";
+const PERIODS: { key: Period; label: string }[] = [
+  { key: "7d", label: "7 days" },
+  { key: "30d", label: "30 days" },
+  { key: "all", label: "All time" },
+];
+const SORTS: { key: Sort; label: string }[] = [
+  { key: "profit", label: "Profit" },
+  { key: "roi", label: "ROI" },
+  { key: "winRate", label: "Win rate" },
+  { key: "bets", label: "Most bets" },
+  { key: "stake", label: "Biggest stake" },
+];
+interface Preset {
+  label: string;
+  min: number | null;
+}
+const ROI: Preset[] = [
+  { label: "Any", min: null },
+  { label: "Profitable", min: 0.0001 },
+  { label: "5%+", min: 5 },
+  { label: "10%+", min: 10 },
+  { label: "20%+", min: 20 },
+];
+const WIN: Preset[] = [
+  { label: "Any", min: null },
+  { label: "50%+", min: 50 },
+  { label: "55%+", min: 55 },
+  { label: "60%+", min: 60 },
+  { label: "70%+", min: 70 },
+];
+const PROFIT: Preset[] = [
+  { label: "Any", min: null },
+  { label: "$1K+", min: 1_000 },
+  { label: "$10K+", min: 10_000 },
+  { label: "$100K+", min: 100_000 },
+  { label: "$1M+", min: 1_000_000 },
+];
+const BETS: Preset[] = [
+  { label: "Any", min: null },
+  { label: "10+", min: 10 },
+  { label: "30+", min: 30 },
+  { label: "100+", min: 100 },
+  { label: "300+", min: 300 },
+];
+
+interface Filters {
+  side: SideFilter;
+  roi: number | null;
+  winRate: number | null;
+  profit: number | null;
+  bets: number | null;
+}
+const NO_FILTERS: Filters = { side: "any", roi: null, winRate: null, profit: null, bets: null };
+
+const winRate = (r: GameRecord) => (r.bets ? (100 * r.wins) / r.bets : 0);
 
 function WhoIsOn({ g, sport }: { g: GameDetail; sport: string }) {
   const { me } = useMe();
-  const [sort, setSort] = useState<Sort>("record");
+  const [period, setPeriod] = useState<Period>("all");
+  const [sort, setSort] = useState<Sort>("profit");
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [panel, setPanel] = useState(false);
   // Kept after closing so the sheet can animate out with its content.
   const [follow, setFollow] = useState<GameBettor | null>(null);
   const [open, setOpen] = useState(false);
-  const list = sort === "record" ? g.bettors : [...g.bettors].sort((x, y) => y.stake - x.stake);
+
+  const active = (Object.keys(NO_FILTERS) as (keyof Filters)[]).filter((k) => filters[k] !== NO_FILTERS[k]).length;
+  const needsRecord = filters.roi !== null || filters.winRate !== null || filters.profit !== null || filters.bets !== null;
+  const list = useMemo(() => {
+    const rec = (b: GameBettor) => b.records[period];
+    const out = g.bettors.filter((b) => {
+      if (filters.side !== "any" && b.side !== filters.side) return false;
+      const r = rec(b);
+      if (!r) return !needsRecord;
+      if (filters.roi !== null && r.roi < filters.roi) return false;
+      if (filters.winRate !== null && winRate(r) < filters.winRate) return false;
+      if (filters.profit !== null && r.profit < filters.profit) return false;
+      if (filters.bets !== null && r.bets < filters.bets) return false;
+      return true;
+    });
+    const key = (b: GameBettor): number => {
+      if (sort === "stake") return b.stake;
+      const r = rec(b);
+      if (!r) return -Infinity;
+      return sort === "profit" ? r.profit : sort === "roi" ? r.roi : sort === "winRate" ? winRate(r) : r.bets;
+    };
+    return out.sort((x, y) => key(y) - key(x) || y.stake - x.stake);
+  }, [g.bettors, period, sort, filters, needsRecord]);
+
+  const sides: { key: SideFilter; label: string }[] = [
+    { key: "any", label: "Anyone" },
+    { key: "a", label: g.teams[0].short },
+    ...(g.odds.draw !== null ? [{ key: "draw" as const, label: "Draw" }] : []),
+    { key: "b", label: g.teams[1].short },
+  ];
+  const presetRow = (label: string, key: "roi" | "winRate" | "profit" | "bets", presets: Preset[]) => (
+    <div>
+      <div className="px-1 text-[13px] font-semibold text-ink-2">{label}</div>
+      <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+        {presets.map((p) => (
+          <Chip key={p.label} selected={filters[key] === p.min} onClick={() => setFilters({ ...filters, [key]: p.min })} className="h-9 px-3.5 text-[14px]">
+            {p.label}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  );
+  const periodLong = PERIODS.find((p) => p.key === period)!.label.toLowerCase();
+
   return (
     <section className="mt-7">
-      <div className="flex items-end justify-between gap-3 px-1">
-        <div className="min-w-0">
-          <h2 className="title text-[22px]">Who&apos;s on it</h2>
-          <p className="mt-1 text-[14px] text-ink-3">Their record is {sport.toLowerCase()} only.</p>
-        </div>
-      </div>
-      <div className="mt-3 flex gap-2" role="tablist" aria-label="Sort bettors">
-        {(
-          [
-            ["record", `Best at ${sport.toLowerCase()}`],
-            ["stake", "Biggest bets"],
-          ] as const
-        ).map(([k, label]) => (
+      <h2 className="title px-1 text-[22px]">Who&apos;s on it</h2>
+      <p className="mt-1 px-1 text-[14px] text-ink-3">Their {sport.toLowerCase()} record only, over the period you pick.</p>
+
+      <Segmented<Period> value={period} options={PERIODS} onChange={setPeriod} className="mt-3 flex w-full" size="sm" />
+
+      <div className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6" role="tablist" aria-label="Sort bettors">
+        <button
+          onClick={() => (haptic(), setPanel(!panel))}
+          aria-expanded={panel}
+          className={clsx("press flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold", panel || active ? "bg-brand text-white" : "bg-surface text-ink")}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+            <path d="M4 6h16M7 12h10M10 18h4" />
+          </svg>
+          Filters{active > 0 && <span className="num">· {active}</span>}
+        </button>
+        {SORTS.map((x) => (
           <button
-            key={k}
+            key={x.key}
             role="tab"
-            aria-selected={sort === k}
-            onClick={() => (haptic(), setSort(k))}
-            className={clsx("press h-9 rounded-full px-3.5 text-[14px] font-semibold", sort === k ? "bg-ink text-bg" : "bg-surface text-ink")}
+            aria-selected={sort === x.key}
+            onClick={() => (haptic(), setSort(x.key))}
+            className={clsx("press h-9 shrink-0 rounded-full px-3.5 text-[14px] font-semibold whitespace-nowrap", sort === x.key ? "bg-ink text-bg" : "bg-surface text-ink")}
           >
-            {label}
+            {x.label}
           </button>
         ))}
       </div>
-      <ul className="mt-3 space-y-2">
-        {list.map((b) => (
-          <BettorRow
-            key={b.address}
-            g={g}
-            b={b}
-            sport={sport}
-            following={!!me?.follows.find((f) => f.address === b.address)}
-            onFollow={() => (haptic(), setFollow(b), setOpen(true))}
-          />
-        ))}
-      </ul>
+
+      {panel && (
+        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="mt-3 space-y-4 rounded-[24px] bg-surface p-4">
+          <div>
+            <div className="px-1 text-[13px] font-semibold text-ink-2">Backing to win</div>
+            <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+              {sides.map((x) => (
+                <Chip key={x.key} selected={filters.side === x.key} onClick={() => setFilters({ ...filters, side: x.key })} className="h-9 px-3.5 text-[14px]">
+                  {x.label}
+                </Chip>
+              ))}
+            </div>
+          </div>
+          {presetRow(`ROI · ${periodLong}`, "roi", ROI)}
+          {presetRow(`Win rate · ${periodLong}`, "winRate", WIN)}
+          {presetRow(`Profit · ${periodLong}`, "profit", PROFIT)}
+          {presetRow(`Settled bets · ${periodLong}`, "bets", BETS)}
+          <div className="flex gap-2">
+            <button onClick={() => (haptic(), setFilters(NO_FILTERS))} disabled={!active} className="press h-11 flex-1 rounded-full bg-surface-2 text-[15px] font-semibold text-ink disabled:opacity-40">
+              Reset
+            </button>
+            <button onClick={() => (haptic(), setPanel(false))} className="press h-11 flex-1 rounded-full bg-ink text-[15px] font-semibold text-bg">
+              Show {list.length}
+            </button>
+          </div>
+        </motion.div>
+      )}
+
+      <p className="mt-3 px-1 text-[13px] text-ink-3">
+        {list.length === g.bettors.length ? `All ${g.bettors.length}` : `${list.length} of ${g.bettors.length}`} top bettors on this game
+      </p>
+
+      {list.length === 0 ? (
+        <div className="mt-2 rounded-[24px] bg-surface p-6 text-center">
+          <div className="title text-[18px]">No one matches these filters</div>
+          <p className="mx-auto mt-1 max-w-[300px] text-[15px] text-ink-2">Try a longer period or looser filters.</p>
+          <button onClick={() => (haptic(), setFilters(NO_FILTERS))} className="press mt-4 h-11 rounded-full bg-brand px-5 text-[15px] font-semibold text-white">
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <ul className="mt-2 space-y-2">
+          {list.map((b) => (
+            <BettorRow
+              key={b.address}
+              g={g}
+              b={b}
+              sport={sport}
+              period={period}
+              following={!!me?.follows.find((f) => f.address === b.address)}
+              onFollow={() => (haptic(), setFollow(b), setOpen(true))}
+            />
+          ))}
+        </ul>
+      )}
       {follow && (
         <FollowSheet
           open={open}
@@ -354,10 +473,11 @@ function WhoIsOn({ g, sport }: { g: GameDetail; sport: string }) {
   );
 }
 
-function BettorRow({ g, b, sport, following, onFollow }: { g: GameDetail; b: GameBettor; sport: string; following: boolean; onFollow: () => void }) {
+function BettorRow({ g, b, sport, period, following, onFollow }: { g: GameDetail; b: GameBettor; sport: string; period: Period; following: boolean; onFollow: () => void }) {
   const [all, setAll] = useState(false);
   const bets = all ? b.bets : b.bets.slice(0, 3);
-  const r = b.record;
+  const r = b.records[period];
+  const when = period === "all" ? "" : ` · ${period === "7d" ? "7 days" : "30 days"}`;
   return (
     <li className="rounded-[24px] bg-surface p-4">
       <div className="flex items-center gap-3">
@@ -368,10 +488,13 @@ function BettorRow({ g, b, sport, following, onFollow }: { g: GameDetail; b: Gam
             <div className="text-[13px] leading-snug text-ink-3">
               {r ? (
                 <>
-                  <span className={clsx("money font-semibold", r.profit >= 0 ? "text-win" : "text-loss")}>{formatUsd(r.profit)}</span> in {sport.toLowerCase()} · {formatPct(r.roi)} ROI · {r.bets} {r.bets === 1 ? "bet" : "bets"}
+                  <span className={clsx("money font-semibold", r.profit >= 0 ? "text-win" : "text-loss")}>{formatUsd(r.profit)}</span> in {sport.toLowerCase()}
+                  {when} · {formatPct(r.roi)} ROI · {Math.round(winRate(r))}% won · {r.bets} {r.bets === 1 ? "bet" : "bets"}
                 </>
               ) : (
-                <>No settled {sport.toLowerCase()} bets yet</>
+                <>
+                  No settled {sport.toLowerCase()} bets {period === "all" ? "yet" : `in the last ${period === "7d" ? "7" : "30"} days`}
+                </>
               )}
             </div>
           </div>

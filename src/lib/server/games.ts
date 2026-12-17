@@ -392,22 +392,31 @@ export async function getGame(slug: string): Promise<GameDetail | null> {
   return data;
 }
 
-interface Record_ {
+interface Who {
   name: string;
   profileImage: string | null;
-  bets: number;
-  wins: number;
-  staked: number;
-  profit: number;
+  records: GameBettor["records"];
 }
 
-/** Name, picture and settled record in this sport for each wallet. */
-async function records(wallets: string[], sport: string): Promise<Map<string, Record_>> {
+const PERIODS = [
+  ["7d", 7],
+  ["30d", 30],
+  ["all", null],
+] as const;
+
+/** Name, picture and settled record in this sport for each wallet: last 7 days, last 30 days and all time. */
+async function records(wallets: string[], sport: string): Promise<Map<string, Who>> {
   if (!wallets.length) return new Map();
+  // Same windows as everywhere else in the app (lib/filters timeframeSince): days settled since now − N days.
+  const since = (days: number) => Math.floor((Date.now() - days * 86400_000) / 86400_000);
+  const cols = PERIODS.map(([key, days]) => {
+    const f = days === null ? "" : ` FILTER (WHERE d."day" >= ${since(days)})`;
+    return `COALESCE(SUM(d."bets")${f}, 0)::int AS "bets_${key}", COALESCE(SUM(d."wins")${f}, 0)::int AS "wins_${key}",
+       COALESCE(SUM(d."staked")${f}, 0)::float8 AS "staked_${key}", COALESCE(SUM(d."profit")${f}, 0)::float8 AS "profit_${key}"`;
+  }).join(",\n       ");
   const rows = await db.$queryRawUnsafe<Record<string, unknown>[]>(
     `SELECT b."address", b."name", b."pseudonym", b."profileImage",
-       COALESCE(SUM(d."bets"), 0)::int AS "bets", COALESCE(SUM(d."wins"), 0)::int AS "wins",
-       COALESCE(SUM(d."staked"), 0)::float8 AS "staked", COALESCE(SUM(d."profit"), 0)::float8 AS "profit"
+       ${cols}
      FROM "Bettor" b LEFT JOIN "DailyStat" d ON d."bettorId" = b."address" AND d."sport" = $2
      WHERE b."address" = ANY($1::text[])
      GROUP BY b."address"`,
@@ -417,7 +426,13 @@ async function records(wallets: string[], sport: string): Promise<Map<string, Re
   return new Map(
     rows.map((r) => {
       const address = String(r.address);
-      return [address, { name: displayName(r.name as string, r.pseudonym as string, address), profileImage: (r.profileImage as string) || null, bets: Number(r.bets), wins: Number(r.wins), staked: Number(r.staked), profit: Number(r.profit) }];
+      const rec = (key: string) => {
+        const bets = Number(r[`bets_${key}`]);
+        const staked = Number(r[`staked_${key}`]);
+        const profit = Number(r[`profit_${key}`]);
+        return bets > 0 ? { bets, wins: Number(r[`wins_${key}`]), profit, roi: staked ? (100 * profit) / staked : 0 } : null;
+      };
+      return [address, { name: displayName(r.name as string, r.pseudonym as string, address), profileImage: (r.profileImage as string) || null, records: { "7d": rec("7d"), "30d": rec("30d"), all: rec("all") } }];
     }),
   );
 }
@@ -497,14 +512,14 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
       address,
       name: r.name,
       profileImage: r.profileImage,
-      record: r.bets > 0 ? { bets: r.bets, wins: r.wins, profit: r.profit, roi: r.staked ? (100 * r.profit) / r.staked : 0 } : null,
+      records: r.records,
       stake: bets.reduce((s, b) => s + (b.stake ?? b.value ?? 0), 0),
       side: sideOfWallet(g, list),
       bets,
     });
   }
-  // Most profitable in this sport first; people with no record in it yet go last, biggest stake first.
-  bettors.sort((x, y) => (y.record ? 1 : 0) - (x.record ? 1 : 0) || (y.record?.profit ?? 0) - (x.record?.profit ?? 0) || y.stake - x.stake);
+  // Most profitable in this sport (all time) first; people with no record in it yet go last, biggest stake first.
+  bettors.sort((x, y) => (y.records.all ? 1 : 0) - (x.records.all ? 1 : 0) || (y.records.all?.profit ?? 0) - (x.records.all?.profit ?? 0) || y.stake - x.stake);
 
   // Keep the list's count in step with what this page shows.
   const row = listCache?.data.games.find((x) => x.slug === slug);

@@ -45,12 +45,20 @@ export interface GameBet {
   price: number | null;
 }
 
+export interface GameRecord {
+  bets: number;
+  wins: number;
+  profit: number;
+  /** Percent. */
+  roi: number;
+}
+
 export interface GameBettor {
   address: string;
   name: string;
   profileImage: string | null;
-  /** Their settled record in this game's sport, all time. Null when they have no settled bets in it yet. */
-  record: { bets: number; wins: number; profit: number; roi: number } | null;
+  /** Their settled record in this game's sport: last 7 days, last 30 days, all time. Null when no settled bets in that period. */
+  records: Record<"7d" | "30d" | "all", GameRecord | null>;
   /** Total USD on this game: the stake where known, else today's value. */
   stake: number;
   /** Set when every win bet they hold is on one side. */
