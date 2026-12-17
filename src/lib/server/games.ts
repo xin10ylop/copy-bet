@@ -11,7 +11,7 @@ import { comboPositions, gamma, holders, positionsIn, displayName } from "../pol
 import { classifySlug, COVERED_SPORTS, isWomensLeague, leagueName, loadLeagueCodes, SPORTS, sportLabel } from "../sports";
 import { toBookmakerBet } from "../betFormat";
 import { liveOpenWhere } from "./bets";
-import { GAME_OVER_MS, type ComboLeg } from "./indexer";
+import { GAME_OVER_MS, fullCondition, type ComboLeg } from "./indexer";
 import type { GameBet, GameBettor, GameCombo, GameDetail, GameLeague, GameLine, GameSummary, GameTeam, GamesResponse, Side } from "../games";
 import { SURE_PRICE } from "../games";
 
@@ -417,7 +417,7 @@ async function buildList(): Promise<ListCache> {
   const comboWallets = new Map<string, Set<string>>();
   for (const c of (await openCombos([...gameOfCondition.keys()]).catch(() => [])).filter(alive))
     for (const l of c.legs) {
-      const slug = gameOfCondition.get(l.c);
+      const slug = gameOfCondition.get(fullCondition(l.c));
       if (slug && l.st === "o") comboWallets.set(slug, (comboWallets.get(slug) ?? new Set()).add(c.bettorId));
     }
   for (const g of games) tally(g, book.get(g.summary.slug)!, comboWallets.get(g.summary.slug));

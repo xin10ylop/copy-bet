@@ -38,6 +38,9 @@ const RECENT_COMBOS_PER_SPORT = 20;
 const OPEN_COMBOS_KEPT = 60;
 const GAME_PREFIX = /^[a-z0-9]+-[a-z0-9]+-[a-z0-9]+-\d{4}-\d{2}-\d{2}/;
 
+/** Polymarket's combo data writes market ids without their last zeros: pad them back to the normal 66 characters. */
+export const fullCondition = (c: string) => c.toLowerCase().padEnd(66, "0");
+
 /** One pick of a stored combo (short keys: these rows are kept for many bettors). */
 export interface ComboLeg {
   /** bookmaker-style pick, market and game: "Al Hilal to win", "Result", "Al Hilal vs Abha" */
@@ -387,7 +390,9 @@ export function readCombos(address: string, raw: pm.ComboPosition[], meta: Map<s
       const b = toBookmakerBet(question, l.leg_outcome_label, m?.title ?? l.market?.event?.event_title, cls.sport, l.leg_outcome_index);
       const resolvedS = l.leg_resolved_at ? Math.floor(Date.parse(l.leg_resolved_at) / 1000) : null;
       const st = l.leg_status === "RESOLVED_WIN" ? "w" : l.leg_status === "RESOLVED_LOSS" ? "l" : resolvedS ? "v" : "o";
-      legs.push({ sel: b.selection, mkt: b.market, ev: b.event, lg: cls.league, sp: cls.sport, g: slug.match(GAME_PREFIX)?.[0] ?? slug, c: l.leg_condition_id, tok: l.leg_position_id, st, at: m?.startTime?.toISOString() ?? null, isGame: !!m?.isGame, resolvedS });
+      // A bare "Yes"/"No" means nothing on its own: say what it's a yes to.
+      const sel = /^(yes|no)$/i.test(b.selection) ? `${b.market}: ${b.selection}` : b.selection;
+      legs.push({ sel, mkt: b.market, ev: b.event, lg: cls.league, sp: cls.sport, g: slug.match(GAME_PREFIX)?.[0] ?? slug, c: fullCondition(l.leg_condition_id), tok: l.leg_position_id, st, at: m?.startTime?.toISOString() ?? null, isGame: !!m?.isGame, resolvedS });
     }
     if (legs.length < 2 || legs.length !== (c.legs ?? []).length) continue;
     const cost = c.gross_entry_cost_usdc ?? c.entry_cost_usdc + (c.entry_fees_usdc ?? 0);
