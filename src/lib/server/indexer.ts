@@ -3,7 +3,7 @@
 
 import { db } from "./db";
 import * as pm from "../polymarket";
-import { classifySlug, classifyTags, classifyWithMeta, loadLeagueCodes } from "../sports";
+import { classifySlug, classifyTags, classifyWithMeta, COVERED_SPORTS, loadLeagueCodes } from "../sports";
 import { LEAD_EDGES, leadBucket, timingFor } from "../filters";
 
 const MIN_STAKE = 1; // USD — ignore dust
@@ -19,10 +19,8 @@ function isOver(m: { isGame: boolean; startTime: Date | null } | undefined, endD
   const end = endDate ? Date.parse(endDate) : NaN;
   return Number.isFinite(end) && end < Date.now() - 3 * 86400_000;
 }
-/** Latest settled bets stored per bettor: this many overall, plus this many per sport, so a bettor opened
- *  from a hockey game still shows hockey results when their last 30 bets were all football. */
-const RECENT_BETS_KEPT = 30;
-const RECENT_PER_SPORT = 15;
+/** Latest settled bets stored per bettor, per covered sport (the bettor page lists and filters these). */
+const RECENT_PER_SPORT = 50;
 /** Largest open positions stored per bettor (the profile shows up to 60). */
 const OPEN_KEPT = 100;
 /** ...plus the largest this many in each sport, so a sport-specific profile isn't missing its bets. */
@@ -221,11 +219,14 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
   const daily = [...dailyMap.values()];
   const newest = settled.sort((a, b) => b.settledTs - a.settledTs);
   const perSport = new Map<string, number>();
-  const recent = newest.filter((b, i) => {
-    const n = perSport.get(b.sport) ?? 0;
-    perSport.set(b.sport, n + 1);
-    return i < RECENT_BETS_KEPT || n < RECENT_PER_SPORT;
-  });
+  const recent = newest
+    .filter((b) => {
+      if (!COVERED_SPORTS.has(b.sport)) return false;
+      const n = perSport.get(b.sport) ?? 0;
+      perSport.set(b.sport, n + 1);
+      return n < RECENT_PER_SPORT;
+    })
+    .map((b) => ({ ...b, icon: null })); // not shown anywhere; saves space
 
   const allPositions = openSrc.map(({ p, cls }) => {
     const m = meta.get(p.event_slug);

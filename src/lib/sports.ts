@@ -212,3 +212,6 @@ const WOMENS_CODES = new Set(["wnba", "cwbb", "wta", "wta-doubles", "nwsl", "wsl
 export function isWomensLeague(code: string): boolean {
   return WOMENS_CODES.has(code) || /\bwomen'?s?\b|\(w\)/i.test(dynamicNames.get(code) ?? "");
 }
+
+/** Sports the app covers (games, bettor pages). */
+export const COVERED_SPORTS: ReadonlySet<string> = new Set(["soccer", "basketball", "hockey", "tennis"]);

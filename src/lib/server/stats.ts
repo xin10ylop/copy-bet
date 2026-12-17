@@ -212,7 +212,7 @@ export async function bettorStats(address: string, f: Pick<BettorFilter, "sports
 
 /** Latest settled bets, only in the chosen sports when there are some. */
 function recentBets(address: string, sports: string[]) {
-  return db.settledBet.findMany({ where: { bettorId: address, ...(sports.length ? { sport: { in: sports } } : {}) }, orderBy: { settledTs: "desc" }, take: 40 });
+  return db.settledBet.findMany({ where: { bettorId: address, ...(sports.length ? { sport: { in: sports } } : {}) }, orderBy: { settledTs: "desc" }, take: 50 });
 }
 
 export async function bettorProfile(address: string, f: BettorFilter) {

@@ -67,12 +67,20 @@ export interface GameBettor {
 }
 
 /** One outcome of one market, with how many top bettors are on it. */
+/** One outcome the top bettors hold on this game, e.g. "Under 2.5" in "Total goals". */
 export interface GameLine {
   market: string;
   selection: string;
   side: Side | null;
+  /** The yes/no question it belongs to; outcomes in one group are each other's opposite. */
+  group: string;
+  /** Current price 0–1 (odds = 1 ÷ price). */
+  price: number | null;
   bettors: number;
+  /** Top bettors' money on it, USD. */
   stake: number;
+  /** Its share of the top bettors' money on its question, 0–1. */
+  share: number;
 }
 
 export interface GameDetail extends GameSummary {

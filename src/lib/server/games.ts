@@ -8,7 +8,7 @@
 
 import { db } from "./db";
 import { gamma, holders, positionsIn, displayName } from "../polymarket";
-import { classifySlug, isWomensLeague, leagueName, loadLeagueCodes, SPORTS, sportLabel } from "../sports";
+import { classifySlug, COVERED_SPORTS, isWomensLeague, leagueName, loadLeagueCodes, SPORTS, sportLabel } from "../sports";
 import { toBookmakerBet } from "../betFormat";
 import { liveOpenWhere } from "./bets";
 import type { GameBet, GameBettor, GameDetail, GameLeague, GameLine, GameSummary, GameTeam, GamesResponse, Side } from "../games";
@@ -135,7 +135,7 @@ const arr = (s?: string) => {
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
 /** Sports covered for now. */
-const COVERED = new Set(["soccer", "basketball", "hockey", "tennis"]);
+const COVERED = COVERED_SPORTS;
 
 function build(e: GammaGame, siblings: GammaGame[], logos: Map<string, string | null>, now: number): Built | null {
   if (!GAME_SLUG.test(e.slug) || !e.startTime || (e.teams?.length ?? 0) !== 2) return null;
@@ -381,6 +381,15 @@ async function buildList(): Promise<ListCache> {
 const detailCache = new Map<string, { at: number; data: GameDetail | null }>();
 const detailInflight = new Map<string, Promise<GameDetail | null>>();
 
+/** Each outcome's share of the top bettors' money on its question (by dollars, so many tiny bets can't tip it). Biggest money first. */
+function shareOfMoney(lines: (GameLine & { who?: Set<string> })[]): GameLine[] {
+  const total = new Map<string, number>();
+  for (const l of lines) total.set(l.group, (total.get(l.group) ?? 0) + l.stake);
+  return lines
+    .map(({ who: _who, ...l }) => ({ ...l, share: total.get(l.group) ? l.stake / total.get(l.group)! : 0 }))
+    .sort((x, y) => y.stake - x.stake);
+}
+
 export async function getGame(slug: string): Promise<GameDetail | null> {
   const hit = detailCache.get(slug);
   if (hit && Date.now() - hit.at < DETAIL_TTL_MS) return hit.data;
@@ -509,15 +518,16 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
         return { market: t.market, selection: t.selection, side: t.side, stake: h.cost, value, price: h.cost !== null && h.shares > 0 ? Math.min(1, h.cost / h.shares) : null };
       })
       .sort((x, y) => (y.stake ?? y.value ?? 0) - (x.stake ?? x.value ?? 0));
-    for (const b of bets) {
-      const key = `${b.market}|${b.selection}`;
-      const line = lines.get(key) ?? { market: b.market, selection: b.selection, side: b.side, bettors: 0, stake: 0, who: new Set<string>() };
+    // One line per outcome; outcomes of the same yes/no question share a group (Over 2.5 / Under 2.5).
+    for (const h of list) {
+      const t = g.tokens.get(h.token)!;
+      const line = lines.get(h.token) ?? { market: t.market, selection: t.selection, side: t.side, group: t.conditionId, price: t.price, bettors: 0, stake: 0, share: 0, who: new Set<string>() };
       if (!line.who.has(address)) {
         line.who.add(address);
         line.bettors++;
       }
-      line.stake += b.stake ?? b.value ?? 0;
-      lines.set(key, line);
+      line.stake += h.cost ?? valueOf(g, h) ?? 0;
+      lines.set(h.token, line);
     }
     bettors.push({
       address,
@@ -539,7 +549,7 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
   return {
     ...g.summary,
     bettors,
-    lines: [...lines.values()].map((l) => ({ market: l.market, selection: l.selection, side: l.side, bettors: l.bettors, stake: l.stake })).sort((x, y) => y.bettors - x.bettors || y.stake - x.stake),
+    lines: shareOfMoney([...lines.values()]),
     updatedAt: new Date(now).toISOString(),
   };
 }
