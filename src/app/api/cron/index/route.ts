@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { db } from "@/lib/server/db";
 import { indexBettor, indexLeaderboards, pruneUntracked, shardOf } from "@/lib/server/indexer";
-import { STALE_MS } from "@/lib/server/autorefresh";
+import { STALE_MS, recordBacklog } from "@/lib/server/autorefresh";
 
 // Refreshes every tracked bettor from Polymarket.
 // Called by Vercel Cron (Authorization: Bearer $CRON_SECRET) or manually with ?key=$CRON_SECRET.
@@ -89,6 +89,9 @@ export async function GET(req: Request) {
     if (!finished) await handOver(); // still finishing in-flight bettors: let the next run carry on
     const r = await work.catch((e) => (console.log(tag, "failed", e), null));
     console.log(tag, "done", r);
+    // Remember how many bettors this shard still has waiting, so the app can restart the refresh if this
+    // chain is cut short (lib/server/autorefresh.ts reads it).
+    if (r) await recordBacklog(shard, r.remaining).catch(() => {});
     if (r && r.remaining === 0) return; // everyone is fresh
     // Nothing got through (rate-limited, or the list itself failed to load): give Polymarket a minute first.
     if (!handedOver && (!r || r.indexed === 0)) await new Promise((ok) => setTimeout(ok, 60_000));
