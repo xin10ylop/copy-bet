@@ -110,7 +110,7 @@ export function Profile({ address }: { address: string }) {
         <motion.div key={scope} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
           <SportsBlock s={view} activeSports={filter.sports} onPick={(sport) => setParams({ s: filter.sports.length === 1 && filter.sports[0] === sport ? null : sport })} />
           <PositionsBlock positions={positions} stored={data.positions.length} total={Math.max(data.bettor.openCount ?? 0, data.positions.length)} />
-          <RecentBlock recent={recent} />
+          <RecentBlock recent={recent} settled={view.bets} sport={scopeSports.length === 1 ? sportLabel(scopeSports[0]) : null} />
         </motion.div>
       </AnimatePresence>
 
@@ -240,8 +240,14 @@ function PositionsBlock({ positions, stored, total }: { positions: Data["positio
   );
 }
 
-function RecentBlock({ recent }: { recent: Data["recent"] }) {
-  if (!recent.length) return null;
+function RecentBlock({ recent, settled, sport }: { recent: Data["recent"]; settled: number; sport: string | null }) {
+  const what = sport ? `${sport.toLowerCase()} ` : "";
+  if (!recent.length)
+    return (
+      <Block title="Recent results">
+        <EmptyCard text={settled > 0 ? `Their latest settled ${what}bets are still being read from Polymarket. They'll show here after their next update.` : `No settled ${what}bets to show.`} />
+      </Block>
+    );
   return (
     <Block title="Recent results">
       <div className="overflow-hidden rounded-[22px] bg-surface">

@@ -19,7 +19,10 @@ function isOver(m: { isGame: boolean; startTime: Date | null } | undefined, endD
   const end = endDate ? Date.parse(endDate) : NaN;
   return Number.isFinite(end) && end < Date.now() - 3 * 86400_000;
 }
+/** Latest settled bets stored per bettor: this many overall, plus this many per sport, so a bettor opened
+ *  from a hockey game still shows hockey results when their last 30 bets were all football. */
 const RECENT_BETS_KEPT = 30;
+const RECENT_PER_SPORT = 15;
 /** Largest open positions stored per bettor (the profile shows up to 60). */
 const OPEN_KEPT = 100;
 /** Position history read per bettor. Pages are 1,000 rows; very active accounts have more.
@@ -214,7 +217,13 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
     dailyMap.set(key, row);
   }
   const daily = [...dailyMap.values()];
-  const recent = settled.sort((a, b) => b.settledTs - a.settledTs).slice(0, RECENT_BETS_KEPT);
+  const newest = settled.sort((a, b) => b.settledTs - a.settledTs);
+  const perSport = new Map<string, number>();
+  const recent = newest.filter((b, i) => {
+    const n = perSport.get(b.sport) ?? 0;
+    perSport.set(b.sport, n + 1);
+    return i < RECENT_BETS_KEPT || n < RECENT_PER_SPORT;
+  });
 
   const allPositions = openSrc.map(({ p, cls }) => {
     const m = meta.get(p.event_slug);
