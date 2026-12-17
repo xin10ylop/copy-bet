@@ -26,13 +26,13 @@ const GAMES_TAG = "100639";
 const GAME_SLUG = /^[a-z0-9]+-[a-z0-9]+-[a-z0-9]+-\d{4}-\d{2}-\d{2}$/;
 const GAME_PREFIX = /^[a-z0-9]+-[a-z0-9]+-[a-z0-9]+-\d{4}-\d{2}-\d{2}/;
 /** Extra events Polymarket opens next to a game for more markets ("<game>-more-markets", …). */
-const SIBLINGS = ["more-markets", "halftime-result", "exact-score", "first-to-score", "player-props", "total-corners", "first-td-scorer"];
+const SIBLINGS = ["more-markets", "halftime-result", "second-half-result", "exact-score", "first-half-exact-score", "exact-margin", "first-to-score", "player-props", "total-corners", "first-td-scorer"];
 /** Holdings worth less than this are dust, not bets. */
 const MIN_USD = 5;
 /** Polymarket accepts at most this many markets per holders/positions request. */
 const PER_REQUEST = 20;
 /** Positions lookups per game page, for exact stakes of bets we haven't indexed yet. */
-const MAX_LOOKUPS = 30;
+const MAX_LOOKUPS = 60;
 /** Someone is waiting on these: stop asking Polymarket after this long and show what we have. */
 const LIST_BUDGET_MS = 30_000;
 const DETAIL_BUDGET_MS = 20_000;
@@ -277,7 +277,23 @@ async function collect(games: Built[], conditionsOf: (g: Built) => string[], dea
       }
     }),
   );
+  for (const g of games) for (const mine of book.get(g.summary.slug)!.values()) dropHedges(g, mine);
   return book;
+}
+
+/**
+ * Hedges aren't picks (same rule as the records): when a wallet holds both sides of one market,
+ * neither side counts. `seen` adds tokens we know they hold but haven't kept (from a lookup).
+ */
+function dropHedges(g: Built, mine: Map<string, Holding>, seen: Iterable<string> = []) {
+  const sides = new Map<string, Set<string>>();
+  const note = (token: string) => {
+    const c = g.tokens.get(token)?.conditionId;
+    if (c) sides.set(c, (sides.get(c) ?? new Set<string>()).add(token));
+  };
+  for (const h of mine.values()) if (h.shares > 0) note(h.token);
+  for (const t of seen) note(t);
+  for (const [token] of [...mine]) if ((sides.get(g.tokens.get(token)?.conditionId ?? "")?.size ?? 1) > 1) mine.delete(token);
 }
 
 const valueOf = (g: Built, h: Holding) => {
@@ -563,6 +579,7 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
     for (let i = 0; i < conds.length; i += PER_REQUEST) jobs.push({ wallet: l.wallet, conditions: conds.slice(i, i + PER_REQUEST) });
   }
   const queue = jobs.slice(0, MAX_LOOKUPS);
+  const seen = new Map<string, string[]>();
   await Promise.all(
     Array.from({ length: 6 }, async () => {
       for (let j = queue.shift(); j; j = queue.shift()) {
@@ -571,10 +588,15 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
         for (const p of pos) {
           const h = mine.get(p.token_id);
           if (h && h.cost === null) h.cost = p.total_cost_usdc || p.entry_cost_usdc || p.avg_price * p.current_size;
+          // The lookup returns every side they hold in these markets: the other side of a hedge shows up here.
+          if (p.current_size > 0) (seen.get(j.wallet) ?? seen.set(j.wallet, []).get(j.wallet)!).push(p.token_id);
         }
       }
     }),
   );
+
+  for (const [wallet, tokens] of seen) dropHedges(g, byWallet.get(wallet)!, tokens);
+  for (const [wallet, mine] of byWallet) if (!mine.size) byWallet.delete(wallet);
 
   // Combos with a pick on this game, checked against Polymarket now.
   const combos = await refreshCombos(await openCombos(g.conditions).catch(() => []), deadline);
