@@ -123,7 +123,7 @@ function Hero({ g, live, now, onBack }: { g: GameDetail; live: boolean; now: num
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
-      className="relative overflow-hidden rounded-[32px] p-4 pb-6 text-white"
+      className="relative overflow-hidden rounded-[28px] p-3 pb-4 text-white"
       style={{ background: `linear-gradient(100deg, ${deep(g.teams[0].color, "#1652f0")} 0 50%, ${deep(g.teams[1].color, "#10173a")} 50% 100%)` }}
     >
       <div className="flex items-center justify-between">
@@ -150,9 +150,9 @@ function Hero({ g, live, now, onBack }: { g: GameDetail; live: boolean; now: num
       </div>
 
       <h1 className="sr-only">{title}</h1>
-      <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-start gap-2">
+      <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-start gap-2">
         <HeroTeam team={g.teams[0]} odds={g.odds.a} />
-        <div className="flex flex-col items-center pt-6 text-center">
+        <div className="flex flex-col items-center pt-3 text-center">
           {live ? (
             <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[13px] font-bold text-loss">
               <LiveDot />
@@ -160,7 +160,7 @@ function Hero({ g, live, now, onBack }: { g: GameDetail; live: boolean; now: num
             </span>
           ) : (
             <>
-              <span className="num text-[22px] font-semibold">{kickoff(g.startTime)}</span>
+              <span className="num text-[19px] font-semibold">{kickoff(g.startTime)}</span>
               {now !== null && <span className="mt-0.5 text-[13px] text-white/75">{dayLabel(g.startTime, now)}</span>}
               {now !== null && <span className="mt-2 rounded-full bg-lime px-2.5 py-0.5 text-[12px] font-bold text-on-lime">{countdown(g.startTime, now)}</span>}
             </>
@@ -175,10 +175,10 @@ function Hero({ g, live, now, onBack }: { g: GameDetail; live: boolean; now: num
 function HeroTeam({ team, odds }: { team: GameTeam; odds: number | null }) {
   return (
     <div className="flex min-w-0 flex-col items-center text-center">
-      <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-white shadow-[0_10px_24px_-12px_rgba(0,0,0,.5)]">
-        <TeamLogo team={team} size={52} />
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-[0_10px_24px_-12px_rgba(0,0,0,.5)]">
+        <TeamLogo team={team} size={38} />
       </span>
-      <span className="title mt-3 w-full text-[18px] leading-tight [overflow-wrap:anywhere]">{team.short}</span>
+      <span className="title mt-2 w-full text-[16px] leading-tight [overflow-wrap:anywhere]">{team.short}</span>
       {odds !== null && (
         <span className="mt-1 text-[13px] text-white/75">
           Odds <span className="num font-semibold text-white">{decimal(odds)}</span>
