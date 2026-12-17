@@ -69,7 +69,7 @@ export function Games() {
       </header>
 
       <h1 className="display mt-6 text-[40px] sm:text-[48px]">Games</h1>
-      <p className="mt-2 max-w-[440px] text-[16px] text-ink-2">Live and upcoming games in every sport. Open one to see every bet the top bettors hold on it.</p>
+      <p className="mt-2 max-w-[440px] text-[16px] text-ink-2">Live and upcoming football, basketball, hockey and tennis. Open a game to see every bet the top bettors hold on it.</p>
 
       <div className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6" role="tablist" aria-label="Sports">
         <LeagueChip on={!sport} onClick={() => go(null, null)}>

@@ -206,3 +206,9 @@ export function leagueLabel(code: string): string {
 export function leagueName(code: string): string {
   return LEAGUE_LABELS[code] ?? dynamicNames.get(code) ?? code.toUpperCase();
 }
+
+/** Women's competitions (WNBA, WTA, women's college basketball, women's football leagues…). */
+const WOMENS_CODES = new Set(["wnba", "cwbb", "wta", "wta-doubles", "nwsl", "wsl", "wsl2", "uwcl", "uwec", "fifaw", "weuc", "weuq", "wwcquefa", "u20wwc", "aseanw", "bkfibaw", "wwoh", "wttwom", "setkawoua"]);
+export function isWomensLeague(code: string): boolean {
+  return WOMENS_CODES.has(code) || /\bwomen'?s?\b|\(w\)/i.test(dynamicNames.get(code) ?? "");
+}

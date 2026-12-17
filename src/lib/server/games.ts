@@ -8,7 +8,7 @@
 
 import { db } from "./db";
 import { gamma, holders, positionsIn, displayName } from "../polymarket";
-import { classifySlug, leagueName, loadLeagueCodes, SPORTS, sportLabel } from "../sports";
+import { classifySlug, isWomensLeague, leagueName, loadLeagueCodes, SPORTS, sportLabel } from "../sports";
 import { toBookmakerBet } from "../betFormat";
 import { liveOpenWhere } from "./bets";
 import type { GameBet, GameBettor, GameDetail, GameLeague, GameLine, GameSummary, GameTeam, GamesResponse, Side } from "../games";
@@ -131,10 +131,15 @@ const arr = (s?: string) => {
 };
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
+/** Sports covered for now. */
+const COVERED = new Set(["soccer", "basketball", "hockey", "tennis"]);
+
 function build(e: GammaGame, siblings: GammaGame[], logos: Map<string, string | null>, now: number): Built | null {
   if (!GAME_SLUG.test(e.slug) || !e.startTime || (e.teams?.length ?? 0) !== 2) return null;
   const league = e.slug.split("-")[0];
   const sport = classifySlug(e.slug)?.sport ?? "other";
+  // Men's games in the covered sports only.
+  if (!COVERED.has(sport) || isWomensLeague(league) || /\bwomen\b|\(w\)/i.test(`${e.title} ${e.teams!.map((t) => t.name).join(" ")}`)) return null;
   const teams = [teamOf(league, e.teams![0]), teamOf(league, e.teams![1])] as [GameTeam, GameTeam];
   const start = Date.parse(e.startTime);
   const sideOf = (who: string): Side | null => {
