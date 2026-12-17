@@ -11,7 +11,7 @@
 //    raw data every few minutes, and checks a random filter/sort combination of the rankings. Results go to the
 //    AuditCheck table (shown at /api/status); failures are sent to ADMIN_TELEGRAM_CHAT_ID when set.
 //
-// Run: npm run worker   (needs DATABASE_URL; TELEGRAM_BOT_TOKEN optional — without it alerts are logged)
+// Run: npm run worker   (needs SUPABASE_DB_URL; TELEGRAM_BOT_TOKEN optional — without it alerts are logged)
 
 import { db } from "../src/lib/server/db";
 import { classifySlug, classifyWithMeta, leagueLabel, loadLeagueCodes, sportLabel } from "../src/lib/sports";

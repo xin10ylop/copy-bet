@@ -1,6 +1,8 @@
 // CopyBet data model (Postgres).
-// DATABASE_URL: pooled connection (used by the app).
-// DATABASE_URL_UNPOOLED: direct connection (used by migrations). Neon on Vercel sets both.
+// SUPABASE_DB_URL: Supabase pooler, transaction mode (port 6543, ?pgbouncer=true), used by the app.
+// SUPABASE_DB_URL_DIRECT: Supabase pooler, session mode (port 5432), used by migrations.
+// Both point at the "copybet" schema of the Supabase project that also runs sign-in.
+// (Neon's DATABASE_URL / DATABASE_URL_UNPOOLED are still set on Vercel; switch back by restoring those names.)
 
 generator client {
   provider = "prisma-client-js"
@@ -8,8 +10,8 @@ generator client {
 
 datasource db {
   provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DATABASE_URL_UNPOOLED")
+  url       = env("SUPABASE_DB_URL")
+  directUrl = env("SUPABASE_DB_URL_DIRECT")
 }
 
 /// A Polymarket sports bettor (proxy wallet) we track.
