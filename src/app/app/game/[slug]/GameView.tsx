@@ -269,7 +269,7 @@ function Odds({ g }: { g: GameDetail }) {
           <div key={c.label} className="rounded-[18px] bg-surface-2 px-3 py-3 text-center">
             <div className="truncate text-[13px] font-medium text-ink-3">{c.label}</div>
             <div className="num title mt-0.5 text-[22px] text-ink">{c.p === null ? "–" : decimal(c.p)}</div>
-            <div className="num text-[12px] text-ink-3">{c.p === null ? "" : `${pct(c.p)} chance`}</div>
+            <div className="num text-[12px] text-ink-3">{c.p === null ? "" : `${chance(c.p)} chance`}</div>
           </div>
         ))}
       </div>
@@ -278,7 +278,13 @@ function Odds({ g }: { g: GameDetail }) {
 }
 
 /** Polymarket price (0–1) as bookmaker decimal odds: 1 ÷ price, so 94¢ → 1.06 and 50¢ → 2.00. */
-const decimal = (p: number) => (p >= 1 ? "1.00" : p <= 0 ? "–" : (1 / p).toFixed(2));
+function decimal(p: number) {
+  if (p <= 0) return "–";
+  const o = 1 / Math.min(p, 1);
+  if (o >= 1000) return "1000+";
+  return o >= 100 ? String(Math.round(o)) : o >= 10 ? o.toFixed(1) : o.toFixed(2);
+}
+const chance = (p: number) => (p > 0 && p < 0.005 ? "<1%" : p < 1 && p > 0.995 ? ">99%" : pct(p));
 
 const money = (b: { stake: number | null; value: number | null }) => b.stake ?? b.value ?? 0;
 
