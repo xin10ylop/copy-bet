@@ -25,6 +25,8 @@ const RECENT_BETS_KEPT = 30;
 const RECENT_PER_SPORT = 15;
 /** Largest open positions stored per bettor (the profile shows up to 60). */
 const OPEN_KEPT = 100;
+/** ...plus the largest this many in each sport, so a sport-specific profile isn't missing its bets. */
+const OPEN_PER_SPORT = 30;
 /** Position history read per bettor. Pages are 1,000 rows; very active accounts have more.
  *  Kept at 10k: a few 20k+ trading accounts held in memory at once crashed the refresh job (out of memory).
  *  Accounts that big are trading bots, which are left out of rankings anyway; 10k rows is plenty to spot them. */
@@ -250,7 +252,14 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
       icon: p.icon || null,
     };
   });
-  const positions = allPositions.sort((a, b) => b.cost - a.cost).slice(0, OPEN_KEPT);
+  const openPerSport = new Map<string, number>();
+  const positions = allPositions
+    .sort((a, b) => b.cost - a.cost)
+    .filter((p, i) => {
+      const n = openPerSport.get(p.sport) ?? 0;
+      openPerSport.set(p.sport, n + 1);
+      return i < OPEN_KEPT || n < OPEN_PER_SPORT;
+    });
 
   const sample = all[0];
   const name = hint.name ?? sample?.name ?? null;

@@ -54,10 +54,11 @@ export function Profile({ address }: { address: string }) {
 
   const narrowed = data.narrowed;
   const view = narrowed && scope === "filter" ? data.filtered : data.everything;
-  const scopeSports = narrowed && scope === "filter" ? filter.sports : [];
-  const scopeTiming = narrowed && scope === "filter" ? filter.timing : [];
-  const positions = data.positions.filter((p) => (!scopeSports.length || scopeSports.includes(p.sport as never)) && (!scopeTiming.length || scopeTiming.includes(p.timing as TimingKey)));
-  const recent = data.recent.filter((p) => (!scopeSports.length || scopeSports.includes(p.sport as never)) && (!scopeTiming.length || scopeTiming.includes(p.timing as TimingKey)));
+  // The All sports switch changes the headline numbers only: open bets and recent results always stay on the chosen sport.
+  const inFilter = (p: { sport: string; timing: string }) => (!filter.sports.length || filter.sports.includes(p.sport as never)) && (!filter.timing.length || filter.timing.includes(p.timing as TimingKey));
+  const positions = data.positions.filter(inFilter);
+  const recent = data.recent.filter(inFilter);
+  const sportName = filter.sports.length === 1 ? sportLabel(filter.sports[0]) : null;
 
   return (
     <div className="pb-24">
@@ -108,9 +109,12 @@ export function Profile({ address }: { address: string }) {
 
       <AnimatePresence mode="wait">
         <motion.div key={scope} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
-          <SportsBlock s={view} activeSports={filter.sports} onPick={(sport) => setParams({ s: filter.sports.length === 1 && filter.sports[0] === sport ? null : sport })} />
-          <PositionsBlock positions={positions} stored={data.positions.length} total={Math.max(data.bettor.openCount ?? 0, data.positions.length)} />
-          <RecentBlock recent={recent} settled={view.bets} sport={scopeSports.length === 1 ? sportLabel(scopeSports[0]) : null} />
+          <SportsBlock s={view} activeSports={filter.sports} onPick={(sport) => {
+              setScope("filter");
+              setParams({ s: sport });
+            }} />
+          <PositionsBlock positions={positions} sport={sportName} total={Math.max(data.bettor.openCount ?? 0, data.positions.length)} />
+          <RecentBlock recent={recent} settled={data.filtered.bets} sport={sportName} />
         </motion.div>
       </AnimatePresence>
 
@@ -196,15 +200,14 @@ function SportsBlock({ s, activeSports, onPick }: { s: BettorStats; activeSports
 }
 
 
-function PositionsBlock({ positions, stored, total }: { positions: Data["positions"]; stored: number; total: number }) {
+function PositionsBlock({ positions, sport, total }: { positions: Data["positions"]; sport: string | null; total: number }) {
   const [all, setAll] = useState(false);
   const list = all ? positions : positions.slice(0, 6);
-  // Only the largest open bets are loaded; say so when there are more.
-  const narrowed = positions.length !== stored;
+  const what = sport ? `${sport.toLowerCase()} ` : "";
   return (
-    <Block title="Open bets" hint={narrowed ? `${positions.length} match · ${total} live` : `${total} live${total > stored ? ` · ${stored} largest shown` : ""}`}>
+    <Block title={sport ? `Open ${what}bets` : "Open bets"} hint={sport ? `${positions.length} of ${total} open` : `${total} open`}>
       {positions.length === 0 ? (
-        <EmptyCard text="No open bets that match right now." />
+        <EmptyCard text={`No open ${what}bets right now.`} />
       ) : (
         <div className="overflow-hidden rounded-[22px] bg-surface">
           {list.map((p, i) => (
@@ -244,12 +247,12 @@ function RecentBlock({ recent, settled, sport }: { recent: Data["recent"]; settl
   const what = sport ? `${sport.toLowerCase()} ` : "";
   if (!recent.length)
     return (
-      <Block title="Recent results">
+      <Block title={sport ? `Recent ${what}results` : "Recent results"}>
         <EmptyCard text={settled > 0 ? `Their latest settled ${what}bets are still being read from Polymarket. They'll show here after their next update.` : `No settled ${what}bets to show.`} />
       </Block>
     );
   return (
-    <Block title="Recent results">
+    <Block title={sport ? `Recent ${what}results` : "Recent results"}>
       <div className="overflow-hidden rounded-[22px] bg-surface">
         {recent.slice(0, 12).map((r, i) => (
           <div key={r.id} className={clsx("flex items-center gap-3 p-4", i > 0 && "border-t border-line")}>

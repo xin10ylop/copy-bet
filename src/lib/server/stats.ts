@@ -210,14 +210,9 @@ export async function bettorStats(address: string, f: Pick<BettorFilter, "sports
   return computeStats(rows);
 }
 
-/** Latest settled bets, plus the latest in the chosen sports so a narrowed profile always has some. */
-async function recentBets(address: string, sports: string[]) {
-  const [all, inSport] = await Promise.all([
-    db.settledBet.findMany({ where: { bettorId: address }, orderBy: { settledTs: "desc" }, take: 40 }),
-    sports.length ? db.settledBet.findMany({ where: { bettorId: address, sport: { in: sports } }, orderBy: { settledTs: "desc" }, take: 20 }) : [],
-  ]);
-  const seen = new Set(all.map((r) => r.id));
-  return [...all, ...inSport.filter((r) => !seen.has(r.id))].sort((a, b) => b.settledTs - a.settledTs);
+/** Latest settled bets, only in the chosen sports when there are some. */
+function recentBets(address: string, sports: string[]) {
+  return db.settledBet.findMany({ where: { bettorId: address, ...(sports.length ? { sport: { in: sports } } : {}) }, orderBy: { settledTs: "desc" }, take: 40 });
 }
 
 export async function bettorProfile(address: string, f: BettorFilter) {
@@ -227,7 +222,8 @@ export async function bettorProfile(address: string, f: BettorFilter) {
   const [filtered, everything, positions, recent, followers] = await Promise.all([
     bettorStats(address, f),
     narrowed ? bettorStats(address, { sports: [], timing: [], timeframe: f.timeframe }) : null,
-    db.openPosition.findMany({ where: { bettorId: address, ...liveOpenWhere() }, orderBy: { cost: "desc" }, take: 80 }),
+    // Open bets and recent results follow the chosen sport (a profile opened from a game shows that sport only).
+    db.openPosition.findMany({ where: { bettorId: address, ...liveOpenWhere(), ...(f.sports.length ? { sport: { in: f.sports } } : {}) }, orderBy: { cost: "desc" }, take: 80 }),
     recentBets(address, f.sports),
     db.follow.count({ where: { bettorId: address } }),
   ]);
