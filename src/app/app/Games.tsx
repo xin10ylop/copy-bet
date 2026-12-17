@@ -10,7 +10,6 @@ import { haptic } from "@/lib/client/feel";
 import { LoadError } from "@/components/ui/LoadError";
 import { Delayed, SlowHint } from "@/components/ui/Delayed";
 import { LogoMark } from "@/components/Logo";
-import { Onboarding } from "@/components/app/Onboarding";
 import { SearchButton } from "@/components/app/SearchButton";
 import { LeagueLogo, LiveDot, SplitBar, TeamLogo, countdown, dayLabel, isLive, kickoff } from "@/components/app/games/parts";
 import { type GameSummary, type GamesResponse, sideName } from "@/lib/games";
@@ -59,8 +58,6 @@ export function Games() {
 
   return (
     <div>
-      <Onboarding presetSport={null} onDone={() => {}} />
-
       <header className="flex items-center justify-between pt-2">
         <Link href="/" aria-label="CopyBet home" className="press flex h-11 min-w-11 items-center">
           <LogoMark size={36} follow />

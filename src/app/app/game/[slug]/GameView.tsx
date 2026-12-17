@@ -13,12 +13,10 @@ import { Delayed, SlowHint } from "@/components/ui/Delayed";
 import { ButtonLink } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Segmented } from "@/components/ui/Segmented";
-import { FollowSheet } from "@/components/app/FollowSheet";
-import { useMe } from "@/components/app/MeProvider";
 import { LeagueLogo, LiveDot, SplitBar, TeamLogo, countdown, dayLabel, isLive, kickoff, pct } from "@/components/app/games/parts";
 import { type GameBettor, type GameDetail, type GameRecord, type GameTeam, type Side, sideName } from "@/lib/games";
-import { emptyFilter, formatPct, formatUsd } from "@/lib/filters";
-import { sportLabel, type SportKey } from "@/lib/sports";
+import { formatPct, formatUsd } from "@/lib/filters";
+import { sportLabel } from "@/lib/sports";
 
 /** Team colours are often near-white or neon: mix them toward ink so white text always reads on them. */
 const deep = (c: string | null, fallback: string) => `color-mix(in oklab, ${c ?? fallback} 62%, #10173a)`;
@@ -322,15 +320,10 @@ const NO_FILTERS: Filters = { side: "any", roi: null, winRate: null, profit: nul
 const winRate = (r: GameRecord) => (r.bets ? (100 * r.wins) / r.bets : 0);
 
 function WhoIsOn({ g, sport }: { g: GameDetail; sport: string }) {
-  const { me } = useMe();
   const [period, setPeriod] = useState<Period>("all");
   const [sort, setSort] = useState<Sort>("profit");
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [panel, setPanel] = useState(false);
-  // Kept after closing so the sheet can animate out with its content.
-  const [follow, setFollow] = useState<GameBettor | null>(null);
-  const [open, setOpen] = useState(false);
-
   const active = (Object.keys(NO_FILTERS) as (keyof Filters)[]).filter((k) => filters[k] !== NO_FILTERS[k]).length;
   const needsRecord = filters.roi !== null || filters.winRate !== null || filters.profit !== null || filters.bets !== null;
   const list = useMemo(() => {
@@ -453,27 +446,15 @@ function WhoIsOn({ g, sport }: { g: GameDetail; sport: string }) {
               b={b}
               sport={sport}
               period={period}
-              following={!!me?.follows.find((f) => f.address === b.address)}
-              onFollow={() => (haptic(), setFollow(b), setOpen(true))}
             />
           ))}
         </ul>
-      )}
-      {follow && (
-        <FollowSheet
-          open={open}
-          onClose={() => setOpen(false)}
-          bettor={{ address: follow.address, name: follow.name, profileImage: follow.profileImage }}
-          bettorSports={[g.sport]}
-          filter={{ ...emptyFilter(), sports: [g.sport as SportKey] }}
-          existing={me?.follows.find((f) => f.address === follow.address) ?? null}
-        />
       )}
     </section>
   );
 }
 
-function BettorRow({ g, b, sport, period, following, onFollow }: { g: GameDetail; b: GameBettor; sport: string; period: Period; following: boolean; onFollow: () => void }) {
+function BettorRow({ g, b, sport, period }: { g: GameDetail; b: GameBettor; sport: string; period: Period }) {
   const [all, setAll] = useState(false);
   const bets = all ? b.bets : b.bets.slice(0, 3);
   const r = b.records[period];
@@ -499,9 +480,6 @@ function BettorRow({ g, b, sport, period, following, onFollow }: { g: GameDetail
             </div>
           </div>
         </Link>
-        <button onClick={onFollow} className={clsx("press h-9 shrink-0 rounded-full px-4 text-[14px] font-semibold", following ? "bg-surface-2 text-ink-2" : "bg-brand text-white")}>
-          {following ? "Following" : "Follow"}
-        </button>
       </div>
       <ul className="mt-3 space-y-1.5">
         {bets.map((x, i) => (

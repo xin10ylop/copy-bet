@@ -9,11 +9,8 @@ import clsx from "clsx";
 import { Avatar } from "@/components/ui/Avatar";
 import { Segmented } from "@/components/ui/Segmented";
 import { Ticker } from "@/components/ui/Ticker";
-import { Button } from "@/components/ui/Button";
 import { SportIcon } from "@/components/SportIcon";
-import { FollowSheet } from "@/components/app/FollowSheet";
-import { useFollowing } from "@/components/app/MeProvider";
-import { type BettorStats, type TimingKey, TIMEFRAMES, TIMINGS, describeFilter, filterToParams, formatLead, formatOdds, formatPct, formatUsd, paramsToFilter } from "@/lib/filters";
+import { type BettorStats, type TimingKey, TIMEFRAMES, filterToParams, formatOdds, formatPct, formatUsd, paramsToFilter } from "@/lib/filters";
 import { leagueLabel, sportLabel } from "@/lib/sports";
 import type { BettorProfile } from "@/lib/server/stats";
 
@@ -32,11 +29,8 @@ export function Profile({ address }: { address: string }) {
     if (!loaded || !valid) return;
     for (const t of TIMEFRAMES) if (t.key !== filter.timeframe) prefetch(`/api/bettors/${address}?${filterToParams({ ...filter, timeframe: t.key })}`);
   }, [loaded, valid, address, filter]);
+  // Opened from a game: their record in that game's sport first, everything one tap away.
   const [scope, setScope] = useState<"filter" | "all">("filter");
-  const following = useFollowing(address);
-  // "Change which bets" in Portfolio links here with ?edit=1: open the sheet straight away.
-  const [followOpen, setFollowOpen] = useState(() => sp.get("edit") === "1");
-  const followers = following ? Math.max(data?.followers ?? 0, 1) : (data?.followers ?? 0);
 
   const setParams = (patch: Record<string, string | null>) => {
     const p = new URLSearchParams(sp);
@@ -60,7 +54,6 @@ export function Profile({ address }: { address: string }) {
 
   const narrowed = data.narrowed;
   const view = narrowed && scope === "filter" ? data.filtered : data.everything;
-  const filterChips = describeFilter({ ...filter, roi: {}, winRate: {}, profit: {}, bets: {}, followers: {}, hasOpen: false }, sportLabel);
   const scopeSports = narrowed && scope === "filter" ? filter.sports : [];
   const scopeTiming = narrowed && scope === "filter" ? filter.timing : [];
   const positions = data.positions.filter((p) => (!scopeSports.length || scopeSports.includes(p.sport as never)) && (!scopeTiming.length || scopeTiming.includes(p.timing as TimingKey)));
@@ -83,17 +76,7 @@ export function Profile({ address }: { address: string }) {
         <Avatar address={data.bettor.address} src={data.bettor.profileImage} name={data.bettor.name} size={72} />
         <div className="min-w-0">
           <h1 className="title truncate text-[28px] leading-tight">{data.bettor.name}</h1>
-          <div className="mt-1.5 text-[14px] font-medium text-ink-2">
-            {following && followers === 1 ? (
-              "You're the first to follow them on CopyBet"
-            ) : followers > 0 ? (
-              <>
-                <span className="num font-semibold text-ink">{followers}</span> following on CopyBet
-              </>
-            ) : (
-              "No one on CopyBet follows them yet"
-            )}
-          </div>
+          <div className="mt-1.5 text-[14px] font-medium text-ink-2">On Polymarket&apos;s sports leaderboard</div>
         </div>
       </motion.div>
 
@@ -107,51 +90,25 @@ export function Profile({ address }: { address: string }) {
       </div>
 
       <div aria-busy={pending} className={clsx("transition-opacity duration-200", pending && "opacity-60")}>
-      {/* Your filter vs everything */}
-      {narrowed && data.filtered.bets === data.everything.bets && data.everything.bets > 0 && (
-        <div className="mt-3 rounded-2xl bg-surface-2 px-4 py-3 text-[14px] text-ink-2">
-          Every bet they placed {filter.timeframe === "7d" ? "in the last 7 days " : filter.timeframe === "30d" ? "in the last 30 days " : ""}matches your filter, so both columns are the same.
-        </div>
-      )}
-      {narrowed ? (
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.05 }} className="mt-3 overflow-hidden rounded-[28px] bg-surface">
-          <div className="grid grid-cols-[1fr_1fr] text-[13px] font-semibold">
-            <div className="bg-brand px-4 pt-4 pb-3 text-white">
-              Your filter
-              <div className="mt-1 truncate text-[12px] font-medium text-white/90">{filterChips.join(" · ")}</div>
-            </div>
-            <div className="bg-surface-2 px-4 pt-4 pb-3 text-ink">
-              Everything
-              <div className="mt-1 text-[12px] font-medium text-ink-3">All their sports</div>
-            </div>
-          </div>
-          <CompareRow label="ROI" a={data.filtered.roi} b={data.everything.roi} fmt={(n) => formatPct(n)} colored />
-          <CompareRow label="Win rate" a={data.filtered.winRate} b={data.everything.winRate} fmt={(n) => `${n.toFixed(0)}%`} />
-          <CompareRow label="Profit" a={data.filtered.profit} b={data.everything.profit} fmt={(n) => formatUsd(n)} colored />
-          <CompareRow label="Bets" a={data.filtered.bets} b={data.everything.bets} fmt={(n) => Math.round(n).toLocaleString("en-US")} neutral last />
-        </motion.div>
-      ) : (
-        <HeroStats s={data.everything} />
-      )}
-
       {narrowed && (
-        <div className="mt-6">
+        <div className="mt-3">
           <Segmented
             value={scope}
             onChange={setScope}
             options={[
-              { key: "filter", label: "Details: your filter" },
-              { key: "all", label: "Everything" },
+              { key: "filter", label: filter.sports.length === 1 ? sportLabel(filter.sports[0]) : "This sport" },
+              { key: "all", label: "All sports" },
             ]}
             className="w-full"
+            size="sm"
           />
         </div>
       )}
+      <HeroStats s={view} />
 
       <AnimatePresence mode="wait">
         <motion.div key={scope} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
           <SportsBlock s={view} activeSports={filter.sports} onPick={(sport) => setParams({ s: filter.sports.length === 1 && filter.sports[0] === sport ? null : sport })} />
-          <TimingBlock s={view} />
           <PositionsBlock positions={positions} stored={data.positions.length} total={Math.max(data.bettor.openCount ?? 0, data.positions.length)} />
           <RecentBlock recent={recent} />
         </motion.div>
@@ -159,30 +116,6 @@ export function Profile({ address }: { address: string }) {
 
       </div>
 
-      {/* Sticky follow */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[92px] z-20 flex justify-center px-4">
-        <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3, type: "spring", stiffness: 300, damping: 30 }} className="pointer-events-auto w-full max-w-[440px]">
-          {following ? (
-            <button onClick={() => setFollowOpen(true)} className="press flex h-14 w-full items-center justify-between rounded-full bg-ink pr-2 pl-6 text-bg shadow-[0_16px_36px_-12px_rgba(16,23,58,.45)]">
-              <span className="text-[16px] font-semibold">✓ Following · {following.mode === "all" ? "every bet" : "some bets"}</span>
-              <span className="rounded-full bg-white/15 px-4 py-2 text-[14px] font-semibold">Edit</span>
-            </button>
-          ) : (
-            <Button size="lg" className="w-full shadow-[0_16px_36px_-12px_rgba(22,82,240,.25)]" onClick={() => setFollowOpen(true)}>
-              Follow {data.bettor.name.length > 16 ? "" : data.bettor.name}
-            </Button>
-          )}
-        </motion.div>
-      </div>
-
-      <FollowSheet
-        open={followOpen}
-        onClose={() => setFollowOpen(false)}
-        bettor={data.bettor}
-        bettorSports={data.everything.sports.map((s) => s.sport)}
-        filter={filter}
-        existing={following}
-      />
     </div>
   );
 }
@@ -207,30 +140,6 @@ function Mini({ label, value, tone }: { label: string; value: React.ReactNode; t
     <div className="rounded-2xl bg-surface-2 px-3 py-3">
       <div className={clsx("num text-[18px] font-semibold", tone === "win" && "text-win", tone === "loss" && "text-loss")}>{value}</div>
       <div className="text-[12px] font-medium text-ink-3">{label}</div>
-    </div>
-  );
-}
-
-function CompareRow({ label, a, b, fmt, colored, neutral, last, money = label === "Profit" }: { label: string; a: number; b: number; fmt: (n: number) => string; colored?: boolean; neutral?: boolean; last?: boolean; money?: boolean }) {
-  // Compare what's shown, not raw floats: the same bets summed in a different order can differ by a hair.
-  const same = fmt(a) === fmt(b);
-  const better = neutral || same ? null : a > b ? "a" : b > a ? "b" : null;
-  const tone = (n: number) => (colored ? (n >= 0 ? "text-win" : "text-loss") : "text-ink");
-  return (
-    <div className={clsx("grid grid-cols-2", !last && "border-b border-line")}>
-      <div className="px-4 py-3.5">
-        <div className="text-[12px] font-medium text-ink-3">{label}</div>
-        <div className={clsx("num flex items-center gap-1.5 text-[22px] font-semibold", tone(a))}>
-          <Ticker value={a} format={fmt} className={money ? "money" : undefined} />
-          {better === "a" && <span className="rounded-full bg-lime px-1.5 text-[10px] font-bold text-on-lime">BETTER</span>}
-        </div>
-      </div>
-      <div className="bg-surface-2/50 px-4 py-3.5">
-        <div className="text-[12px] font-medium text-ink-3">{label}</div>
-        <div className={clsx("num text-[22px] font-semibold", tone(b))}>
-          <Ticker value={b} format={fmt} className={money ? "money" : undefined} />
-        </div>
-      </div>
     </div>
   );
 }
@@ -286,37 +195,6 @@ function SportsBlock({ s, activeSports, onPick }: { s: BettorStats; activeSports
   );
 }
 
-const TIMING_COLORS: Record<TimingKey, string> = { early: "#1652F0", day: "#8FA4FF", late: "#FF7A59", live: "#E8435F", futures: "#C9CEE6" };
-
-function TimingBlock({ s }: { s: BettorStats }) {
-  if (!s.bets) return null;
-  const typical = TIMINGS.slice().sort((a, b) => s.timing[b.key] - s.timing[a.key])[0];
-  return (
-    <Block title="When they bet" hint={s.medianLeadMinutes !== null ? `Typically ${formatLead(s.medianLeadMinutes)}` : undefined}>
-      <div className="rounded-[22px] bg-surface p-4">
-        <div className="text-[15px] text-ink-2">
-          Mostly <span className="font-semibold text-ink">{typical.label.toLowerCase()}</span>: {typical.hint.toLowerCase()}.
-        </div>
-        <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-surface-2">
-          {TIMINGS.map((t, i) => (
-            <motion.span key={t.key} initial={{ width: 0 }} animate={{ width: `${s.timing[t.key] * 100}%` }} transition={{ duration: 0.8, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }} style={{ background: TIMING_COLORS[t.key] }} />
-          ))}
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5">
-          {TIMINGS.map((t) => (
-            <div key={t.key} className="flex items-center justify-between text-[13px]">
-              <span className="flex items-center gap-2 text-ink-2">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: TIMING_COLORS[t.key] }} />
-                {t.label}
-              </span>
-              <span className="num font-semibold">{Math.round(s.timing[t.key] * 100)}%</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Block>
-  );
-}
 
 function PositionsBlock({ positions, stored, total }: { positions: Data["positions"]; stored: number; total: number }) {
   const [all, setAll] = useState(false);
