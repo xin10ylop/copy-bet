@@ -35,6 +35,7 @@ model Bettor {
   createdAt      DateTime @default(now())
 
   bets      SettledBet[]
+  combos    ComboBet[]
   daily     DailyStat[]
   positions OpenPosition[]
   follows   Follow[]
@@ -54,6 +55,11 @@ model DailyStat {
   profit   Float
   /// bets per lead-time bucket (see LEAD_EDGES), for "typically X before the game" over any filter
   leadHist Int[]   @default([])
+  /// how much of the above is combos (multi-pick bets that pay only if every pick hits)
+  combos      Int   @default(0)
+  comboWins   Int   @default(0)
+  comboStaked Float @default(0)
+  comboProfit Float @default(0)
 
   bettor Bettor @relation(fields: [bettorId], references: [address], onDelete: Cascade)
 
@@ -111,6 +117,42 @@ model OpenPosition {
   bettor Bettor @relation(fields: [bettorId], references: [address], onDelete: Cascade)
 
   @@index([bettorId])
+}
+
+/// A combo: one bet on several picks (often from different games) that pays only if every pick hits.
+/// Polymarket lists these separately from single bets. Settled ones also count in DailyStat; only the latest
+/// settled ones and the open ones are kept here.
+model ComboBet {
+  id             String    @id // bettor:comboPositionId
+  bettorId       String
+  comboCondition String
+  /// the sport every pick is in, or "mixed"
+  sport          String
+  /// sport of each pick (so a football page can list a combo with any football pick)
+  legSports      String[]
+  /// market of each pick (a game page finds the combos with a pick on it)
+  legConditions  String[]
+  /// true when they bet that at least one pick fails ("No" on the combo)
+  against        Boolean   @default(false)
+  open           Boolean
+  cost           Float // USD paid, fees included
+  /// shares held: what it pays if it wins
+  shares         Float
+  pnl            Float // settled: profit (negative = loss); open: 0
+  entryAt        DateTime
+  settledAt      DateTime?
+  settledTs      Int       @default(0)
+  timing         String
+  /// kick-off of the earliest and the latest pick's game
+  firstStartAt   DateTime?
+  lastStartAt    DateTime?
+  /// the picks: [{ sel, mkt, ev, lg, sp, c, tok, st, at }] (see indexer ComboLeg)
+  legs           Json
+
+  bettor Bettor @relation(fields: [bettorId], references: [address], onDelete: Cascade)
+
+  @@index([bettorId, settledTs])
+  @@index([legConditions], type: Gin)
 }
 
 /// Cached Gamma event metadata (game start time, sport).

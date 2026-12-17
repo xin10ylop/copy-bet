@@ -53,17 +53,32 @@ export interface GameRecord {
   roi: number;
 }
 
+/** A combo with a pick on this game: one bet on several picks that pays only if every pick wins. */
+export interface GameCombo {
+  /** Its picks on this game ("Al Hilal to win"). */
+  here: { market: string; selection: string; side: Side | null }[];
+  /** Its other picks, in other games. */
+  others: { selection: string; event: string; status: "w" | "l" | "v" | "o" }[];
+  /** True when they bet that at least one pick fails. */
+  against: boolean;
+  /** USD paid. */
+  stake: number;
+  /** What it pays if it wins. */
+  payout: number;
+}
+
 export interface GameBettor {
   address: string;
   name: string;
   profileImage: string | null;
   /** Their settled record in this game's sport: last 7 days, last 30 days, all time. Null when no settled bets in that period. */
   records: Record<"7d" | "30d" | "all", GameRecord | null>;
-  /** Total USD on this game: the stake where known, else today's value. */
+  /** Total USD on this game: the stake where known, else today's value; combos included. */
   stake: number;
   /** Set when every win bet they hold is on one side. */
   side: Side | null;
   bets: GameBet[];
+  combos: GameCombo[];
 }
 
 /** One outcome of one market, with how many top bettors are on it. */

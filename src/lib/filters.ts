@@ -183,6 +183,8 @@ export interface BettorStats {
   timing: Record<TimingKey, number>; // share 0–1
   medianLeadMinutes: number | null;
   sports: SportSlice[];
+  /** The part of the above that is combos (one bet on several picks that pays only if all hit). */
+  combos: { bets: number; wins: number; staked: number; profit: number };
 }
 
 export function formatUsd(n: number, compact = true): string {

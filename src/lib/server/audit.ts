@@ -73,8 +73,15 @@ const EDGE_S = 5 * 60;
 /** All settled sports bets of a bettor as of `asOfS`, rebuilt from scratch: one bet per market, stake incl. fees. */
 export async function recomputeFromRaw(address: string, asOfS: number): Promise<Recomputed> {
   await loadLeagueCodes();
-  const [closed, open] = await Promise.all([pm.positions(address, "CLOSED", 50_000), pm.positions(address, "OPEN", 10_000)]);
-  await events([...closed, ...open].map((p) => p.event_slug));
+  const [closed, open, comboDone, comboHeld] = await Promise.all([
+    pm.positions(address, "CLOSED", 50_000),
+    pm.positions(address, "OPEN", 10_000),
+    pm.comboPositions(address, "RESOLVED_WIN,RESOLVED_LOSS,RESOLVED_PARTIAL", 3000),
+    pm.comboPositions(address, "OPEN", 1000),
+  ]);
+  const comboAll = [...new Map([...comboHeld, ...comboDone].map((c) => [c.combo_position_id, c])).values()];
+  const legSlug = (l: pm.ComboLegRaw) => l.market?.event?.event_slug ?? "";
+  await events([...closed, ...open].map((p) => p.event_slug).concat(comboAll.flatMap((c) => c.legs.map(legSlug)).filter(Boolean)));
   // League code first, then Polymarket's own tags (authoritative: "not sports" stays not sports), keywords only if never looked up.
   const sportOf = (p: pm.Position) => {
     const bySlug = classifySlug(p.event_slug);
@@ -97,6 +104,29 @@ export async function recomputeFromRaw(address: string, asOfS: number): Promise<
     else markets.set(p.condition_id, { sport, cost, pnl, settled, entry, slug: p.event_slug });
   }
   const bets = [...markets.values()].filter((b) => b.cost >= 1 && b.settled <= asOfS + EDGE_S);
+  // Combos: one bet each, in the sport of all its picks ("mixed" when they differ). Settled = Polymarket closed it,
+  // or the picks already decide it (a "Yes" with a lost pick, or every pick played).
+  for (const c of comboAll) {
+    const sports = c.legs.map((l) => classifySlug(legSlug(l))?.sport ?? gameCache.get(legSlug(l))?.sport ?? null);
+    if (c.legs.length < 2 || sports.some((x) => !x)) continue;
+    const cost = c.gross_entry_cost_usdc ?? c.entry_cost_usdc + (c.entry_fees_usdc ?? 0);
+    if (!(cost >= 1) || c.entry_avg_price_usdc >= 0.97) continue;
+    const against = c.outcome_index === 1;
+    const paid = c.realized_payout_usdc ?? 0;
+    const lost = c.legs.some((l) => l.leg_status === "RESOLVED_LOSS");
+    const done = c.status.startsWith("RESOLVED");
+    const won = done ? paid > cost : lost ? against : c.legs.every((l) => l.leg_resolved_at) ? !against : null;
+    if (won === null) continue;
+    const pnl = done ? paid - cost : paid + (won ? c.current_size : 0) - cost;
+    const times = c.legs.filter((l) => (lost ? l.leg_status === "RESOLVED_LOSS" : true)).map((l) => (l.leg_resolved_at ? Date.parse(l.leg_resolved_at) / 1000 : 0));
+    const settled = Math.min(asOfS, (c.resolved_at ? Date.parse(c.resolved_at) / 1000 : 0) || (lost ? Math.min(...times) : Math.max(...times)) || asOfS);
+    const uniq = [...new Set(sports)];
+    const entry = c.first_entry_at ? Date.parse(c.first_entry_at) / 1000 : asOfS;
+    // Timing follows the earliest game (when the combo starts being decided); futures unless every pick is a game.
+    const slugs = c.legs.map(legSlug).sort((a, b) => (gameCache.get(a)?.start ?? Infinity) - (gameCache.get(b)?.start ?? Infinity));
+    const allGames = slugs.every((x) => gameCache.get(x)?.isGame);
+    if (settled <= asOfS + EDGE_S) bets.push({ sport: uniq.length === 1 ? uniq[0]! : "mixed", cost, pnl, settled: Math.floor(settled), entry, slug: allGames ? slugs[0] : "" });
+  }
   const from = { "7d": Math.floor((asOfS - 7 * 86400) / 86400), "30d": Math.floor((asOfS - 30 * 86400) / 86400), all: -Infinity };
   const out = {} as Recomputed;
   for (const tf of TIMEFRAMES) {

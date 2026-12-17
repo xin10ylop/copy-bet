@@ -15,7 +15,7 @@ import { Chip } from "@/components/ui/Chip";
 import { Segmented } from "@/components/ui/Segmented";
 import { useIsSaved, toggleSaved } from "@/lib/client/saved";
 import { BookmarkIcon, LeagueLogo, LiveDot, TeamLogo, countdown, dayLabel, isLive, kickoff } from "@/components/app/games/parts";
-import { type GameBettor, type GameDetail, type GameLine, type GameRecord, type GameTeam, type Side } from "@/lib/games";
+import { type GameBettor, type GameCombo, type GameDetail, type GameLine, type GameRecord, type GameTeam, type Side } from "@/lib/games";
 import { formatPct, formatUsd } from "@/lib/filters";
 import { sportLabel } from "@/lib/sports";
 
@@ -203,7 +203,8 @@ function SmartMoney({ g, live }: { g: GameDetail; live: boolean }) {
         </ButtonLink>
       </section>
     );
-  const total = g.bettors.reduce((t, b) => t + b.stake, 0);
+  // The rows are single bets only: a combo is a bet on several games at once, not on this market alone.
+  const total = g.bettors.reduce((t, b) => t + b.bets.reduce((s, x) => s + money(x), 0), 0);
   // Each question has two sides (Over 2.5 / Under 2.5). Show the side most of the money is on, against the other.
   const groups = new Map<string, GameLine[]>();
   for (const l of g.lines) groups.set(l.group, [...(groups.get(l.group) ?? []), l]);
@@ -263,7 +264,7 @@ function SmartMoney({ g, live }: { g: GameDetail; live: boolean }) {
         )}
       </ul>
       <p className="mt-2 px-1 text-[12px] text-ink-3">
-        Each row is its own market, split between its two sides by top bettors&apos; dollars (so a few tiny bets can&apos;t tip it): the two sides add up to 100%, rows don&apos;t, since one bettor can be on several markets. Odds are the market&apos;s odds right now. Bets at odds of 1.03 or shorter (collecting on a result that&apos;s as good as settled) and bets under $5 aren&apos;t counted.
+        Each row is its own market, split between its two sides by top bettors&apos; dollars (so a few tiny bets can&apos;t tip it): the two sides add up to 100%, rows don&apos;t, since one bettor can be on several markets. Odds are the market&apos;s odds right now. Bets at odds of 1.03 or shorter (collecting on a result that&apos;s as good as settled) and bets under $5 aren&apos;t counted, and neither are combos (they need other games too): you&apos;ll find those under each bettor.
         {hidden > 0 && ` ${hidden} ${hidden === 1 ? "market that's" : "markets that are"} already decided ${hidden === 1 ? "is" : "are"} hidden.`}
       </p>
     </motion.section>
@@ -483,7 +484,9 @@ function WhoIsOn({ g, sport }: { g: GameDetail; sport: string }) {
 
 function BettorRow({ g, b, sport, period }: { g: GameDetail; b: GameBettor; sport: string; period: Period }) {
   const [all, setAll] = useState(false);
-  const bets = all ? b.bets : b.bets.slice(0, 3);
+  // Single bets and combos with a pick on this game, biggest first.
+  const items = [...b.bets.map((x) => ({ money: money(x), bet: x, combo: null })), ...(b.combos ?? []).map((c) => ({ money: c.stake, bet: null, combo: c }))].sort((x, y) => y.money - x.money);
+  const shown = all ? items : items.slice(0, 3);
   const r = b.records[period];
   const total = b.stake || 1;
   return (
@@ -515,10 +518,12 @@ function BettorRow({ g, b, sport, period }: { g: GameDetail; b: GameBettor; spor
           </div>
         </div>
       </Link>
-      {/* Each line is its own bet in its own market (not one slip): its share of what they have on this game. */}
+      {/* Each line is its own bet (a single bet, or a combo with a pick here): its share of what they have on this game. */}
       <ul className="mt-3 divide-y divide-line border-t border-line">
-        {bets.map((x, i) => {
-          const share = Math.round((100 * money(x)) / total);
+        {shown.map(({ money: m, bet: x, combo: c }, i) => {
+          const share = Math.round((100 * m) / total);
+          if (c) return <ComboRow key={`c${i}`} g={g} c={c} share={share} />;
+          if (!x) return null;
           return (
             <li key={i} className="relative">
               <span aria-hidden className="absolute inset-y-1 left-0 rounded-r-lg bg-brand-soft/60" style={{ width: `${Math.max(share, 2)}%` }} />
@@ -546,11 +551,66 @@ function BettorRow({ g, b, sport, period }: { g: GameDetail; b: GameBettor; spor
           );
         })}
       </ul>
-      {b.bets.length > 3 && (
+      {items.length > 3 && (
         <button onClick={() => (haptic(), setAll(!all))} className="press h-10 w-full border-t border-line text-[14px] font-semibold text-brand-ink">
-          {all ? "Show fewer" : `Show all ${b.bets.length} bets`}
+          {all ? "Show fewer" : `Show all ${items.length} bets`}
         </button>
       )}
+    </li>
+  );
+}
+
+/**
+ * A combo with a pick on this game: the pick(s) here, then the others folded into one line (tap to list them).
+ * It only pays if every pick wins, so it's labeled, never mixed up with a single bet.
+ */
+function ComboRow({ g, c, share }: { g: GameDetail; c: GameCombo; share: number }) {
+  const [open, setOpen] = useState(false);
+  const side = c.here.find((h) => h.side)?.side ?? null;
+  const picks = c.here.length + c.others.length;
+  return (
+    <li className="relative">
+      <span aria-hidden className="absolute inset-y-1 left-0 rounded-r-lg bg-brand-soft/60" style={{ width: `${Math.max(share, 2)}%` }} />
+      <button onClick={() => (haptic(), setOpen(!open))} aria-expanded={open} className="press relative flex w-full items-start gap-2.5 py-2 pr-1 text-left">
+        <span className="mt-[3px] flex w-[18px] shrink-0 justify-center">
+          {side && side !== "draw" ? <TeamLogo team={g.teams[side === "a" ? 0 : 1]} size={18} /> : <span className="mt-1 h-2.5 w-2.5 rounded-full" style={{ background: side ? sideColor(g, side) : "var(--ink-3)" }} />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] leading-snug font-semibold text-ink [overflow-wrap:anywhere]">
+            {c.against ? "Against: " : ""}
+            {c.here.map((h) => h.selection).join(" + ")}
+          </div>
+          <div className="text-[12px] text-ink-3">
+            <span className="font-semibold text-brand-ink">Combo</span> · {picks} picks{c.payout > 0 ? ` · @ ${decimal(c.stake / c.payout)}` : ""}
+            {c.against ? " · wins if any pick loses" : ""}
+          </div>
+          {!open && c.others.length > 0 && (
+            <div className="truncate text-[12px] text-ink-3">
+              + {c.others.map((o) => o.selection).join(", ")}
+            </div>
+          )}
+          {open && (
+            <ul className="mt-1 space-y-0.5">
+              {c.others.map((o, i) => (
+                <li key={i} className="flex items-baseline gap-1.5 text-[12px] leading-snug">
+                  <span className={clsx("w-3 shrink-0 text-center font-bold", o.status === "w" ? "text-win" : o.status === "l" ? "text-loss" : "text-ink-3")} aria-label={o.status === "w" ? "won" : o.status === "l" ? "lost" : o.status === "v" ? "void" : "to play"}>
+                    {o.status === "w" ? "✓" : o.status === "l" ? "✕" : o.status === "v" ? "–" : "•"}
+                  </span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    <span className="font-semibold text-ink-2">{o.selection}</span>
+                    <span className="text-ink-3"> · {o.event}</span>
+                  </span>
+                </li>
+              ))}
+              <li className="pl-[18px] text-[12px] text-ink-3">Pays {formatUsd(c.payout)} only if {c.against ? "any pick loses" : "every pick wins"}</li>
+            </ul>
+          )}
+        </div>
+        <div className="num shrink-0 text-right">
+          <span className="money block text-[15px] font-semibold text-ink">{formatUsd(c.stake)}</span>
+          <span className="block text-[12px] font-semibold text-brand-ink">{share}%</span>
+        </div>
+      </button>
     </li>
   );
 }

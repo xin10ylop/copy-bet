@@ -16,6 +16,7 @@ import { useNow } from "@/lib/client/useNow";
 import type { BettorProfile } from "@/lib/server/stats";
 
 type Data = BettorProfile;
+type Combo = Data["combos"]["recent"][number];
 
 export function Profile({ address }: { address: string }) {
   const sp = useSearchParams();
@@ -59,6 +60,10 @@ export function Profile({ address }: { address: string }) {
   const inFilter = (p: { sport: string; timing: string }) => (!filter.sports.length || filter.sports.includes(p.sport as never)) && (!filter.timing.length || filter.timing.includes(p.timing as TimingKey));
   const positions = data.positions.filter(inFilter);
   const recent = data.recent.filter(inFilter);
+  // A combo belongs to a sport when any of its picks is in it.
+  const comboIn = (c: Combo) => (!filter.sports.length || c.legSports.some((sp) => filter.sports.includes(sp as never))) && (!filter.timing.length || filter.timing.includes(c.timing as TimingKey));
+  const recentCombos = data.combos.recent.filter(comboIn);
+  const openCombos = data.combos.open.filter(comboIn);
   const sportName = filter.sports.length === 1 ? sportLabel(filter.sports[0]) : null;
 
   return (
@@ -110,8 +115,8 @@ export function Profile({ address }: { address: string }) {
 
       <AnimatePresence mode="wait">
         <motion.div key={scope} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
-          <RecentBlock key={filter.sports.join(",")} recent={recent} settled={data.filtered.bets} sport={sportName} />
-          <PositionsBlock key={`open-${filter.sports.join(",")}`} positions={positions} sport={sportName} total={Math.max(data.bettor.openCount ?? 0, data.positions.length)} />
+          <RecentBlock key={filter.sports.join(",")} recent={recent} combos={recentCombos} sports={filter.sports} settled={data.filtered.bets} sport={sportName} />
+          <PositionsBlock key={`open-${filter.sports.join(",")}`} positions={positions} combos={openCombos} sport={sportName} total={Math.max(data.bettor.openCount ?? 0, data.positions.length)} />
           <SportsBlock s={view} activeSports={filter.sports} onPick={(sport) => {
               setScope("filter");
               setParams({ s: sport });
@@ -136,6 +141,17 @@ function HeroStats({ s }: { s: BettorStats }) {
       </div>
       <div className="mt-1.5 px-1 text-[12px] text-ink-3">
         <span className="money">{formatUsd(s.staked)}</span> staked on settled bets
+        {s.combos.bets > 0 && (
+          <>
+            {" "}
+            · {s.combos.bets.toLocaleString("en-US")} {s.combos.bets === 1 ? "is a combo" : "are combos"} ({s.combos.wins} won,{" "}
+            <span className={clsx("money font-semibold", s.combos.profit >= 0 ? "text-win" : "text-loss")}>
+              {s.combos.profit >= 0 ? "+" : "−"}
+              {formatUsd(Math.abs(s.combos.profit))}
+            </span>
+            )
+          </>
+        )}
       </div>
     </motion.div>
   );
@@ -204,17 +220,19 @@ function SportsBlock({ s: all, activeSports, onPick }: { s: BettorStats; activeS
 }
 
 
-function PositionsBlock({ positions, sport, total }: { positions: Data["positions"]; sport: string | null; total: number }) {
+function PositionsBlock({ positions, combos, sport, total }: { positions: Data["positions"]; combos: Combo[]; sport: string | null; total: number }) {
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
   const what = sport ? `${sport.toLowerCase()} ` : "";
-  const list = all ? positions : positions.slice(0, 8);
-  const staked = positions.reduce((t, p) => t + p.cost, 0);
-  // Up to 60 are loaded; past that there are more than we list.
-  const shownCount = sport ? (positions.length >= 60 ? "60+" : String(positions.length)) : String(total);
+  // Single bets and combos in one list, biggest stake first.
+  const items = [...positions.map((p) => ({ id: p.id, cost: p.cost, single: p, combo: null })), ...combos.map((c) => ({ id: c.id, cost: c.cost, single: null, combo: c }))].sort((a, b) => b.cost - a.cost);
+  const list = all ? items : items.slice(0, 8);
+  const staked = items.reduce((t, p) => t + p.cost, 0);
+  // Up to 60 single bets are loaded; past that there are more than we list.
+  const shownCount = sport ? (positions.length >= 60 ? `${items.length}+` : String(items.length)) : String(total + combos.length);
   const now = useNow(60_000);
-  const next = now === null ? undefined : positions.map((p) => p.gameStartAt).filter((t): t is string => !!t && Date.parse(t) > now - 4 * 3600_000).sort()[0];
-  if (!positions.length)
+  const next = now === null ? undefined : [...positions.map((p) => p.gameStartAt), ...combos.map((c) => c.nextStartAt)].filter((t): t is string => !!t && Date.parse(t) > now - 4 * 3600_000).sort()[0];
+  if (!items.length)
     return (
       <section className="mt-8 rounded-[22px] bg-surface p-4">
         <div className="title text-[18px]">{sport ? `Open ${what}bets` : "Open bets"}</div>
@@ -239,8 +257,28 @@ function PositionsBlock({ positions, sport, total }: { positions: Data["position
       <AnimatePresence initial={false}>
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
-            {list.map((p) => (
-              <div key={p.id} className="flex items-start gap-3 border-t border-line px-4 py-3">
+            {list.map(({ id, single: p, combo: c }) =>
+              c ? (
+                <div key={id} className="flex items-start gap-3 border-t border-line px-4 py-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] leading-snug font-semibold">
+                      {comboTitle(c)} {c.shares > 0 && <span className="num font-medium text-ink-3">@ {formatOdds(c.cost / c.shares)}</span>}
+                    </span>
+                    <ComboPicks legs={c.legs} />
+                    <span className="mt-1 block text-[13px] leading-snug text-ink-3">
+                      {c.against ? "Wins if any pick loses" : "Pays only if every pick wins"}
+                      {c.nextStartAt ? ` · next pick ${gameTime(c.nextStartAt)}` : ""}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="num money block text-[16px] font-semibold">{formatUsd(c.cost)}</span>
+                    <span className="num block text-[12px] text-ink-3">
+                      returns <span className="money">{formatUsd(c.shares)}</span>
+                    </span>
+                  </span>
+                </div>
+              ) : p ? (
+              <div key={id} className="flex items-start gap-3 border-t border-line px-4 py-3">
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] leading-snug font-semibold [overflow-wrap:anywhere]">
                     {p.bet.selection} <span className="num font-medium text-ink-3">@ {formatOdds(p.avgPrice)}</span>
@@ -258,10 +296,11 @@ function PositionsBlock({ positions, sport, total }: { positions: Data["position
                   </span>
                 </span>
               </div>
-            ))}
-            {positions.length > 8 && (
+              ) : null,
+            )}
+            {items.length > 8 && (
               <button onClick={() => setAll(!all)} className="press min-h-12 w-full border-t border-line text-[14px] font-semibold text-brand-ink">
-                {all ? "Show fewer" : `Show all ${positions.length}`}
+                {all ? "Show fewer" : `Show all ${items.length}`}
               </button>
             )}
           </motion.div>
@@ -286,19 +325,42 @@ function tally(keys: string[]) {
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
-function RecentBlock({ recent, settled, sport }: { recent: Data["recent"]; settled: number; sport: string | null }) {
+interface RecentItem {
+  id: string;
+  at: string;
+  pnl: number;
+  cost: number;
+  /** league codes and names, teams: what the league and team chips match on */
+  leagues: [string, string][];
+  teams: string[];
+  single: Data["recent"][number] | null;
+  combo: Combo | null;
+}
+
+function RecentBlock({ recent, combos, sports, settled, sport }: { recent: Data["recent"]; combos: Combo[]; sports: string[]; settled: number; sport: string | null }) {
   const [league, setLeague] = useState<string | null>(null);
   const [team, setTeam] = useState<string | null>(null);
   const [count, setCount] = useState(10);
-  const leagues = useMemo(() => tally(recent.map((r) => r.league)), [recent]);
-  const nameOf = useMemo(() => new Map(recent.map((r) => [r.league, r.leagueName])), [recent]);
-  const inLeague = useMemo(() => (league ? recent.filter((r) => r.league === league) : recent), [recent, league]);
-  const teams = useMemo(() => tally(inLeague.flatMap((r) => teamsOf(r.bet.event))).slice(0, 15), [inLeague]);
-  const shown = useMemo(() => (team ? inLeague.filter((r) => teamsOf(r.bet.event).includes(team)) : inLeague), [inLeague, team]);
+  // Single bets and combos, latest first. A combo's chips come from its picks in the chosen sport.
+  const items = useMemo<RecentItem[]>(() => {
+    const inSport = (sp: string) => !sports.length || sports.includes(sp);
+    return [
+      ...recent.map((r) => ({ id: r.id, at: r.settledAt, pnl: r.pnl, cost: r.cost, leagues: [[r.league, r.leagueName]] as [string, string][], teams: teamsOf(r.bet.event), single: r, combo: null })),
+      ...combos.map((c) => {
+        const legs = c.legs.filter((l) => inSport(l.sp));
+        return { id: c.id, at: c.settledAt ?? c.entryAt, pnl: c.pnl, cost: c.cost, leagues: [...new Map(legs.map((l) => [l.lg, l.lgName])).entries()], teams: [...new Set(legs.flatMap((l) => teamsOf(l.ev)))], single: null, combo: c };
+      }),
+    ].sort((a, b) => b.at.localeCompare(a.at));
+  }, [recent, combos, sports]);
+  const leagues = useMemo(() => tally(items.flatMap((r) => r.leagues.map(([code]) => code))), [items]);
+  const nameOf = useMemo(() => new Map(items.flatMap((r) => r.leagues)), [items]);
+  const inLeague = useMemo(() => (league ? items.filter((r) => r.leagues.some(([code]) => code === league)) : items), [items, league]);
+  const teams = useMemo(() => tally(inLeague.flatMap((r) => r.teams)).slice(0, 15), [inLeague]);
+  const shown = useMemo(() => (team ? inLeague.filter((r) => r.teams.includes(team)) : inLeague), [inLeague, team]);
   const what = sport ? `${sport.toLowerCase()} ` : "";
   const title = sport ? `Recent ${what}results` : "Recent results";
 
-  if (!recent.length)
+  if (!items.length)
     return (
       <Block title={title}>
         <EmptyCard text={settled > 0 ? `Their latest settled ${what}bets are still being read from Polymarket. They'll show here after their next update.` : `No settled ${what}bets to show.`} />
@@ -313,7 +375,7 @@ function RecentBlock({ recent, settled, sport }: { recent: Data["recent"]; settl
     setCount(10);
   };
   return (
-    <Block title={title} hint={`last ${recent.length}`}>
+    <Block title={title} hint={`last ${items.length}`}>
       {leagues.length > 1 && (
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6" role="group" aria-label="League">
           <FilterChip on={!league} onClick={() => pick(() => (setLeague(null), setTeam(null)))}>
@@ -351,17 +413,28 @@ function RecentBlock({ recent, settled, sport }: { recent: Data["recent"]; settl
       </div>
 
       <div className="mt-2 overflow-hidden rounded-[22px] bg-surface">
-        {shown.slice(0, count).map((r, i) => (
+        {shown.slice(0, count).map(({ single: s, combo: c, ...r }, i) => (
           <div key={r.id} className={clsx("flex items-start gap-3 px-4 py-3", i > 0 && "border-t border-line")}>
             <span className={clsx("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold", r.pnl > 0 ? "bg-win-soft text-win" : "bg-loss-soft text-loss")} aria-label={r.pnl > 0 ? "Won" : "Lost"}>
               {r.pnl > 0 ? "W" : "L"}
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] leading-snug font-semibold [overflow-wrap:anywhere]">{r.bet.selection}</span>
-              <span className="mt-0.5 block text-[13px] leading-snug text-ink-3 [overflow-wrap:anywhere]">
-                {r.bet.event || r.leagueName} · {r.bet.market} · {shortDate(r.settledAt)}
+            {c ? (
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] leading-snug font-semibold">{comboTitle(c)}</span>
+                <ComboPicks legs={c.legs} />
+                <span className="mt-1 block text-[13px] leading-snug text-ink-3">
+                  {c.against ? "Wins if any pick loses · " : ""}
+                  {shortDate(r.at)}
+                </span>
               </span>
-            </span>
+            ) : s ? (
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] leading-snug font-semibold [overflow-wrap:anywhere]">{s.bet.selection}</span>
+                <span className="mt-0.5 block text-[13px] leading-snug text-ink-3 [overflow-wrap:anywhere]">
+                  {s.bet.event || s.leagueName} · {s.bet.market} · {shortDate(s.settledAt)}
+                </span>
+              </span>
+            ) : null}
             <span className="shrink-0 text-right">
               <span className={clsx("num block text-[16px] font-semibold", r.pnl > 0 ? "text-win" : "text-loss")}>
                 {r.pnl > 0 ? "+" : "−"}
@@ -380,6 +453,37 @@ function RecentBlock({ recent, settled, sport }: { recent: Data["recent"]; settl
         </button>
       )}
     </Block>
+  );
+}
+
+/** "Combo · 3 picks", or "Against a 3-pick combo" for a bet that at least one pick fails. */
+function comboTitle(c: Combo) {
+  return c.against ? `Against a ${c.legs.length}-pick combo` : `Combo · ${c.legs.length} picks`;
+}
+
+/** A combo's picks, one per line, each marked won, lost or still to play. */
+function ComboPicks({ legs, max = 4 }: { legs: Combo["legs"]; max?: number }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? legs : legs.slice(0, max);
+  return (
+    <span className="mt-1 block">
+      {shown.map((l, i) => (
+        <span key={i} className="flex items-baseline gap-1.5 py-px text-[13px] leading-snug">
+          <span className={clsx("w-3 shrink-0 text-center font-bold", l.st === "w" ? "text-win" : l.st === "l" ? "text-loss" : "text-ink-3")} aria-label={l.st === "w" ? "won" : l.st === "l" ? "lost" : l.st === "v" ? "void" : "to play"}>
+            {l.st === "w" ? "✓" : l.st === "l" ? "✕" : l.st === "v" ? "–" : "•"}
+          </span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            <span className="font-semibold text-ink-2">{l.sel}</span>
+            <span className="text-ink-3"> · {l.ev || l.lgName}</span>
+          </span>
+        </span>
+      ))}
+      {legs.length > max && (
+        <button onClick={() => (haptic(), setAll(!all))} className="press -my-1 py-1 pl-[18px] text-[13px] font-semibold text-brand-ink">
+          {all ? "Fewer picks" : `+${legs.length - max} more ${legs.length - max === 1 ? "pick" : "picks"}`}
+        </button>
+      )}
+    </span>
   );
 }
 

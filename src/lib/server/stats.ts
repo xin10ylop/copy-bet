@@ -4,6 +4,7 @@
 import { db } from "./db";
 import { medianFromHist, DEFAULT_MIN_BETS, MIN_WINS, type BettorFilter, type BettorStats, type SportSlice, type TimingKey, timeframeSince } from "../filters";
 import { isWomensLeague, leagueName, loadLeagueCodes } from "../sports";
+import { GAME_OVER_MS, type ComboLeg } from "./indexer";
 import { displayName } from "../polymarket";
 import { dropHedges, liveOpenWhere, withBook } from "./bets";
 
@@ -160,7 +161,7 @@ async function sportMix(addresses: string[], f: BettorFilter) {
 
 const TIMING_KEYS: TimingKey[] = ["early", "day", "late", "live", "futures"];
 
-type DailyRow = { sport: string; timing: string; bets: number; wins: number; staked: number; profit: number; leadHist?: number[] };
+type DailyRow = { sport: string; timing: string; bets: number; wins: number; staked: number; profit: number; leadHist?: number[]; combos?: number; comboWins?: number; comboStaked?: number; comboProfit?: number };
 
 /** Combine daily totals into a bettor's stats; the typical lead time comes from the rows' lead histograms. */
 export function computeStats(rows: DailyRow[]): BettorStats {
@@ -194,6 +195,12 @@ export function computeStats(rows: DailyRow[]): BettorStats {
     timing,
     medianLeadMinutes: medianFromHist(hist),
     sports,
+    combos: {
+      bets: rows.reduce((a, r) => a + (r.combos ?? 0), 0),
+      wins: rows.reduce((a, r) => a + (r.comboWins ?? 0), 0),
+      staked: rows.reduce((a, r) => a + (r.comboStaked ?? 0), 0),
+      profit: rows.reduce((a, r) => a + (r.comboProfit ?? 0), 0),
+    },
   };
 }
 
@@ -206,7 +213,7 @@ export async function bettorStats(address: string, f: Pick<BettorFilter, "sports
   };
   const rows = await db.dailyStat.findMany({
     where: { ...filter, ...(day !== null ? { day: { gte: day } } : {}) },
-    select: { sport: true, timing: true, bets: true, wins: true, staked: true, profit: true, leadHist: true },
+    select: { sport: true, timing: true, bets: true, wins: true, staked: true, profit: true, leadHist: true, combos: true, comboWins: true, comboStaked: true, comboProfit: true },
   });
   return computeStats(rows);
 }
@@ -216,17 +223,56 @@ function recentBets(address: string, sports: string[]) {
   return db.settledBet.findMany({ where: { bettorId: address, ...(sports.length ? { sport: { in: sports } } : {}) }, orderBy: { settledTs: "desc" }, take: 50 });
 }
 
+/** A bettor's combos for the profile: settled (latest first) or open (biggest first), with a pick in the chosen sports. */
+function combosOf(address: string, sports: string[], open: boolean) {
+  return db.comboBet.findMany({
+    where: {
+      bettorId: address,
+      open,
+      ...(sports.length ? { legSports: { hasSome: sports } } : {}),
+      // An open combo whose games are all over is waiting for a result, not open.
+      ...(open ? { OR: [{ lastStartAt: null }, { lastStartAt: { gte: new Date(Date.now() - GAME_OVER_MS) } }] } : {}),
+    },
+    orderBy: open ? { cost: "desc" } : { settledTs: "desc" },
+    take: 30,
+  });
+}
+
+/** What the page needs of a combo: the picks in plain words, with their league names. */
+function comboView(c: Awaited<ReturnType<typeof combosOf>>[number]) {
+  const legs = (c.legs as unknown as ComboLeg[]).map(({ c: _c, tok: _t, ...l }) => ({ ...l, lgName: leagueName(l.lg) }));
+  // The next pick still to be played.
+  const next = legs.filter((l) => l.st === "o" && l.at).map((l) => l.at!).sort()[0] ?? null;
+  return {
+    id: c.id,
+    sport: c.sport,
+    legSports: c.legSports,
+    against: c.against,
+    cost: c.cost,
+    shares: c.shares,
+    pnl: c.pnl,
+    timing: c.timing,
+    entryAt: c.entryAt.toISOString(),
+    settledAt: c.settledAt?.toISOString() ?? null,
+    nextStartAt: next,
+    legs,
+  };
+}
+export type ComboView = ReturnType<typeof comboView>;
+
 export async function bettorProfile(address: string, f: BettorFilter) {
   const [bettor] = await Promise.all([db.bettor.findUnique({ where: { address } }), loadLeagueCodes()]);
   if (!bettor) return null;
   const narrowed = f.sports.length > 0 || f.timing.length > 0;
-  const [filtered, everything, positions, recent, followers] = await Promise.all([
+  const [filtered, everything, positions, recent, followers, settledCombos, openCombos] = await Promise.all([
     bettorStats(address, f),
     narrowed ? bettorStats(address, { sports: [], timing: [], timeframe: f.timeframe }) : null,
     // Open bets and recent results follow the chosen sport (a profile opened from a game shows that sport only).
     db.openPosition.findMany({ where: { bettorId: address, ...liveOpenWhere(), ...(f.sports.length ? { sport: { in: f.sports } } : {}) }, orderBy: { cost: "desc" }, take: 80 }),
     recentBets(address, f.sports),
     db.follow.count({ where: { bettorId: address } }),
+    combosOf(address, f.sports, false),
+    combosOf(address, f.sports, true),
   ]);
   return {
     bettor: {
@@ -247,6 +293,7 @@ export async function bettorProfile(address: string, f: BettorFilter) {
     // Open bets: stake, odds and potential return only. Live profit follows the market price, which isn't a sportsbook figure.
     // Women's competitions are left out of the app, so their bets are left out of these lists too.
     positions: (await withBook(dropHedges(positions.filter((p) => !isWomensLeague(p.league))).slice(0, 60))).map(({ pnl: _pnl, currentValue: _cv, ...p }) => ({ ...p, entryAt: p.entryAt.toISOString(), gameStartAt: p.gameStartAt?.toISOString() ?? null })),
+    combos: { recent: settledCombos.map(comboView), open: openCombos.map(comboView) },
     recent: (await withBook(recent.filter((r) => !isWomensLeague(r.league)).map((r) => ({ ...r, outcomeIndex: Number(r.id.split(":")[2]) })))).map((r) => ({
       id: r.id,
       sport: r.sport,

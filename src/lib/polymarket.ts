@@ -181,6 +181,51 @@ export async function positions(user: string, status: Position["status"], max = 
   return rows.map((r) => Object.fromEntries(POSITION_FIELDS.map((k) => [k, (r as unknown as Record<string, unknown>)[k]])) as unknown as Position);
 }
 
+/** One pick of a combo. */
+export interface ComboLegRaw {
+  leg_index: number;
+  /** the pick's outcome token (same id as a single bet on it) */
+  leg_position_id: string;
+  leg_condition_id: string;
+  leg_outcome_index: number;
+  leg_outcome_label: string;
+  leg_status?: string | null; // OPEN | RESOLVED_WIN | RESOLVED_LOSS | …
+  leg_resolved_at?: string | null;
+  leg_current_price?: number | null;
+  market?: { question?: string; title?: string; slug?: string; end_date?: string; event?: { event_slug?: string; event_title?: string } };
+}
+
+/** A combo (Polymarket "Combos"): one bet on several picks that pays only if every pick hits. */
+export interface ComboPosition {
+  combo_condition_id: string;
+  combo_position_id: string;
+  proxy_wallet: string;
+  /** 0 = "Yes" (every pick hits), 1 = "No" (at least one fails) */
+  outcome_index: number;
+  outcome_label: string;
+  current_size: number;
+  entry_avg_price_usdc: number;
+  entry_cost_usdc: number;
+  gross_entry_cost_usdc?: number;
+  entry_fees_usdc?: number;
+  realized_payout_usdc?: number;
+  status: string; // OPEN | REDEEMABLE | PARTIAL | RESOLVED_WIN | RESOLVED_LOSS | RESOLVED_PARTIAL
+  redeemable?: boolean;
+  first_entry_at?: string | null;
+  resolved_at?: string | null;
+  updated_at?: string | null;
+  legs_total: number;
+  legs_pending: number;
+  legs: ComboLegRaw[];
+}
+
+/** A user's combos: "OPEN" (still held, incl. unredeemed) or settled history (RESOLVED_WIN,RESOLVED_LOSS,RESOLVED_PARTIAL). */
+export async function comboPositions(user: string, status: string, max = 1000, opts: { condition?: string[]; deadline?: number } = {}): Promise<ComboPosition[]> {
+  const rows = await paginate<ComboPosition>("/positions/combos", { user, status, condition: opts.condition?.join(","), limit: Math.min(max, 500), sort_by: "FIRST_ENTRY", sort_direction: "DESC" }, max, opts.deadline);
+  // A settled listing also includes the account's other wallets: keep this wallet's own.
+  return rows.filter((r) => !r.proxy_wallet || r.proxy_wallet.toLowerCase() === user.toLowerCase());
+}
+
 export function trades(user: string, max = 50) {
   return paginate<Trade>("/trades", { user, limit: Math.min(max, 500) }, max);
 }

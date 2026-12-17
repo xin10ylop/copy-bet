@@ -6,6 +6,7 @@ import * as pm from "../polymarket";
 import { classifySlug, classifyTags, classifyWithMeta, COVERED_SPORTS, loadLeagueCodes } from "../sports";
 import { SURE_PRICE } from "../games";
 import { LEAD_EDGES, leadBucket, timingFor } from "../filters";
+import { toBookmakerBet } from "../betFormat";
 
 const MIN_STAKE = 1; // USD — ignore dust
 /** Share of markets where an account held both sides, above which it's treated as a trader, not a bettor. */
@@ -31,6 +32,32 @@ const OPEN_PER_SPORT = 30;
  *  Accounts that big are trading bots, which are left out of rankings anyway; 10k rows is plenty to spot them. */
 const MAX_CLOSED = 10_000;
 const MAX_OPEN = 5_000;
+/** Combos (multi-pick bets): settled history read per bettor, the latest kept per sport, and the open ones kept. */
+const MAX_COMBOS = 3_000;
+const RECENT_COMBOS_PER_SPORT = 20;
+const OPEN_COMBOS_KEPT = 60;
+const GAME_PREFIX = /^[a-z0-9]+-[a-z0-9]+-[a-z0-9]+-\d{4}-\d{2}-\d{2}/;
+
+/** One pick of a stored combo (short keys: these rows are kept for many bettors). */
+export interface ComboLeg {
+  /** bookmaker-style pick, market and game: "Al Hilal to win", "Result", "Al Hilal vs Abha" */
+  sel: string;
+  mkt: string;
+  ev: string;
+  /** league code and sport */
+  lg: string;
+  sp: string;
+  /** the game's event slug */
+  g: string;
+  /** market condition id and outcome token */
+  c: string;
+  tok: string;
+  /** w = won, l = lost, v = void, o = not played yet */
+  st: "w" | "l" | "v" | "o";
+  /** kick-off (ISO) */
+  at: string | null;
+}
+
 /** Daily rows are kept for this many days (7d / 30d windows); older ones are merged per month. */
 const DAILY_DAYS = 35;
 
@@ -108,8 +135,15 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
 
   // CLOSED = exited positions. OPEN is a superset: live positions plus resolved-but-unredeemed
   // ones (winners and losers), which come back with redeemable=true / status REDEEMABLE.
-  const [closed, openAll] = await Promise.all([pm.positions(address, "CLOSED", MAX_CLOSED), pm.positions(address, "OPEN", MAX_OPEN)]);
-  const historyTruncated = closed.length >= MAX_CLOSED || openAll.length >= MAX_OPEN;
+  // Combos are listed apart from single bets. If Polymarket won't give them, index the singles and keep the combos we had.
+  const [closed, openAll, comboHist, comboHeld] = await Promise.all([
+    pm.positions(address, "CLOSED", MAX_CLOSED),
+    pm.positions(address, "OPEN", MAX_OPEN),
+    pm.comboPositions(address, "RESOLVED_WIN,RESOLVED_LOSS,RESOLVED_PARTIAL", MAX_COMBOS).catch(() => null),
+    pm.comboPositions(address, "OPEN", 1000).catch(() => null),
+  ]);
+  const combosOk = comboHist !== null && comboHeld !== null;
+  const historyTruncated = closed.length >= MAX_CLOSED || openAll.length >= MAX_OPEN || (comboHist?.length ?? 0) >= MAX_COMBOS;
   const resolved = openAll.filter((p) => p.redeemable || p.status === "REDEEMABLE");
   const open = openAll.filter((p) => !(p.redeemable || p.status === "REDEEMABLE"));
 
@@ -126,13 +160,14 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
   const isMarketMaker = sidesByCondition.size >= 20 && twoSided / sidesByCondition.size > TWO_SIDED_MAX;
 
   // An address with no Polymarket bets at all (a typo, a made-up link) isn't a bettor: store nothing.
-  if (all.length === 0) {
+  const comboRaw = [...new Map([...(comboHeld ?? []), ...(comboHist ?? [])].map((c) => [c.combo_position_id, c])).values()];
+  if (all.length === 0 && comboRaw.length === 0) {
     await db.bettor.deleteMany({ where: { address, follows: { none: {} } } });
     return { address, settled: 0, open: 0, isMarketMaker: false, historyTruncated: false, empty: true as const };
   }
 
   // Sport: league code in the slug, else Polymarket's own event tags (older markets have no league code).
-  const meta = await eventMeta(all.map((p) => p.event_slug));
+  const meta = await eventMeta([...all.map((p) => p.event_slug), ...comboRaw.flatMap((c) => (c.legs ?? []).map((l) => l.market?.event?.event_slug ?? ""))]);
   const classify = (p: pm.Position) => classifyWithMeta(p.event_slug, p.title, meta.get(p.event_slug));
   const settledSrc = [...closed, ...resolved].map((p) => ({ p, cls: classify(p) })).filter((x) => x.cls !== null);
   // Open bets are live picks only: not a hedge (both sides of one market held), and not a game that's
@@ -206,6 +241,9 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
     .filter((b) => b.cost >= MIN_STAKE && !(sidesHeld.get(b.conditionId) === 1 && b.price >= SURE_PRICE))
     .map(({ conditionId: _c, sideCost: _s, price: _p, ...b }) => b);
 
+  const combos = combosOk ? readCombos(address, comboRaw, meta, nowS) : [];
+  const settledCombos = combos.filter((c) => !c.open);
+
   // Stats are stored as daily totals (merged per month once older than DAILY_DAYS); only the latest bets are kept individually.
   const today = Math.floor(nowS / 86400);
   const bucket = (day: number) => {
@@ -213,18 +251,29 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
     const d = new Date(day * 86400_000);
     return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 86400_000);
   };
-  const dailyMap = new Map<string, { bettorId: string; day: number; sport: string; timing: string; bets: number; wins: number; staked: number; profit: number; leadHist: number[] }>();
-  for (const b of settled) {
+  type Daily = { bettorId: string; day: number; sport: string; timing: string; bets: number; wins: number; staked: number; profit: number; leadHist: number[]; combos: number; comboWins: number; comboStaked: number; comboProfit: number };
+  const dailyMap = new Map<string, Daily>();
+  const add = (b: { settledTs: number; sport: string; timing: string; leadMinutes: number | null; pnl: number; cost: number }, combo: boolean) => {
     const day = bucket(Math.floor(b.settledTs / 86400));
     const key = `${day}:${b.sport}:${b.timing}`;
-    const row = dailyMap.get(key) ?? { bettorId: address, day, sport: b.sport, timing: b.timing, bets: 0, wins: 0, staked: 0, profit: 0, leadHist: Array(LEAD_EDGES.length - 1).fill(0) };
+    const row = dailyMap.get(key) ?? { bettorId: address, day, sport: b.sport, timing: b.timing, bets: 0, wins: 0, staked: 0, profit: 0, leadHist: Array(LEAD_EDGES.length - 1).fill(0), combos: 0, comboWins: 0, comboStaked: 0, comboProfit: 0 };
     row.bets++;
     if (b.leadMinutes !== null) row.leadHist[leadBucket(b.leadMinutes)]++;
     if (b.pnl > 0) row.wins++;
     row.staked += b.cost;
     row.profit += b.pnl;
+    if (combo) {
+      row.combos++;
+      if (b.pnl > 0) row.comboWins++;
+      row.comboStaked += b.cost;
+      row.comboProfit += b.pnl;
+    }
     dailyMap.set(key, row);
-  }
+  };
+  for (const b of settled) add(b, false);
+  // A combo is one bet: it counts once, in the sport all its picks are in ("mixed" when they differ, which
+  // only the all-sports figures include).
+  for (const c of settledCombos) add(c, true);
   const daily = [...dailyMap.values()];
   const newest = settled.sort((a, b) => b.settledTs - a.settledTs);
   const perSport = new Map<string, number>();
@@ -271,6 +320,20 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
       return i < OPEN_KEPT || n < OPEN_PER_SPORT;
     });
 
+  // Combos kept: the latest settled ones per sport, and the open ones (biggest first).
+  const comboPerSport = new Map<string, number>();
+  const keptCombos = [
+    ...settledCombos
+      .filter((c) => c.legSports.some((sp) => COVERED_SPORTS.has(sp)))
+      .sort((a, b) => b.settledTs - a.settledTs)
+      .filter((c) => {
+        const n = comboPerSport.get(c.sport) ?? 0;
+        comboPerSport.set(c.sport, n + 1);
+        return n < RECENT_COMBOS_PER_SPORT;
+      }),
+    ...combos.filter((c) => c.open).sort((a, b) => b.cost - a.cost).slice(0, OPEN_COMBOS_KEPT),
+  ].map(({ leadMinutes: _l, ...c }) => c);
+
   const sample = all[0];
   const name = hint.name ?? sample?.name ?? null;
   // Users without a username get an auto name like "0xabc…-1759…"; their trades carry a readable pseudonym.
@@ -296,12 +359,80 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
     db.dailyStat.deleteMany({ where: { bettorId: address } }),
     db.settledBet.deleteMany({ where: { bettorId: address } }),
     db.openPosition.deleteMany({ where: { bettorId: address } }),
+    ...(combosOk ? [db.comboBet.deleteMany({ where: { bettorId: address } })] : []),
     db.dailyStat.createMany({ data: daily }),
     db.settledBet.createMany({ data: recent }),
     db.openPosition.createMany({ data: positions }),
+    ...(combosOk ? [db.comboBet.createMany({ data: keptCombos })] : []),
   ]);
 
-  return { address, settled: settled.length, open: allPositions.length, isMarketMaker, historyTruncated };
+  return { address, settled: settled.length, open: allPositions.length, combos: combos.length, isMarketMaker, historyTruncated };
+}
+
+/**
+ * A bettor's combos, ready to store and count. Left out: bought at 97¢+ (collecting, not a pick), dust, and combos
+ * with a pick we can't place in a sport. A combo that's already decided (a "Yes" with a lost pick, every pick in)
+ * counts as settled, even before Polymarket closes it.
+ */
+export function readCombos(address: string, raw: pm.ComboPosition[], meta: Map<string, Meta>, nowS: number) {
+  const out = [];
+  for (const c of raw) {
+    const legs: (ComboLeg & { isGame: boolean; resolvedS: number | null })[] = [];
+    for (const l of c.legs ?? []) {
+      const slug = l.market?.event?.event_slug ?? "";
+      const m = meta.get(slug);
+      const question = l.market?.question || l.market?.title || "";
+      const cls = classifyWithMeta(slug, question, m);
+      if (!cls) break;
+      const b = toBookmakerBet(question, l.leg_outcome_label, m?.title ?? l.market?.event?.event_title, cls.sport, l.leg_outcome_index);
+      const resolvedS = l.leg_resolved_at ? Math.floor(Date.parse(l.leg_resolved_at) / 1000) : null;
+      const st = l.leg_status === "RESOLVED_WIN" ? "w" : l.leg_status === "RESOLVED_LOSS" ? "l" : resolvedS ? "v" : "o";
+      legs.push({ sel: b.selection, mkt: b.market, ev: b.event, lg: cls.league, sp: cls.sport, g: slug.match(GAME_PREFIX)?.[0] ?? slug, c: l.leg_condition_id, tok: l.leg_position_id, st, at: m?.startTime?.toISOString() ?? null, isGame: !!m?.isGame, resolvedS });
+    }
+    if (legs.length < 2 || legs.length !== (c.legs ?? []).length) continue;
+    const cost = c.gross_entry_cost_usdc ?? c.entry_cost_usdc + (c.entry_fees_usdc ?? 0);
+    if (!(cost >= MIN_STAKE) || c.entry_avg_price_usdc >= SURE_PRICE) continue;
+    const against = c.outcome_index === 1;
+    const paid = c.realized_payout_usdc ?? 0;
+    const lost = legs.some((l) => l.st === "l");
+    const allIn = legs.every((l) => l.st !== "o");
+    // Win or loss: from Polymarket when it has closed the combo, else from the picks.
+    let result: "won" | "lost" | null = null;
+    if (c.status.startsWith("RESOLVED")) result = paid > cost ? "won" : "lost";
+    else if (lost) result = against ? "won" : "lost";
+    else if (allIn) result = against ? "lost" : "won";
+    const pnl = result === null ? 0 : c.status.startsWith("RESOLVED") ? paid - cost : paid + (result === "won" ? c.current_size : 0) - cost;
+    const entryS = c.first_entry_at ? Math.floor(Date.parse(c.first_entry_at) / 1000) : nowS;
+    const decided = lost ? Math.min(...legs.filter((l) => l.st === "l" && l.resolvedS).map((l) => l.resolvedS!)) : Math.max(0, ...legs.map((l) => l.resolvedS ?? 0));
+    const settledS = result === null ? 0 : Math.min(nowS, (c.resolved_at ? Math.floor(Date.parse(c.resolved_at) / 1000) : 0) || (Number.isFinite(decided) && decided) || nowS);
+    const starts = legs.map((l) => (l.at ? Date.parse(l.at) : NaN)).filter(Number.isFinite);
+    const first = starts.length ? Math.min(...starts) : null;
+    const lead = first !== null ? Math.round((first / 1000 - entryS) / 60) : null;
+    const isGame = legs.every((l) => l.isGame);
+    const sports = [...new Set(legs.map((l) => l.sp))];
+    out.push({
+      id: `${address}:${c.combo_position_id}`,
+      bettorId: address,
+      comboCondition: c.combo_condition_id,
+      sport: sports.length === 1 ? sports[0] : "mixed",
+      legSports: sports,
+      legConditions: legs.map((l) => l.c),
+      against,
+      open: result === null,
+      cost,
+      shares: c.current_size,
+      pnl,
+      entryAt: new Date(entryS * 1000),
+      settledAt: result === null ? null : new Date(settledS * 1000),
+      settledTs: settledS,
+      timing: timingFor(lead, isGame),
+      leadMinutes: isGame ? lead : null,
+      firstStartAt: first !== null ? new Date(first) : null,
+      lastStartAt: starts.length ? new Date(Math.max(...starts)) : null,
+      legs: legs.map(({ isGame: _g, resolvedS: _r, ...l }) => l),
+    });
+  }
+  return out;
 }
 
 function stripUndefined<T extends object>(o: T): Partial<T> {

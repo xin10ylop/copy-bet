@@ -7,11 +7,12 @@
 // catches bets placed since a bettor was last indexed).
 
 import { db } from "./db";
-import { gamma, holders, positionsIn, displayName } from "../polymarket";
+import { comboPositions, gamma, holders, positionsIn, displayName } from "../polymarket";
 import { classifySlug, COVERED_SPORTS, isWomensLeague, leagueName, loadLeagueCodes, SPORTS, sportLabel } from "../sports";
 import { toBookmakerBet } from "../betFormat";
 import { liveOpenWhere } from "./bets";
-import type { GameBet, GameBettor, GameDetail, GameLeague, GameLine, GameSummary, GameTeam, GamesResponse, Side } from "../games";
+import { GAME_OVER_MS, type ComboLeg } from "./indexer";
+import type { GameBet, GameBettor, GameCombo, GameDetail, GameLeague, GameLine, GameSummary, GameTeam, GamesResponse, Side } from "../games";
 import { SURE_PRICE } from "../games";
 
 /** Games starting within this window are listed. */
@@ -293,16 +294,71 @@ function sideOfWallet(g: Built, hs: Holding[]): Side | null {
   return sides.size === 1 ? [...sides][0] : null;
 }
 
-function tally(g: Built, byWallet: Map<string, Map<string, Holding>>) {
+/** Counts top bettors on a game: anyone with a real bet on it, or a combo with a pick on it. */
+function tally(g: Built, byWallet: Map<string, Map<string, Holding>>, comboWallets: Set<string> = new Set()) {
   g.summary.topCount = 0;
   g.summary.split = { a: 0, b: 0, draw: 0 };
-  for (const hs of byWallet.values()) {
+  const counted = new Set<string>();
+  for (const [wallet, hs] of byWallet) {
     const list = [...hs.values()].filter((h) => real(g, h));
     if (!list.length) continue;
-    g.summary.topCount++;
+    counted.add(wallet);
     const side = sideOfWallet(g, list);
     if (side) g.summary.split[side]++;
   }
+  for (const w of comboWallets) counted.add(w);
+  g.summary.topCount = counted.size;
+}
+
+// ---------- combos ----------
+
+type ComboRow = { id: string; bettorId: string; comboCondition: string; against: boolean; cost: number; shares: number; legs: ComboLeg[] };
+
+/** Open combos (indexed) with a pick in any of these markets. A combo whose games are all over is waiting for a result. */
+async function openCombos(conditions: string[]): Promise<ComboRow[]> {
+  if (!conditions.length) return [];
+  const rows = await db.comboBet.findMany({
+    where: { open: true, legConditions: { hasSome: conditions }, OR: [{ lastStartAt: null }, { lastStartAt: { gte: new Date(Date.now() - GAME_OVER_MS) } }] },
+    select: { id: true, bettorId: true, comboCondition: true, against: true, cost: true, shares: true, legs: true },
+  });
+  return rows.map((r) => ({ ...r, legs: r.legs as unknown as ComboLeg[] }));
+}
+
+/** Still alive: a "Yes" combo dies with its first lost pick, and an "against" one is decided once a pick loses. */
+const alive = (c: ComboRow) => !c.legs.some((l) => l.st === "l");
+
+/**
+ * Combos are indexed (up to a day old), so on a game page they're re-read from Polymarket: sold or settled
+ * ones drop out, and the picks' results are brought up to date. Biggest first, within the page's time budget.
+ */
+async function refreshCombos(rows: ComboRow[], deadline: number): Promise<ComboRow[]> {
+  const byWallet = new Map<string, ComboRow[]>();
+  for (const r of rows) byWallet.set(r.bettorId, [...(byWallet.get(r.bettorId) ?? []), r]);
+  const queue = [...byWallet.entries()].sort((a, b) => b[1].reduce((t, r) => t + r.cost, 0) - a[1].reduce((t, r) => t + r.cost, 0)).slice(0, 25);
+  const gone = new Set<string>();
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      for (let item = queue.shift(); item; item = queue.shift()) {
+        const [wallet, mine] = item;
+        const ids = [...new Set(mine.map((r) => r.comboCondition))].slice(0, 20);
+        const live = await comboPositions(wallet, "OPEN", 100, { condition: ids, deadline }).catch(() => null);
+        if (!live) continue; // no answer: keep what we have
+        const byId = new Map(live.map((c) => [`${wallet}:${c.combo_position_id}`, c]));
+        for (const r of mine) {
+          if (!ids.includes(r.comboCondition)) continue;
+          const c = byId.get(r.id);
+          if (!c || !(c.current_size > 0)) {
+            gone.add(r.id);
+            continue;
+          }
+          r.shares = c.current_size;
+          const st = new Map(c.legs.map((l) => [l.leg_position_id, l.leg_status === "RESOLVED_WIN" ? "w" : l.leg_status === "RESOLVED_LOSS" ? "l" : l.leg_resolved_at ? "v" : "o"] as const));
+          r.legs = r.legs.map((l) => ({ ...l, st: st.get(l.tok) ?? l.st }));
+        }
+      }
+    }),
+  );
+  return rows.filter((r) => !gone.has(r.id) && alive(r));
 }
 
 // ---------- the list ----------
@@ -355,7 +411,16 @@ async function buildList(): Promise<ListCache> {
 
   // Counts on the list: indexed bets on every market, plus live holders of the result markets.
   const book = await collect(games, (g) => g.moneyline, now + LIST_BUDGET_MS);
-  for (const g of games) tally(g, book.get(g.summary.slug)!);
+  // Combos with a pick on a game count its bettor too (indexed copy; the game page re-checks them).
+  const gameOfCondition = new Map<string, string>();
+  for (const g of games) for (const c of g.conditions) gameOfCondition.set(c, g.summary.slug);
+  const comboWallets = new Map<string, Set<string>>();
+  for (const c of (await openCombos([...gameOfCondition.keys()]).catch(() => [])).filter(alive))
+    for (const l of c.legs) {
+      const slug = gameOfCondition.get(l.c);
+      if (slug && l.st === "o") comboWallets.set(slug, (comboWallets.get(slug) ?? new Set()).add(c.bettorId));
+    }
+  for (const g of games) tally(g, book.get(g.summary.slug)!, comboWallets.get(g.summary.slug));
 
   const order = new Map<string, number>(SPORTS.map((s, i) => [s.key, i]));
   const count = <K>(key: (g: Built) => K) => games.reduce((m, g) => m.set(key(g), (m.get(key(g)) ?? 0) + 1), new Map<K, number>());
@@ -511,14 +576,35 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
     }),
   );
 
-  tally(g, byWallet);
-  const recs = await records([...byWallet.keys()], g.summary.sport);
+  // Combos with a pick on this game, checked against Polymarket now.
+  const combos = await refreshCombos(await openCombos(g.conditions).catch(() => []), deadline);
+  const combosOf = new Map<string, GameCombo[]>();
+  for (const c of combos) {
+    const mineHere = c.legs.filter((l) => g.tokens.has(l.tok));
+    if (!mineHere.length) continue;
+    const combo: GameCombo = {
+      here: mineHere.map((l) => {
+        const t = g.tokens.get(l.tok)!;
+        return { market: t.market, selection: t.selection, side: t.side };
+      }),
+      others: c.legs.filter((l) => !g.tokens.has(l.tok)).map((l) => ({ selection: l.sel, event: l.ev, status: l.st })),
+      against: c.against,
+      stake: c.cost,
+      payout: c.shares,
+    };
+    combosOf.set(c.bettorId, [...(combosOf.get(c.bettorId) ?? []), combo]);
+  }
+  for (const list of combosOf.values()) list.sort((x, y) => y.stake - x.stake);
+
+  tally(g, byWallet, new Set(combosOf.keys()));
+  const recs = await records([...new Set([...byWallet.keys(), ...combosOf.keys()])], g.summary.sport);
   const lines = new Map<string, GameLine & { who: Set<string>; cost: number; shares: number }>();
   const bettors: GameBettor[] = [];
-  for (const [address, hs] of byWallet) {
-    const list = [...hs.values()].filter((h) => real(g, h));
+  for (const address of new Set([...byWallet.keys(), ...combosOf.keys()])) {
+    const list = [...(byWallet.get(address)?.values() ?? [])].filter((h) => real(g, h));
+    const mineCombos = combosOf.get(address) ?? [];
     const r = recs.get(address);
-    if (!list.length || !r) continue;
+    if ((!list.length && !mineCombos.length) || !r) continue;
     const bets: GameBet[] = list
       .map((h) => {
         const t = g.tokens.get(h.token)!;
@@ -546,9 +632,10 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
       name: r.name,
       profileImage: r.profileImage,
       records: r.records,
-      stake: bets.reduce((s, b) => s + (b.stake ?? b.value ?? 0), 0),
+      stake: bets.reduce((s, b) => s + (b.stake ?? b.value ?? 0), 0) + mineCombos.reduce((s, c) => s + c.stake, 0),
       side: sideOfWallet(g, list),
       bets,
+      combos: mineCombos,
     });
   }
   // Most profitable in this sport (all time) first; people with no record in it yet go last, biggest stake first.
