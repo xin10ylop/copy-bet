@@ -180,7 +180,11 @@ function HeroTeam({ team, odds }: { team: GameTeam; odds: number | null }) {
         <TeamLogo team={team} size={52} />
       </span>
       <span className="title mt-3 w-full text-[18px] leading-tight [overflow-wrap:anywhere]">{team.short}</span>
-      {odds !== null && <span className="mt-1 text-[13px] text-white/75">{pct(odds)} to win</span>}
+      {odds !== null && (
+        <span className="mt-1 text-[13px] text-white/75">
+          Odds <span className="num font-semibold text-white">{decimal(odds)}</span>
+        </span>
+      )}
     </div>
   );
 }
@@ -259,18 +263,22 @@ function Odds({ g }: { g: GameDetail }) {
   if (cells.every((c) => c.p === null)) return null;
   return (
     <section className="mt-3 rounded-[28px] bg-surface p-5">
-      <h2 className="text-[15px] font-semibold text-ink-2">Market odds to win</h2>
+      <h2 className="text-[15px] font-semibold text-ink-2">Odds to win</h2>
       <div className={clsx("mt-3 grid gap-2", cells.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
         {cells.map((c) => (
           <div key={c.label} className="rounded-[18px] bg-surface-2 px-3 py-3 text-center">
             <div className="truncate text-[13px] font-medium text-ink-3">{c.label}</div>
-            <div className="num title mt-0.5 text-[22px] text-ink">{pct(c.p)}</div>
+            <div className="num title mt-0.5 text-[22px] text-ink">{c.p === null ? "–" : decimal(c.p)}</div>
+            <div className="num text-[12px] text-ink-3">{c.p === null ? "" : `${pct(c.p)} chance`}</div>
           </div>
         ))}
       </div>
     </section>
   );
 }
+
+/** Polymarket price (0–1) as bookmaker decimal odds: 1 ÷ price, so 94¢ → 1.06 and 50¢ → 2.00. */
+const decimal = (p: number) => (p >= 1 ? "1.00" : p <= 0 ? "–" : (1 / p).toFixed(2));
 
 const money = (b: { stake: number | null; value: number | null }) => b.stake ?? b.value ?? 0;
 
@@ -510,7 +518,7 @@ function BettorRow({ g, b, sport, period }: { g: GameDetail; b: GameBettor; spor
             </div>
             <div className="num shrink-0 text-right text-[13px] text-ink-2">
               <span className="money font-semibold text-ink">{formatUsd(money(x))}</span>
-              {x.stake !== null && x.price !== null ? ` at ${Math.round(x.price * 100)}¢` : x.stake === null ? " now" : ""}
+              {x.stake !== null && x.price !== null ? ` @ ${decimal(x.price)}` : x.stake === null ? " now" : ""}
             </div>
           </li>
         ))}
