@@ -74,11 +74,11 @@ export function Profile({ address }: { address: string }) {
       </div>
 
       {/* Identity */}
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mt-5 flex items-center gap-4">
-        <Avatar address={data.bettor.address} src={data.bettor.profileImage} name={data.bettor.name} size={72} />
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mt-3 flex items-center gap-3">
+        <Avatar address={data.bettor.address} src={data.bettor.profileImage} name={data.bettor.name} size={52} />
         <div className="min-w-0">
-          <h1 className="title truncate text-[28px] leading-tight">{data.bettor.name}</h1>
-          <div className="mt-1.5 text-[14px] font-medium text-ink-2">On Polymarket&apos;s sports leaderboard</div>
+          <h1 className="title truncate text-[24px] leading-tight">{data.bettor.name}</h1>
+          <div className="mt-0.5 text-[13px] font-medium text-ink-3">On Polymarket&apos;s sports leaderboard</div>
         </div>
       </motion.div>
 
@@ -87,7 +87,7 @@ export function Profile({ address }: { address: string }) {
       )}
 
       {/* Timeframe */}
-      <div className="mt-6">
+      <div className="mt-4">
         <Segmented value={filter.timeframe} onChange={(tf) => setParams({ tf: tf === "30d" ? null : tf })} options={TIMEFRAMES.map((t) => ({ key: t.key, label: t.long }))} className="w-full" />
       </div>
 
