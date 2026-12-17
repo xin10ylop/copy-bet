@@ -6,6 +6,7 @@ import clsx from "clsx";
 
 const TABS = [
   { href: "/app", label: "Games", icon: <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4.6 3.6 2.6-1.4 4.2H9.8L8.4 10.2 12 7.6Zm0-4.6v4.6m3.6 2.6 4.9-1.6M14.2 14.4l3 4.1M9.8 14.4l-3 4.1M8.4 10.2 3.5 8.6" /> },
+  { href: "/app/saved", label: "Saved", icon: <path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.6-6.5 4.6v-16a1 1 0 0 1 1-1Z" /> },
   { href: "/app/account", label: "Account", icon: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0" /> },
 ];
 

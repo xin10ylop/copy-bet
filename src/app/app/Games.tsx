@@ -4,14 +4,15 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { motion } from "motion/react";
 import clsx from "clsx";
-import { prefetch, useApi } from "@/lib/client/api";
+import { useApi } from "@/lib/client/api";
+import { useSaved } from "@/lib/client/saved";
 import { useNow } from "@/lib/client/useNow";
 import { haptic } from "@/lib/client/feel";
 import { LoadError } from "@/components/ui/LoadError";
 import { Delayed, SlowHint } from "@/components/ui/Delayed";
 import { LogoMark } from "@/components/Logo";
 import { SearchButton } from "@/components/app/SearchButton";
-import { LeagueLogo, LiveDot, SplitBar, TeamLogo, countdown, dayLabel, isLive, kickoff } from "@/components/app/games/parts";
+import { GameRow, LeagueLogo, LiveDot, SplitBar, TeamLogo, countdown, dayLabel, isLive, kickoff, warmGame } from "@/components/app/games/parts";
 import { type GameSummary, type GamesResponse, sideName } from "@/lib/games";
 
 export function Games() {
@@ -20,6 +21,8 @@ export function Games() {
   const league = sp.get("lg");
   const { data, error, retryable, reload } = useApi<GamesResponse>("/api/games", 60_000);
   const now = useNow(30_000);
+  const savedList = useSaved();
+  const saved = useMemo(() => new Set(savedList.map((x) => x.game.slug)), [savedList]);
 
   // Keep the list current while the screen is open (counts move as bettors place bets).
   useEffect(() => {
@@ -126,7 +129,7 @@ export function Games() {
               <ul className="mt-3 overflow-hidden rounded-[24px] bg-surface">
                 {s.games.map((g, i) => (
                   <li key={g.slug} className={clsx(i > 0 && "border-t border-line")}>
-                    <GameRow g={g} live={isLive(g, now)} />
+                    <GameRow g={g} live={isLive(g, now)} saved={saved.has(g.slug)} />
                   </li>
                 ))}
               </ul>
@@ -154,14 +157,12 @@ function LeagueChip({ on, onClick, small, children }: { on: boolean; onClick: ()
   );
 }
 
-const warm = (slug: string) => () => prefetch(`/api/games/${slug}`, 45_000);
-
 function Featured({ g, now }: { g: GameSummary; now: number | null }) {
   const live = isLive(g, now);
   const sides = (["a", "draw", "b"] as const).filter((s) => g.split[s] > 0);
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
-      <Link href={`/app/game/${g.slug}`} onPointerDown={warm(g.slug)} onMouseEnter={warm(g.slug)} className="press mt-6 block rounded-[28px] bg-brand p-5 text-white shadow-[0_24px_48px_-28px_rgba(22,82,240,.6)]">
+      <Link href={`/app/game/${g.slug}`} onPointerDown={warmGame(g.slug)} onMouseEnter={warmGame(g.slug)} className="press mt-6 block rounded-[28px] bg-brand p-5 text-white shadow-[0_24px_48px_-28px_rgba(22,82,240,.6)]">
         <div className="flex items-center justify-between gap-3">
           <span className="rounded-full bg-lime px-3 py-1 text-[13px] font-bold text-on-lime">Most top bettors</span>
           <span className="flex items-center gap-1.5 text-[14px] font-medium text-white/80">
@@ -205,42 +206,6 @@ function FeaturedTeam({ team }: { team: GameSummary["teams"][number] }) {
       </span>
       <span className="w-full truncate text-[16px] font-semibold">{team.short}</span>
     </div>
-  );
-}
-
-function GameRow({ g, live }: { g: GameSummary; live: boolean }) {
-  return (
-    <Link href={`/app/game/${g.slug}`} onPointerDown={warm(g.slug)} onMouseEnter={warm(g.slug)} className="press flex items-center gap-4 px-4 py-3.5 active:bg-surface-2">
-      <div className="flex w-[68px] shrink-0 flex-col items-start gap-1">
-        {live ? (
-          <span className="flex items-center gap-1.5 text-[13px] font-bold text-loss">
-            <LiveDot />
-            Live
-          </span>
-        ) : (
-          <span className="num text-[14px] font-semibold whitespace-nowrap text-ink">{kickoff(g.startTime)}</span>
-        )}
-        <span className="flex items-center" title={g.leagueName}>
-          <LeagueLogo src={g.leagueLogo} size={16} />
-          <span className="sr-only">{g.leagueName}</span>
-        </span>
-      </div>
-      <div className="min-w-0 flex-1 space-y-1.5">
-        {g.teams.map((t) => (
-          <div key={t.name} className="flex items-center gap-2.5">
-            <TeamLogo team={t} size={24} />
-            <span className="truncate text-[16px] font-semibold text-ink">{t.short}</span>
-          </div>
-        ))}
-      </div>
-      {g.topCount > 0 ? (
-        <span className="shrink-0 rounded-full bg-brand-soft px-3 py-1.5 text-[13px] font-semibold text-brand-ink">
-          <span className="num">{g.topCount}</span> top {g.topCount === 1 ? "bettor" : "bettors"}
-        </span>
-      ) : (
-        <span className="shrink-0 rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-medium text-ink-3">None yet</span>
-      )}
-    </Link>
   );
 }
 

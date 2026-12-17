@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import clsx from "clsx";
 import { useApi } from "@/lib/client/api";
@@ -13,7 +13,8 @@ import { Delayed, SlowHint } from "@/components/ui/Delayed";
 import { ButtonLink } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Segmented } from "@/components/ui/Segmented";
-import { LeagueLogo, LiveDot, SplitBar, TeamLogo, countdown, dayLabel, isLive, kickoff, pct } from "@/components/app/games/parts";
+import { useIsSaved, toggleSaved } from "@/lib/client/saved";
+import { BookmarkIcon, LeagueLogo, LiveDot, SplitBar, TeamLogo, countdown, dayLabel, isLive, kickoff, pct } from "@/components/app/games/parts";
 import { type GameBettor, type GameDetail, type GameRecord, type GameTeam, type Side, sideName } from "@/lib/games";
 import { formatPct, formatUsd } from "@/lib/filters";
 import { sportLabel } from "@/lib/sports";
@@ -88,7 +89,19 @@ function BackButton({ onClick, light = true }: { onClick: () => void; light?: bo
 
 function Hero({ g, live, now, onBack }: { g: GameDetail; live: boolean; now: number | null; onBack: () => void }) {
   const [note, setNote] = useState<string | null>(null);
+  const noteTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const saved = useIsSaved(g.slug);
   const title = `${g.teams[0].short} vs ${g.teams[1].short}`;
+  const flash = (text: string) => {
+    setNote(text);
+    clearTimeout(noteTimer.current);
+    noteTimer.current = setTimeout(() => setNote(null), 2600);
+  };
+  const save = () => {
+    const on = toggleSaved(g);
+    haptic(on ? "success" : "tap");
+    flash(on ? "Saved. Find it in the Saved tab." : "Removed from Saved");
+  };
   const share = async () => {
     const url = location.origin + location.pathname;
     if (navigator.share) {
@@ -101,11 +114,10 @@ function Hero({ g, live, now, onBack }: { g: GameDetail; live: boolean; now: num
     }
     try {
       await navigator.clipboard.writeText(url);
-      setNote("Link copied");
+      flash("Link copied");
     } catch {
-      setNote("Couldn't copy the link. Copy it from the address bar.");
+      flash("Couldn't copy the link. Copy it from the address bar.");
     }
-    setTimeout(() => setNote(null), 2600);
   };
   return (
     <motion.section
@@ -121,7 +133,10 @@ function Hero({ g, live, now, onBack }: { g: GameDetail; live: boolean; now: num
           <LeagueLogo src={g.leagueLogo} size={16} />
           {g.leagueName}
         </span>
-        <div className="relative">
+        <div className="relative flex gap-2">
+          <button onClick={save} aria-pressed={saved} aria-label={saved ? `Remove ${title} from Saved` : `Save ${title}`} className={clsx("press flex h-11 w-11 items-center justify-center rounded-full transition-colors", saved ? "bg-white text-brand" : "bg-white/15")}>
+            <BookmarkIcon on={saved} />
+          </button>
           <button onClick={share} aria-label={`Share ${title}`} className="press flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />

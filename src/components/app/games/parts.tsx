@@ -1,7 +1,9 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import clsx from "clsx";
+import Link from "next/link";
 import { useState } from "react";
+import { prefetch } from "@/lib/client/api";
 import type { GameSummary, GameTeam } from "@/lib/games";
 
 /** Team crest, or the team's initial on its colour when there's no logo (or it fails to load). */
@@ -83,5 +85,62 @@ export function SplitBar({ g, className, tone = "light" }: { g: GameSummary; cla
         <span key={i} className="h-full rounded-full" style={{ flexGrow: p.n, background: p.color }} />
       ))}
     </div>
+  );
+}
+
+/** Bookmark: outline when not saved, filled when saved. */
+export function BookmarkIcon({ on, size = 20, className }: { on: boolean; size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className={className} fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.6-6.5 4.6v-16a1 1 0 0 1 1-1Z" />
+    </svg>
+  );
+}
+
+/** Start loading a game page's data on press, so it's often ready when the page opens. */
+export const warmGame = (slug: string) => () => prefetch(`/api/games/${slug}`, 45_000);
+
+/** One game in a list: kick-off (or Live / Ended), both teams, how many top bettors are on it. */
+export function GameRow({ g, live, ended, saved }: { g: GameSummary; live: boolean; ended?: boolean; saved?: boolean }) {
+  return (
+    <Link href={`/app/game/${g.slug}`} onPointerDown={warmGame(g.slug)} onMouseEnter={warmGame(g.slug)} className="press flex min-w-0 flex-1 items-center gap-4 px-4 py-3.5 active:bg-surface-2">
+      <div className="flex w-[68px] shrink-0 flex-col items-start gap-1">
+        {ended ? (
+          <span className="text-[13px] font-semibold text-ink-3">Ended</span>
+        ) : live ? (
+          <span className="flex items-center gap-1.5 text-[13px] font-bold text-loss">
+            <LiveDot />
+            Live
+          </span>
+        ) : (
+          <span className="num text-[14px] font-semibold whitespace-nowrap text-ink">{kickoff(g.startTime)}</span>
+        )}
+        <span className="flex items-center gap-1.5" title={g.leagueName}>
+          <LeagueLogo src={g.leagueLogo} size={16} />
+          <span className="sr-only">{g.leagueName}</span>
+          {saved && (
+            <span className="text-brand" title="Saved">
+              <BookmarkIcon on size={14} />
+              <span className="sr-only">Saved</span>
+            </span>
+          )}
+        </span>
+      </div>
+      <div className="min-w-0 flex-1 space-y-1.5">
+        {g.teams.map((t) => (
+          <div key={t.name} className="flex items-center gap-2.5">
+            <TeamLogo team={t} size={24} />
+            <span className="truncate text-[16px] font-semibold text-ink">{t.short}</span>
+          </div>
+        ))}
+      </div>
+      {g.topCount > 0 ? (
+        <span className="shrink-0 rounded-full bg-brand-soft px-3 py-1.5 text-[13px] font-semibold text-brand-ink">
+          <span className="num">{g.topCount}</span> top {g.topCount === 1 ? "bettor" : "bettors"}
+        </span>
+      ) : (
+        <span className="shrink-0 rounded-full bg-surface-2 px-3 py-1.5 text-[13px] font-medium text-ink-3">None yet</span>
+      )}
+    </Link>
   );
 }
