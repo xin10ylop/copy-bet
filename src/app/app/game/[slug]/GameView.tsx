@@ -485,55 +485,70 @@ function BettorRow({ g, b, sport, period }: { g: GameDetail; b: GameBettor; spor
   const [all, setAll] = useState(false);
   const bets = all ? b.bets : b.bets.slice(0, 3);
   const r = b.records[period];
+  const total = b.stake || 1;
   return (
     <li className="rounded-[24px] bg-surface p-4">
-      <div className="flex items-center gap-3">
-        <Link href={`/app/bettor/${b.address}?s=${g.sport}${period === "30d" ? "" : `&tf=${period}`}`} className="press flex min-w-0 flex-1 items-center gap-3">
-          <Avatar address={b.address} src={b.profileImage} name={b.name} size={44} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[16px] font-semibold text-ink">{b.name}</div>
-            <div className="text-[13px] leading-snug text-ink-3">
-              {r ? (
-                <>
-                  <span className={clsx("money font-semibold", r.profit >= 0 ? "text-win" : "text-loss")}>
-                    {r.profit >= 0 ? "+" : ""}
-                    {formatUsd(r.profit)}
-                  </span>{" "}
-                  · <span className="font-semibold text-ink-2">{formatPct(r.roi)}</span> ROI · <span className="font-semibold text-ink-2">{Math.round(winRate(r))}%</span> won · {r.bets.toLocaleString("en-US")} {r.bets === 1 ? "bet" : "bets"}
-                </>
-              ) : (
-                <>
-                  No settled {sport.toLowerCase()} bets {period === "all" ? "yet" : `in the last ${period === "7d" ? "7" : "30"} days`}
-                </>
-              )}
-            </div>
-          </div>
-        </Link>
-      </div>
-      <ul className="mt-3 divide-y divide-line border-t border-line">
-        {bets.map((x, i) => (
-          <li key={i} className="flex items-start gap-2.5 py-2.5">
-            <span className="mt-[3px] flex w-[18px] shrink-0 justify-center">
-              {x.side && x.side !== "draw" ? (
-                <TeamLogo team={g.teams[x.side === "a" ? 0 : 1]} size={18} />
-              ) : (
-                <span className="mt-1 h-2.5 w-2.5 rounded-full" style={{ background: x.side ? sideColor(g, x.side) : "var(--ink-3)" }} />
-              )}
+      <Link href={`/app/bettor/${b.address}?s=${g.sport}${period === "30d" ? "" : `&tf=${period}`}`} className="press flex items-center gap-3">
+        <Avatar address={b.address} src={b.profileImage} name={b.name} size={44} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="truncate text-[16px] font-semibold text-ink">{b.name}</span>
+            <span className="shrink-0 text-right">
+              <span className="money num text-[16px] font-semibold text-ink">{formatUsd(b.stake)}</span>
+              <span className="text-[12px] text-ink-3"> on it</span>
             </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-[15px] leading-snug font-semibold text-ink [overflow-wrap:anywhere]">{x.selection}</div>
-              <div className="text-[12px] text-ink-3">{x.market}</div>
-            </div>
-            <div className="num shrink-0 text-right text-[13px] text-ink-3">
-              <span className="money block text-[15px] font-semibold text-ink">{formatUsd(money(x))}</span>
-              {x.stake !== null && x.price !== null ? `@ ${decimal(x.price)}` : x.stake === null ? "value now" : ""}
-            </div>
-          </li>
-        ))}
+          </div>
+          <div className="text-[13px] leading-snug text-ink-3">
+            {r ? (
+              <>
+                <span className={clsx("money font-semibold", r.profit >= 0 ? "text-win" : "text-loss")}>
+                  {r.profit >= 0 ? "+" : ""}
+                  {formatUsd(r.profit)}
+                </span>{" "}
+                · <span className="font-semibold text-ink-2">{formatPct(r.roi)}</span> ROI · <span className="font-semibold text-ink-2">{Math.round(winRate(r))}%</span> won · {r.bets.toLocaleString("en-US")} {r.bets === 1 ? "bet" : "bets"}
+              </>
+            ) : (
+              <>
+                No settled {sport.toLowerCase()} bets {period === "all" ? "yet" : `in the last ${period === "7d" ? "7" : "30"} days`}
+              </>
+            )}
+          </div>
+        </div>
+      </Link>
+      {/* Each line is its own bet in its own market (not one slip): its share of what they have on this game. */}
+      <ul className="mt-3 divide-y divide-line border-t border-line">
+        {bets.map((x, i) => {
+          const share = Math.round((100 * money(x)) / total);
+          return (
+            <li key={i} className="relative">
+              <span aria-hidden className="absolute inset-y-1 left-0 rounded-r-lg bg-brand-soft/60" style={{ width: `${Math.max(share, 2)}%` }} />
+              <div className="relative flex items-start gap-2.5 py-2 pr-1">
+                <span className="mt-[3px] flex w-[18px] shrink-0 justify-center">
+                  {x.side && x.side !== "draw" ? (
+                    <TeamLogo team={g.teams[x.side === "a" ? 0 : 1]} size={18} />
+                  ) : (
+                    <span className="mt-1 h-2.5 w-2.5 rounded-full" style={{ background: x.side ? sideColor(g, x.side) : "var(--ink-3)" }} />
+                  )}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] leading-snug font-semibold text-ink [overflow-wrap:anywhere]">{x.selection}</div>
+                  <div className="text-[12px] text-ink-3">
+                    {x.market}
+                    {x.stake !== null && x.price !== null ? ` · @ ${decimal(x.price)}` : x.stake === null ? " · value now" : ""}
+                  </div>
+                </div>
+                <div className="num shrink-0 text-right">
+                  <span className="money block text-[15px] font-semibold text-ink">{formatUsd(money(x))}</span>
+                  <span className="block text-[12px] font-semibold text-brand-ink">{share}%</span>
+                </div>
+              </div>
+            </li>
+          );
+        })}
       </ul>
       {b.bets.length > 3 && (
         <button onClick={() => (haptic(), setAll(!all))} className="press h-10 w-full border-t border-line text-[14px] font-semibold text-brand-ink">
-          {all ? "Show fewer" : `Show all ${b.bets.length} bets · ${formatUsd(b.stake)}`}
+          {all ? "Show fewer" : `Show all ${b.bets.length} bets`}
         </button>
       )}
     </li>
