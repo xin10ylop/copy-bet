@@ -205,7 +205,7 @@ function PositionsBlock({ positions, sport, total }: { positions: Data["position
   const list = all ? positions : positions.slice(0, 6);
   const what = sport ? `${sport.toLowerCase()} ` : "";
   return (
-    <Block title={sport ? `Open ${what}bets` : "Open bets"} hint={sport ? `${positions.length} of ${total} open` : `${total} open`}>
+    <Block title={sport ? `Open ${what}bets` : "Open bets"} hint={sport ? (positions.length >= 60 ? "Largest 60" : `${positions.length}`) : `${total} open`}>
       {positions.length === 0 ? (
         <EmptyCard text={`No open ${what}bets right now.`} />
       ) : (
