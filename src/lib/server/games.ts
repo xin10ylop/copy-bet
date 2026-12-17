@@ -18,7 +18,7 @@ const AHEAD_MS = 48 * 3600_000;
 /** A game that started less than this long ago (and hasn't ended) is shown as live. */
 const LIVE_MS = 3.5 * 3600_000;
 const LIST_TTL_MS = 3 * 60_000;
-const DETAIL_TTL_MS = 60_000;
+const DETAIL_TTL_MS = 90_000;
 /** Polymarket's tag on every single-game event, in every sport. */
 const GAMES_TAG = "100639";
 const GAME_SLUG = /^[a-z0-9]+-[a-z0-9]+-[a-z0-9]+-\d{4}-\d{2}-\d{2}$/;
@@ -30,7 +30,10 @@ const MIN_USD = 1;
 /** Polymarket accepts at most this many markets per holders/positions request. */
 const PER_REQUEST = 20;
 /** Positions lookups per game page, for exact stakes of bets we haven't indexed yet. */
-const MAX_LOOKUPS = 60;
+const MAX_LOOKUPS = 30;
+/** Someone is waiting on these: stop asking Polymarket after this long and show what we have. */
+const LIST_BUDGET_MS = 30_000;
+const DETAIL_BUDGET_MS = 20_000;
 
 interface GammaTeam {
   name: string;
@@ -226,7 +229,7 @@ function addHolding(book: Book, slug: string, wallet: string, h: Holding, fresh:
 }
 
 /** Who's on these games: our indexed open bets plus Polymarket's top holders of the given markets. */
-async function collect(games: Built[], conditionsOf: (g: Built) => string[]): Promise<Book> {
+async function collect(games: Built[], conditionsOf: (g: Built) => string[], deadline: number): Promise<Book> {
   const book: Book = new Map(games.map((g) => [g.summary.slug, new Map()]));
   const who = await tracked();
 
@@ -261,7 +264,7 @@ async function collect(games: Built[], conditionsOf: (g: Built) => string[]): Pr
   await Promise.all(
     Array.from({ length: 6 }, async () => {
       for (let c = chunks.shift(); c; c = chunks.shift()) {
-        const list = await holders(c, 50).catch(() => []);
+        const list = await holders(c, 50, deadline).catch(() => []);
         for (const h of list) {
           const wallet = h.proxy_wallet.toLowerCase();
           if (!who.has(wallet) || !(h.amount > 0)) continue;
@@ -348,7 +351,7 @@ async function buildList(): Promise<ListCache> {
     .sort((a, b) => a.summary.startTime.localeCompare(b.summary.startTime));
 
   // Counts on the list: indexed bets on every market, plus live holders of the result markets.
-  const book = await collect(games, (g) => g.moneyline);
+  const book = await collect(games, (g) => g.moneyline, now + LIST_BUDGET_MS);
   for (const g of games) tally(g, book.get(g.summary.slug)!);
 
   const order = new Map<string, number>(SPORTS.map((s, i) => [s.key, i]));
@@ -386,7 +389,14 @@ export async function getGame(slug: string): Promise<GameDetail | null> {
     p = loadGame(slug).finally(() => detailInflight.delete(slug));
     detailInflight.set(slug, p);
   }
-  const data = await p;
+  let data: GameDetail | null;
+  try {
+    data = await p;
+  } catch (e) {
+    // Polymarket down or limiting us: an older copy beats an error page.
+    if (hit) return hit.data;
+    throw e;
+  }
   detailCache.set(slug, { at: Date.now(), data });
   if (detailCache.size > 300) detailCache.delete(detailCache.keys().next().value!);
   return data;
@@ -444,7 +454,7 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
   const logos = await leagueLogos();
   const known = listCache?.siblings.get(slug);
   const slugs = [slug, ...(known ?? SIBLINGS.map((s) => `${slug}-${s}`))];
-  const found = await gamma<GammaGame[]>(`/events?${slugs.map((s) => `slug=${encodeURIComponent(s)}`).join("&")}&limit=${slugs.length}`);
+  const found = await gamma<GammaGame[]>(`/events?${slugs.map((s) => `slug=${encodeURIComponent(s)}`).join("&")}&limit=${slugs.length}`, now + 25_000);
   const e = found.find((x) => x.slug === slug);
   if (!e) return null;
   const g = build(
@@ -457,7 +467,8 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
   if (e.closed || e.ended) g.summary.live = false;
 
   // Every market of the game: who holds what.
-  const byWallet = (await collect([g], (x) => x.conditions)).get(slug)!;
+  const deadline = now + DETAIL_BUDGET_MS;
+  const byWallet = (await collect([g], (x) => x.conditions, deadline)).get(slug)!;
 
   // Exact stakes for bets we haven't indexed yet (biggest first): ask Polymarket for just those markets.
   const lookups = [...byWallet.entries()]
@@ -473,7 +484,7 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
   await Promise.all(
     Array.from({ length: 6 }, async () => {
       for (let j = queue.shift(); j; j = queue.shift()) {
-        const pos = await positionsIn(j.wallet, j.conditions).catch(() => []);
+        const pos = await positionsIn(j.wallet, j.conditions, deadline).catch(() => []);
         const mine = byWallet.get(j.wallet)!;
         for (const p of pos) {
           const h = mine.get(p.token_id);

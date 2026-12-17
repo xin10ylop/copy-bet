@@ -92,25 +92,34 @@ interface Page<T> {
 // pauses all of them (not just the one that got it), so parallel work can't keep hammering the API.
 const MIN_GAP_MS = 120;
 let nextSlot = 0;
-let coolUntil = 0;
+/** A 429 pauses every request to that host (Gamma and the data API are limited separately). */
+const coolUntil = new Map<string, number>();
+const hostOf = (url: string) => new URL(url).host;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-async function pace() {
+async function pace(host: string) {
   const now = Date.now();
-  const at = Math.max(now, nextSlot, coolUntil);
+  const at = Math.max(now, nextSlot, coolUntil.get(host) ?? 0);
   nextSlot = at + MIN_GAP_MS;
   if (at > now) await sleep(at - now);
 }
 
-async function getJson<T>(url: string, attempt = 0): Promise<T> {
-  await pace();
-  const res = await fetch(url, { cache: "no-store", headers: { accept: "application/json" } });
+/**
+ * `deadline` (epoch ms) is for requests someone is waiting on: rather than queue behind a rate-limit pause
+ * or retry past it, give up, so the page can show what it has.
+ */
+async function getJson<T>(url: string, attempt = 0, deadline?: number): Promise<T> {
+  const host = hostOf(url);
+  if (deadline !== undefined && Math.max(nextSlot, coolUntil.get(host) ?? 0) > deadline) throw new Error("Polymarket is busy (no time left to wait)");
+  await pace(host);
+  const res = await fetch(url, { cache: "no-store", headers: { accept: "application/json" }, signal: deadline !== undefined ? AbortSignal.timeout(Math.max(1000, deadline - Date.now())) : undefined });
   if ((res.status === 429 || res.status >= 500) && attempt < 9) {
     // Respect Retry-After when given, otherwise exponential backoff with jitter.
     const retryAfter = Number(res.headers.get("retry-after"));
     const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt + Math.random() * 500;
-    if (res.status === 429) coolUntil = Math.max(coolUntil, Date.now() + Math.min(wait, 45_000));
+    if (res.status === 429) coolUntil.set(host, Math.max(coolUntil.get(host) ?? 0, Date.now() + Math.min(wait, 45_000)));
+    if (deadline !== undefined && Date.now() + Math.min(wait, 45_000) > deadline) throw new Error(`Polymarket ${res.status}, no time left to retry`);
     await sleep(Math.min(wait, 45_000));
-    return getJson<T>(url, attempt + 1);
+    return getJson<T>(url, attempt + 1, deadline);
   }
   if (!res.ok) throw new Error(`Polymarket ${res.status} for ${url}`);
   return (await res.json()) as T;
@@ -123,12 +132,12 @@ function qs(params: Record<string, string | number | boolean | undefined>): stri
 }
 
 /** Read every page of a cursor-paginated endpoint, up to maxRows. */
-async function paginate<T>(path: string, params: Record<string, string | number | boolean | undefined>, maxRows: number): Promise<T[]> {
+async function paginate<T>(path: string, params: Record<string, string | number | boolean | undefined>, maxRows: number, deadline?: number): Promise<T[]> {
   const out: T[] = [];
   let cursor: string | null | undefined;
   do {
     // v2 requires the same anchor (user/condition) alongside every cursor.
-    const page = await getJson<Page<T>>(`${DATA}${path}?${qs(cursor ? { ...params, limit: undefined, cursor } : params)}`);
+    const page = await getJson<Page<T>>(`${DATA}${path}?${qs(cursor ? { ...params, limit: undefined, cursor } : params)}`, 0, deadline);
     out.push(...(page.data ?? []));
     cursor = page.pagination?.has_more ? page.pagination.next_cursor : null;
   } while (cursor && out.length < maxRows);
@@ -203,8 +212,8 @@ export async function gammaEvents(slugs: string[], concurrency = 4): Promise<Gam
 }
 
 /** Any Gamma endpoint, e.g. gamma("/sports") — paced and retried like every other call. */
-export function gamma<T>(pathAndQuery: string): Promise<T> {
-  return getJson<T>(`${GAMMA}${pathAndQuery}`);
+export function gamma<T>(pathAndQuery: string, deadline?: number): Promise<T> {
+  return getJson<T>(`${GAMMA}${pathAndQuery}`, 0, deadline);
 }
 
 export interface Holder {
@@ -218,15 +227,15 @@ export interface Holder {
 }
 
 /** The biggest holders of each outcome of these markets (up to `limit` per outcome). */
-export async function holders(conditionIds: string[], limit = 50): Promise<Holder[]> {
+export async function holders(conditionIds: string[], limit = 50, deadline?: number): Promise<Holder[]> {
   if (!conditionIds.length) return [];
-  const page = await getJson<Page<{ token_id: string; holders: Holder[] }>>(`${DATA}/holders?${qs({ condition: conditionIds.join(","), limit })}`);
+  const page = await getJson<Page<{ token_id: string; holders: Holder[] }>>(`${DATA}/holders?${qs({ condition: conditionIds.join(","), limit })}`, 0, deadline);
   return (page.data ?? []).flatMap((t) => t.holders ?? []);
 }
 
 /** One user's positions in these markets only (cheap, unlike reading their whole history). */
-export function positionsIn(user: string, conditionIds: string[]): Promise<Position[]> {
-  return paginate<Position>("/positions", { user, condition: conditionIds.join(","), limit: 100 }, 200);
+export function positionsIn(user: string, conditionIds: string[], deadline?: number): Promise<Position[]> {
+  return paginate<Position>("/positions", { user, condition: conditionIds.join(","), limit: 100 }, 200, deadline);
 }
 
 /** Polymarket generates names like "0xabc…-1759935795465" for users without a username. */
