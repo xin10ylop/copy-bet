@@ -526,6 +526,8 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
       .sort((x, y) => (y.stake ?? y.value ?? 0) - (x.stake ?? x.value ?? 0));
     // One line per outcome; outcomes of the same yes/no question share a group (Over 2.5 / Under 2.5).
     for (const h of list) {
+      // Bought at 99¢ or more: collecting on an outcome that's as good as settled, not a prediction.
+      if (h.cost !== null && h.shares > 0 && h.cost / h.shares >= 0.99) continue;
       const t = g.tokens.get(h.token)!;
       const line = lines.get(h.token) ?? { market: t.market, selection: t.selection, side: t.side, group: t.conditionId, price: t.price, taken: null, bettors: 0, stake: 0, share: 0, who: new Set<string>(), cost: 0, shares: 0 };
       if (!line.who.has(address)) {

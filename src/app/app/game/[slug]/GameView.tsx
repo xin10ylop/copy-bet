@@ -211,7 +211,7 @@ function SmartMoney({ g, live }: { g: GameDetail; live: boolean }) {
   const decided = (ls: GameLine[]) => live && ls.some((l) => l.price !== null && (l.price >= 0.99 || l.price <= 0.01));
   const rows = [...groups.values()]
     .map((ls) => ls.slice().sort((x, y) => y.stake - x.stake))
-    .filter((ls) => ls[0].stake >= 1);
+    .filter((ls) => ls.reduce((t, l) => t + l.stake, 0) >= 25); // a market with a few dollars on it says nothing
   const open = rows.filter((ls) => !decided(ls));
   const hidden = rows.length - open.length;
   const picks = open.map((ls) => ({ lead: ls[0], other: ls[1] ?? null, money: ls.reduce((t, l) => t + l.stake, 0) })).sort((x, y) => y.money - x.money);
@@ -271,7 +271,7 @@ function SmartMoney({ g, live }: { g: GameDetail; live: boolean }) {
         )}
       </ul>
       <p className="mt-2 px-1 text-[12px] text-ink-3">
-        Each row is one market and its two sides, split by top bettors&apos; dollars (so a few tiny bets can&apos;t tip it). Odds are the average they took.
+        Each row is one market and its two sides, split by top bettors&apos; dollars (so a few tiny bets can&apos;t tip it). Odds are the average they took. Buys at 99¢+ (collecting on a result that&apos;s as good as settled) aren&apos;t counted.
         {hidden > 0 && ` ${hidden} ${hidden === 1 ? "market that's" : "markets that are"} already decided ${hidden === 1 ? "is" : "are"} hidden.`}
       </p>
     </motion.section>
