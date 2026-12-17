@@ -365,7 +365,7 @@ function WhoIsOn({ g, sport }: { g: GameDetail; sport: string }) {
       <div className="px-1 text-[13px] font-semibold text-ink-2">{label}</div>
       <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {presets.map((p) => (
-          <Chip key={p.label} selected={filters[key] === p.min} onClick={() => setFilters({ ...filters, [key]: p.min })} className="h-9 px-3.5 text-[14px]">
+          <Chip key={p.label} selected={filters[key] === p.min} onClick={() => setFilters({ ...filters, [key]: p.min })} className={clsx("h-9 px-3.5 text-[14px]", filters[key] !== p.min && "bg-surface-2!")}>
             {p.label}
           </Chip>
         ))}
@@ -411,7 +411,7 @@ function WhoIsOn({ g, sport }: { g: GameDetail; sport: string }) {
             <div className="px-1 text-[13px] font-semibold text-ink-2">Backing to win</div>
             <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
               {sides.map((x) => (
-                <Chip key={x.key} selected={filters.side === x.key} onClick={() => setFilters({ ...filters, side: x.key })} className="h-9 px-3.5 text-[14px]">
+                <Chip key={x.key} selected={filters.side === x.key} onClick={() => setFilters({ ...filters, side: x.key })} className={clsx("h-9 px-3.5 text-[14px]", filters.side !== x.key && "bg-surface-2!")}>
                   {x.label}
                 </Chip>
               ))}
