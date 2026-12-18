@@ -25,7 +25,6 @@ export const SORTS: { key: SortKey; label: string }[] = [
   { key: "profit", label: "Profit" },
   { key: "roi", label: "ROI" },
   { key: "winRate", label: "Win rate" },
-  { key: "followers", label: "Most copied" },
   { key: "bets", label: "Most bets" },
 ];
 

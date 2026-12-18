@@ -6,7 +6,6 @@ import { Avatar } from "../ui/Avatar";
 import { SportIcon } from "../SportIcon";
 import { formatPct, formatUsd } from "@/lib/filters";
 import { sportLabel } from "@/lib/sports";
-import { useFollowing } from "./MeProvider";
 import { load, peek } from "@/lib/client/api";
 
 export interface BettorRowData {
@@ -23,7 +22,6 @@ export interface BettorRowData {
 }
 
 export function BettorCard({ b, rank, href, index = 0 }: { b: BettorRowData; rank: number; href: string; index?: number }) {
-  const following = useFollowing(b.address);
   return (
     <motion.div initial={index < 0 ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(Math.max(index, 0), 8) * 0.035, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
       <Link href={href} onPointerDown={() => preload(b.address, href)} onMouseEnter={() => preload(b.address, href)} className="press block rounded-[28px] bg-surface p-4 active:bg-surface-2 sm:p-5">
@@ -33,10 +31,7 @@ export function BettorCard({ b, rank, href, index = 0 }: { b: BettorRowData; ran
             <span className="num absolute -bottom-1 -left-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-ink px-1.5 text-[11px] font-bold text-bg ring-2 ring-surface">{rank}</span>
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <span className="truncate text-[17px] font-semibold">{b.name}</span>
-              {following && <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-ink">Following</span>}
-            </div>
+            <div className="truncate text-[17px] font-semibold">{b.name}</div>
             <div className="mt-1 flex items-center gap-1.5 overflow-hidden">
               {b.topSports.slice(0, 2).map((s, i) => (
                 <span key={s.sport} className={clsx("min-w-0 items-center gap-1 rounded-full bg-surface-2 py-0.5 pr-2 pl-1.5 text-[12px] font-medium text-ink-2", i === 0 ? "inline-flex shrink-0" : "hidden min-[400px]:inline-flex")}>
@@ -66,8 +61,7 @@ export function BettorCard({ b, rank, href, index = 0 }: { b: BettorRowData; ran
           <Stat label="Profit" value={<span className="money">{formatUsd(b.profit)}</span>} tone={b.profit >= 0 ? "win" : "loss"} />
           <Stat label="Win rate" value={`${b.winRate.toFixed(0)}%`} />
           <Stat label="Bets" value={b.bets.toLocaleString("en-US")} />
-          {/* early on nobody is copying anyone yet: show something real instead of a row of zeros */}
-          {b.followers > 0 ? <Stat label="Copying" value={b.followers.toLocaleString("en-US")} /> : <Stat label="Open bets" value={b.openCount.toLocaleString("en-US")} />}
+          <Stat label="Open bets" value={b.openCount.toLocaleString("en-US")} />
         </div>
       </Link>
     </motion.div>

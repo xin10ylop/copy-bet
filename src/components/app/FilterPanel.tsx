@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { Chip } from "../ui/Chip";
 import { Segmented } from "../ui/Segmented";
 import { SportIcon } from "../SportIcon";
-import { SPORTS, type SportKey } from "@/lib/sports";
+import { COVERED_SPORTS, SPORTS, type SportKey } from "@/lib/sports";
 import { type BettorFilter, type Range, type TimingKey, SORTS, TIMEFRAMES, TIMINGS, DEFAULT_MIN_BETS, emptyFilter, filterToParams } from "@/lib/filters";
 
-type RangeKey = "roi" | "winRate" | "profit" | "bets" | "followers";
+type RangeKey = "roi" | "winRate" | "profit" | "bets";
 
 interface Preset {
   label: string;
@@ -42,12 +42,6 @@ const BETS: Preset[] = [
   { label: "300+", range: { min: 300 } },
   { label: "1,000+", range: { min: 1000 } },
 ];
-const FOLLOWERS: Preset[] = [
-  { label: "Anyone", range: {} },
-  { label: "Undiscovered", range: { max: 1 } },
-  { label: "Popular", range: { min: 5 } },
-  { label: "Most copied", range: { min: 25 } },
-];
 
 const same = (a: Range, b: Range) => a.min === b.min && a.max === b.max;
 
@@ -69,9 +63,9 @@ export function FilterPanel({ value, onChange, showSort = true, bleed = "-mx-6 p
 
   return (
     <div className="space-y-7 pb-4">
-      <Section title="Sports" hint={value.sports.length ? `${value.sports.length} selected` : "All sports"}>
-        <div className="grid grid-cols-3 gap-2">
-          {SPORTS.map((s) => {
+      <Section title="Sports" hint={value.sports.length ? `${value.sports.length} selected` : "All four"}>
+        <div className="grid grid-cols-2 gap-2">
+          {SPORTS.filter((s) => COVERED_SPORTS.has(s.key)).map((s) => {
             const on = value.sports.includes(s.key);
             return (
               <button key={s.key} onClick={() => toggleSport(s.key)} className={clsx("press flex flex-col items-start gap-2 rounded-[20px] p-3 text-left", on ? "bg-ink text-bg" : "bg-surface text-ink")}>
@@ -114,13 +108,11 @@ export function FilterPanel({ value, onChange, showSort = true, bleed = "-mx-6 p
         <button role="switch" aria-checked={value.hasOpen} onClick={() => set({ hasOpen: !value.hasOpen })} className="press flex w-full items-center justify-between rounded-[20px] bg-surface p-4 text-left">
           <span>
             <span className="block text-[15px] font-semibold">Only bettors with live bets</span>
-            <span className="text-[13px] text-ink-3">So there&apos;s something to follow today</span>
+            <span className="text-[13px] text-ink-3">So there&apos;s something to look at today</span>
           </span>
           <Toggle on={value.hasOpen} />
         </button>
       </Section>
-
-      <Section title="Copied on CopyBet">{presetRow("followers", FOLLOWERS)}</Section>
 
       {showSort && (
         <Section title="Sort by">
@@ -157,10 +149,15 @@ export function Toggle({ on }: { on: boolean }) {
   );
 }
 
+/** "All" means the four sports the app covers (football, basketball, hockey, tennis), not every sport we index. */
+export function inCoveredSports(f: BettorFilter): BettorFilter {
+  return f.sports.length ? f : { ...f, sports: [...COVERED_SPORTS] as SportKey[] };
+}
+
 /** Live "Show 42 bettors" count for a filter (debounced). */
 export function useMatchCount(f: BettorFilter) {
   const [n, setN] = useState<number | null>(null);
-  const key = filterToParams(f).toString();
+  const key = filterToParams(inCoveredSports(f)).toString();
   useEffect(() => {
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
