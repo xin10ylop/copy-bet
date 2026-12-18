@@ -566,7 +566,8 @@ function BettorRow({ g, b, sport, period }: { g: GameDetail; b: GameBettor; spor
  */
 function ComboRow({ g, c, share }: { g: GameDetail; c: GameCombo; share: number }) {
   const [open, setOpen] = useState(false);
-  const side = c.here.find((h) => h.side)?.side ?? null;
+  // Betting a combo fails backs no team, so no team logo for it.
+  const side = c.against ? null : (c.here.find((h) => h.side)?.side ?? null);
   const picks = c.here.length + c.others.length;
   return (
     <li className="relative">
@@ -576,18 +577,30 @@ function ComboRow({ g, c, share }: { g: GameDetail; c: GameCombo; share: number 
           {side && side !== "draw" ? <TeamLogo team={g.teams[side === "a" ? 0 : 1]} size={18} /> : <span className="mt-1 h-2.5 w-2.5 rounded-full" style={{ background: side ? sideColor(g, side) : "var(--ink-3)" }} />}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[15px] leading-snug font-semibold text-ink [overflow-wrap:anywhere]">
-            {c.against ? "Against: " : ""}
-            {c.here.map((h) => h.selection).join(" + ")}
-          </div>
-          <div className="text-[12px] text-ink-3">
-            <span className="font-semibold text-brand-ink">Combo</span> · {picks} picks{c.payout > 0 ? ` · @ ${decimal(c.stake / c.payout)}` : ""}
-            {c.against ? " · wins if any pick loses" : ""}
-          </div>
-          {!open && c.others.length > 0 && (
-            <div className="truncate text-[12px] text-ink-3">
-              + {c.others.map((o) => o.selection).join(", ")}
-            </div>
+          {c.against ? (
+            <>
+              {/* Not a bet against this pick: a bet that the whole combo fails (any one pick losing is enough). */}
+              <div className="text-[15px] leading-snug font-semibold text-ink">Bets this combo fails</div>
+              <div className="text-[12px] text-ink-2 [overflow-wrap:anywhere]">
+                {c.here.map((h) => h.selection).join(" + ")}
+                {!open && c.others.length > 0 && <span className="text-ink-3"> + {c.others.map((o) => o.selection).join(", ")}</span>}
+              </div>
+              <div className="text-[12px] text-ink-3">
+                <span className="font-semibold text-brand-ink">Combo</span> · {picks} picks{c.payout > 0 ? ` · @ ${decimal(c.stake / c.payout)}` : ""} · wins if any one pick loses
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="text-[15px] leading-snug font-semibold text-ink [overflow-wrap:anywhere]">{c.here.map((h) => h.selection).join(" + ")}</div>
+              <div className="text-[12px] text-ink-3">
+                <span className="font-semibold text-brand-ink">Combo</span> · {picks} picks{c.payout > 0 ? ` · @ ${decimal(c.stake / c.payout)}` : ""}
+              </div>
+              {!open && c.others.length > 0 && (
+                <div className="truncate text-[12px] text-ink-3">
+                  + {c.others.map((o) => o.selection).join(", ")}
+                </div>
+              )}
+            </>
           )}
           {open && (
             <ul className="mt-1 space-y-0.5">
@@ -602,7 +615,7 @@ function ComboRow({ g, c, share }: { g: GameDetail; c: GameCombo; share: number 
                   </span>
                 </li>
               ))}
-              <li className="pl-[18px] text-[12px] text-ink-3">Pays {formatUsd(c.payout)} only if {c.against ? "any pick loses" : "every pick wins"}</li>
+              <li className="pl-[18px] text-[12px] text-ink-3">Pays {formatUsd(c.payout)} only if {c.against ? "at least one pick loses" : "every pick wins"}</li>
             </ul>
           )}
         </div>

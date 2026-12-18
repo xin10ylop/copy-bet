@@ -673,7 +673,7 @@ function PositionsBlock({
                     <ComboPicks legs={c.legs} />
                     <span className="mt-1 block text-[13px] leading-snug text-ink-3">
                       {c.against
-                        ? "Wins if any pick loses"
+                        ? "Wins if any one pick loses"
                         : "Pays only if every pick wins"}
                       {c.nextStartAt
                         ? ` · next pick ${gameTime(c.nextStartAt)}`
@@ -971,7 +971,7 @@ function RecentBlock({
                 </span>
                 <ComboPicks legs={c.legs} />
                 <span className="mt-1 block text-[13px] leading-snug text-ink-3">
-                  {c.against ? "Wins if any pick loses · " : ""}
+                  {c.against ? "Wins if any one pick loses · " : ""}
                   {shortDate(r.at)}
                 </span>
               </span>
@@ -1015,10 +1015,10 @@ function RecentBlock({
   );
 }
 
-/** "Combo · 3 picks", or "Against a 3-pick combo" for a bet that at least one pick fails. */
+/** "Combo · 3 picks", or "Bets a 3-pick combo fails" for a bet that at least one pick loses. */
 function comboTitle(c: Combo) {
   return c.against
-    ? `Against a ${c.legs.length}-pick combo`
+    ? `Bets a ${c.legs.length}-pick combo fails`
     : `Combo · ${c.legs.length} picks`;
 }
 
