@@ -65,6 +65,8 @@ model DailyStat {
 
   @@id([bettorId, day, sport, timing])
   @@index([day])
+  /// Game pages read a bettor's record in one sport straight from this index, without touching the table.
+  @@index([bettorId, sport, day, bets, wins, staked, profit])
 }
 
 /// One settled bet = one market outcome the bettor bought, now resolved or sold.
@@ -117,6 +119,7 @@ model OpenPosition {
   bettor Bettor @relation(fields: [bettorId], references: [address], onDelete: Cascade)
 
   @@index([bettorId])
+  @@index([eventSlug])
 }
 
 /// A combo: one bet on several picks (often from different games) that pays only if every pick hits.

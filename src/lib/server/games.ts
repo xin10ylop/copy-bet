@@ -6,6 +6,7 @@
 // Polymarket's list of the biggest holders of every outcome of every market of the game (which also
 // catches bets placed since a bettor was last indexed).
 
+import { after } from "next/server";
 import { db } from "./db";
 import { comboPositions, gamma, holders, positionsIn, displayName } from "../polymarket";
 import { classifySlug, COVERED_SPORTS, isWomensLeague, leagueName, loadLeagueCodes, SPORTS, sportLabel } from "../sports";
@@ -265,7 +266,7 @@ async function collect(games: Built[], conditionsOf: (g: Built) => string[], dea
     }
   if (chunk.length) chunks.push(chunk);
   await Promise.all(
-    Array.from({ length: 6 }, async () => {
+    Array.from({ length: 12 }, async () => {
       for (let c = chunks.shift(); c; c = chunks.shift()) {
         const list = await holders(c, 50, deadline).catch(() => []);
         for (const h of list) {
@@ -353,7 +354,7 @@ async function refreshCombos(rows: ComboRow[], deadline: number): Promise<ComboR
   const queue = [...byWallet.entries()].sort((a, b) => b[1].reduce((t, r) => t + r.cost, 0) - a[1].reduce((t, r) => t + r.cost, 0)).slice(0, 25);
   const gone = new Set<string>();
   await Promise.all(
-    Array.from({ length: 4 }, async () => {
+    Array.from({ length: 8 }, async () => {
       for (let item = queue.shift(); item; item = queue.shift()) {
         const [wallet, mine] = item;
         const ids = [...new Set(mine.map((r) => r.comboCondition))].slice(0, 20);
@@ -479,25 +480,41 @@ function shareOfMoney(lines: (GameLine & { who: Set<string>; cost: number; share
     .sort((x, y) => y.stake - x.stake);
 }
 
-export async function getGame(slug: string): Promise<GameDetail | null> {
-  const hit = detailCache.get(slug);
-  if (hit && Date.now() - hit.at < DETAIL_TTL_MS) return hit.data;
+/** An older copy is shown right away (and refreshed behind it) for this long. */
+const DETAIL_STALE_MS = 15 * 60_000;
+
+function refreshGame(slug: string): Promise<GameDetail | null> {
   let p = detailInflight.get(slug);
   if (!p) {
-    p = loadGame(slug).finally(() => detailInflight.delete(slug));
+    p = loadGame(slug)
+      .then((data) => {
+        detailCache.delete(slug);
+        detailCache.set(slug, { at: Date.now(), data });
+        if (detailCache.size > 300) detailCache.delete(detailCache.keys().next().value!);
+        return data;
+      })
+      .finally(() => detailInflight.delete(slug));
     detailInflight.set(slug, p);
   }
-  let data: GameDetail | null;
+  return p;
+}
+
+export async function getGame(slug: string): Promise<GameDetail | null> {
+  const hit = detailCache.get(slug);
+  const age = hit ? Date.now() - hit.at : Infinity;
+  if (hit && age < DETAIL_TTL_MS) return hit.data;
+  // A recent copy: show it now, bring it up to date after the response.
+  if (hit && age < DETAIL_STALE_MS) {
+    after(() => refreshGame(slug).catch(() => {}));
+    return hit.data;
+  }
   try {
-    data = await p;
+    return await refreshGame(slug);
   } catch (e) {
     // Polymarket down or limiting us: an older copy beats an error page.
     if (hit) return hit.data;
     throw e;
   }
-  detailCache.set(slug, { at: Date.now(), data });
-  if (detailCache.size > 300) detailCache.delete(detailCache.keys().next().value!);
-  return data;
 }
 
 interface Who {
@@ -513,7 +530,29 @@ const PERIODS = [
 ] as const;
 
 /** Name, picture and settled record in this sport for each wallet: last 7 days, last 30 days and all time. */
+const recordCache = new Map<string, { at: number; who: Who }>();
+/** Records only change when a bettor is re-indexed (hours apart): keep them a few minutes across game pages. */
+const RECORD_TTL_MS = 10 * 60_000;
+
 async function records(wallets: string[], sport: string): Promise<Map<string, Who>> {
+  const out = new Map<string, Who>();
+  const missing: string[] = [];
+  for (const w of wallets) {
+    const hit = recordCache.get(`${sport}:${w}`);
+    if (hit && Date.now() - hit.at < RECORD_TTL_MS) out.set(w, hit.who);
+    else missing.push(w);
+  }
+  if (missing.length) {
+    for (const [w, who] of await readRecords(missing, sport)) {
+      out.set(w, who);
+      recordCache.set(`${sport}:${w}`, { at: Date.now(), who });
+    }
+    if (recordCache.size > 20_000) recordCache.clear();
+  }
+  return out;
+}
+
+async function readRecords(wallets: string[], sport: string): Promise<Map<string, Who>> {
   if (!wallets.length) return new Map();
   // Same windows as everywhere else in the app (lib/filters timeframeSince): days settled since now − N days.
   const since = (days: number) => Math.floor((Date.now() - days * 86400_000) / 86400_000);
@@ -564,9 +603,17 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
   if (!g) return null;
   if (e.closed || e.ended) g.summary.live = false;
 
-  // Every market of the game: who holds what.
+  // Every market of the game: who holds what. Combos with a pick on it are checked at the same time.
   const deadline = now + DETAIL_BUDGET_MS;
+  const t = { gamma: Date.now() - now, collect: 0, lookups: 0, combos: 0, records: 0 };
+  const combosP = openCombos(g.conditions)
+    .catch(() => [])
+    .then((rows) => refreshCombos(rows, deadline))
+    .finally(() => (t.combos = Date.now() - now));
   const byWallet = (await collect([g], (x) => x.conditions, deadline)).get(slug)!;
+  t.collect = Date.now() - now;
+  // Their records don't depend on the lookups below: start reading them now.
+  const recsP = records([...byWallet.keys()], g.summary.sport);
 
   // Exact stakes for bets we haven't indexed yet (biggest first): ask Polymarket for just those markets.
   const lookups = [...byWallet.entries()]
@@ -581,7 +628,7 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
   const queue = jobs.slice(0, MAX_LOOKUPS);
   const seen = new Map<string, string[]>();
   await Promise.all(
-    Array.from({ length: 6 }, async () => {
+    Array.from({ length: 12 }, async () => {
       for (let j = queue.shift(); j; j = queue.shift()) {
         const pos = await positionsIn(j.wallet, j.conditions, deadline).catch(() => []);
         const mine = byWallet.get(j.wallet)!;
@@ -597,9 +644,10 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
 
   for (const [wallet, tokens] of seen) dropHedges(g, byWallet.get(wallet)!, tokens);
   for (const [wallet, mine] of byWallet) if (!mine.size) byWallet.delete(wallet);
+  t.lookups = Date.now() - now;
 
   // Combos with a pick on this game, checked against Polymarket now.
-  const combos = await refreshCombos(await openCombos(g.conditions).catch(() => []), deadline);
+  const combos = await combosP;
   const combosOf = new Map<string, GameCombo[]>();
   for (const c of combos) {
     const mineHere = c.legs.filter((l) => g.tokens.has(l.tok));
@@ -619,7 +667,11 @@ async function loadGame(slug: string): Promise<GameDetail | null> {
   for (const list of combosOf.values()) list.sort((x, y) => y.stake - x.stake);
 
   tally(g, byWallet, new Set(combosOf.keys()));
-  const recs = await records([...new Set([...byWallet.keys(), ...combosOf.keys()])], g.summary.sport);
+  const recs = await recsP;
+  const extra = [...combosOf.keys()].filter((w) => !recs.has(w));
+  if (extra.length) for (const [w, r] of await records(extra, g.summary.sport)) recs.set(w, r);
+  t.records = Date.now() - now;
+  console.log(`[games] ${slug} ms gamma ${t.gamma} collect ${t.collect} lookups ${t.lookups} combos ${t.combos} records ${t.records} (${byWallet.size} wallets)`);
   const lines = new Map<string, GameLine & { who: Set<string>; cost: number; shares: number }>();
   const bettors: GameBettor[] = [];
   for (const address of new Set([...byWallet.keys(), ...combosOf.keys()])) {
