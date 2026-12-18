@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import clsx from "clsx";
 
@@ -13,7 +14,15 @@ const TABS = [
 
 export function TabBar() {
   const path = usePathname();
-  const active = path === "/app" || path.startsWith("/app/game/") || path.startsWith("/app/bettor") || path.startsWith("/app/search") ? "/app" : TABS.find((t) => t.href !== "/app" && path.startsWith(t.href))?.href;
+  // A bettor page belongs to the tab it was opened from (a game, or Discover).
+  const [lastRoot, setLastRoot] = useState("/app");
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- remember which tab the bettor page was opened from */
+    if (path === "/app" || path.startsWith("/app/game/") || path.startsWith("/app/search")) setLastRoot("/app");
+    else if (path.startsWith("/app/discover")) setLastRoot("/app/discover");
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [path]);
+  const active = path === "/app" || path.startsWith("/app/game/") || path.startsWith("/app/search") ? "/app" : path.startsWith("/app/bettor") ? lastRoot : TABS.find((t) => t.href !== "/app" && path.startsWith(t.href))?.href;
   return (
     <nav className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3">
       <div className="pointer-events-auto flex w-full max-w-[440px] items-center justify-between rounded-full bg-surface/95 p-1.5 shadow-[0_12px_40px_-12px_rgba(16,23,58,.35)] ring-1 ring-line backdrop-blur-md">
