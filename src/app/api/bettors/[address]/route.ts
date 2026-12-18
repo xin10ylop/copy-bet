@@ -37,5 +37,5 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/bettors/[add
   if (!profile) return Response.json({ error: "We're still reading this bettor's history from Polymarket, so their record isn't ready yet. Try again in a minute." }, { status: 503 });
   if (!profile.everything.bets && !profile.positions.length && !profile.recent.length) return Response.json({ error: NO_BETS, notFound: true }, { status: 404 });
   // Same for everyone (follow state comes from /api/me), so the CDN can serve it for a short while.
-  return Response.json(profile, { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=300" } });
+  return Response.json(profile, { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=1800" } });
 }

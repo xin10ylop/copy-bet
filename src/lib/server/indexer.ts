@@ -1,7 +1,8 @@
 // Pulls a bettor's Polymarket history and stores it as settled bets + open positions,
 // tagged with sport, league and timing (how long before kickoff the bet was placed).
 
-import { db } from "./db";
+import { writeDb as db } from "./db";
+import { diffRows } from "./rowDiff";
 import * as pm from "../polymarket";
 import { classifySlug, classifyTags, classifyWithMeta, COVERED_SPORTS, loadLeagueCodes } from "../sports";
 import { SURE_PRICE } from "../games";
@@ -357,17 +358,32 @@ export async function indexBettor(addressRaw: string, hint: IndexHint = {}) {
     lastIndexedAt: new Date(),
   };
 
+  // Only rows that changed are rewritten: most of a bettor's history is the same as last time.
+  const [oldDaily, oldSettled, oldOpen, oldCombos] = await Promise.all([
+    db.dailyStat.findMany({ where: { bettorId: address } }),
+    db.settledBet.findMany({ where: { bettorId: address } }),
+    db.openPosition.findMany({ where: { bettorId: address } }),
+    combosOk ? db.comboBet.findMany({ where: { bettorId: address } }) : Promise.resolve([]),
+  ]);
+  const dayKey = (r: { day: number; sport: string; timing: string }) => `${r.day}|${r.sport}|${r.timing}`;
+  const dd = diffRows(oldDaily, daily, dayKey, dayKey);
+  const ds = diffRows(oldSettled, recent, (r) => r.id, (r) => r.id);
+  const dop = diffRows(oldOpen, positions, (r) => r.id, (r) => r.id);
+  const dc = diffRows(oldCombos, combosOk ? keptCombos : [], (r) => r.id, (r) => r.id);
+  const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
+
   await db.$transaction([
     db.bettor.upsert({ where: { address }, create: { address, ...bettor }, update: stripUndefined(bettor) }),
-    db.dailyStat.deleteMany({ where: { bettorId: address } }),
-    db.settledBet.deleteMany({ where: { bettorId: address } }),
-    db.openPosition.deleteMany({ where: { bettorId: address } }),
-    ...(combosOk ? [db.comboBet.deleteMany({ where: { bettorId: address } })] : []),
-    db.dailyStat.createMany({ data: daily }),
-    db.settledBet.createMany({ data: recent }),
-    db.openPosition.createMany({ data: positions }),
-    ...(combosOk ? [db.comboBet.createMany({ data: keptCombos })] : []),
+    ...(dd.stale.length ? [db.dailyStat.deleteMany({ where: { bettorId: address, OR: dd.stale.map(({ day, sport, timing }) => ({ day, sport, timing })) } })] : []),
+    ...(ds.stale.length ? [db.settledBet.deleteMany({ where: { id: { in: ids(ds.stale) } } })] : []),
+    ...(dop.stale.length ? [db.openPosition.deleteMany({ where: { id: { in: ids(dop.stale) } } })] : []),
+    ...(combosOk && dc.stale.length ? [db.comboBet.deleteMany({ where: { id: { in: ids(dc.stale) } } })] : []),
+    ...(dd.fresh.length ? [db.dailyStat.createMany({ data: dd.fresh, skipDuplicates: true })] : []),
+    ...(ds.fresh.length ? [db.settledBet.createMany({ data: ds.fresh, skipDuplicates: true })] : []),
+    ...(dop.fresh.length ? [db.openPosition.createMany({ data: dop.fresh, skipDuplicates: true })] : []),
+    ...(combosOk && dc.fresh.length ? [db.comboBet.createMany({ data: dc.fresh, skipDuplicates: true })] : []),
   ]);
+  console.log(`[index] ${address} rewrote ${dd.stale.length + ds.stale.length + dop.stale.length + dc.stale.length} / added ${dd.fresh.length + ds.fresh.length + dop.fresh.length + dc.fresh.length} of ${daily.length + recent.length + positions.length + keptCombos.length} rows`);
 
   return { address, settled: settled.length, open: allPositions.length, combos: combos.length, isMarketMaker, historyTruncated };
 }

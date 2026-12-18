@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { db } from "@/lib/server/db";
+import { writeDb as db } from "@/lib/server/db";
 import { indexBettor, indexLeaderboards, pruneUntracked, shardOf } from "@/lib/server/indexer";
 import { STALE_MS, recordBacklog } from "@/lib/server/autorefresh";
 

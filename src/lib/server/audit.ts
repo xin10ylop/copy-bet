@@ -2,7 +2,7 @@
 //   checkBettor     – a bettor's stored figures are internally consistent (after every refresh)
 //   recomputeBettor – a bettor's figures match an independent recompute from Polymarket's raw positions
 //   checkRankings   – filtered/sorted rankings return the right bettors, in order, matching their profiles
-import { db } from "./db";
+import { writeDb as db } from "./db";
 import * as pm from "../polymarket";
 import { bettorStats, listBettors, type BettorRow } from "./stats";
 import { classifyKeywords, classifySlug, classifyTags, loadLeagueCodes, type SportKey } from "../sports";
