@@ -259,3 +259,10 @@ model AuditCheck {
   @@index([at])
   @@index([kind, at])
 }
+
+/// The last built copy of something slow to build (the Games list), so a server that just started can show it at once.
+model Snapshot {
+  key  String   @id
+  at   DateTime @default(now()) @updatedAt
+  data Json
+}

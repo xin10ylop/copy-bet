@@ -128,7 +128,8 @@ export function Games() {
               </h2>
               <ul className="mt-3 overflow-hidden rounded-[24px] bg-surface">
                 {s.games.map((g, i) => (
-                  <li key={g.slug} className={clsx(i > 0 && "border-t border-line")}>
+                  // Hundreds of games: the phone skips laying out and drawing the rows that are off-screen.
+                  <li key={g.slug} className={clsx("[contain-intrinsic-size:auto_76px] [content-visibility:auto]", i > 0 && "border-t border-line")}>
                     <GameRow g={g} live={isLive(g, now)} saved={saved.has(g.slug)} />
                   </li>
                 ))}

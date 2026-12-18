@@ -7,6 +7,7 @@
 // catches bets placed since a bettor was last indexed).
 
 import { after } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { comboPositions, gamma, holders, positionsIn, displayName } from "../polymarket";
 import { classifySlug, COVERED_SPORTS, isWomensLeague, leagueName, loadLeagueCodes, SPORTS, sportLabel } from "../sports";
@@ -389,12 +390,42 @@ interface ListCache {
 let listCache: ListCache | null = null;
 let listInflight: Promise<ListCache> | null = null;
 
-function loadList(): Promise<ListCache> {
-  if (listCache && Date.now() - listCache.at < LIST_TTL_MS) return Promise.resolve(listCache);
+/** An older list is shown right away (and rebuilt behind it) for this long. */
+const LIST_STALE_MS = 20 * 60_000;
+const SNAPSHOT_KEY = "games-list";
+let snapshotRead = false;
+
+function refreshList(): Promise<ListCache> {
   listInflight ??= buildList()
-    .then((c) => (listCache = c))
+    .then((c) => {
+      listCache = c;
+      // Kept in the database too, so a server that just started shows it instead of building it from scratch.
+      const data = JSON.parse(JSON.stringify({ at: c.at, data: c.data, siblings: [...c.siblings] })) as Prisma.InputJsonObject;
+      db.snapshot
+        .upsert({ where: { key: SNAPSHOT_KEY }, create: { key: SNAPSHOT_KEY, data }, update: { data } })
+        .catch((e: Error) => console.log("[games] snapshot save failed", e.message));
+      return c;
+    })
     .finally(() => (listInflight = null));
   return listInflight;
+}
+
+async function readSnapshot(): Promise<ListCache | null> {
+  snapshotRead = true;
+  const row = await db.snapshot.findUnique({ where: { key: SNAPSHOT_KEY } }).catch(() => null);
+  const d = row?.data as { at: number; data: GamesResponse; siblings: [string, string[]][] } | undefined;
+  return d?.at ? { at: d.at, data: d.data, siblings: new Map(d.siblings) } : null;
+}
+
+async function loadList(): Promise<ListCache> {
+  if (!listCache && !snapshotRead) listCache = await readSnapshot();
+  const age = listCache ? Date.now() - listCache.at : Infinity;
+  if (listCache && age < LIST_TTL_MS) return listCache;
+  if (listCache && age < LIST_STALE_MS) {
+    after(() => refreshList().catch(() => {}));
+    return listCache;
+  }
+  return refreshList();
 }
 
 export async function getGames(): Promise<GamesResponse> {
